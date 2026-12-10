@@ -257,7 +257,7 @@ const T_GO=GOTO.map(n=>texFrom(cnv(512,256,g=>{g.fillStyle='rgba(12,22,40,.9)';g
  g.fillStyle='#fff';g.textAlign='left';let fs=52;g.font='bold '+fs+'px Georgia,serif';const words=n.split(' ');let lines=[n];if(g.measureText(n).width>310){const h=Math.ceil(words.length/2);lines=[words.slice(0,h).join(' '),words.slice(h).join(' ')];fs=44;g.font='bold '+fs+'px Georgia,serif'}
  lines.forEach((l,i)=>g.fillText(l,186,lines.length>1?142+i*50:170))})));
 // carteles «IR A…»: un anillo a la altura de la cintura alrededor de quien mira, cada uno en la dirección real del destino
-let GOL=[],GOANC=null,GOHOV=-1;const GOSEP=.5;
+let GOL=[],GOANC=null,GOHOV=-1;const GOSEP=.6;
 function showGo(i){return i!==vp}
 function goLocked(){return NET.on&&NET.S.mode==='guiado'&&!isGuide()}
 function updGo(camP){if(!GOANC||Math.hypot(camP[0]-GOANC[0],camP[2]-GOANC[1])>1.5)GOANC=[camP[0],camP[2]];else{GOANC[0]+=(camP[0]-GOANC[0])*.08;GOANC[1]+=(camP[2]-GOANC[1])*.08}
