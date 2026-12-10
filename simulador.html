@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador Invasiones Inglesas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, aula: claro, concreto, para docente y alumnos de 12-13 años
+   IDEA el visor de realidad virtual: una ventana 360° al lugar real, con la ficha del cronista al lado
+   PICTURE panorama ilustrado arrastrable de cada parada, que cambia entre "hoy" y "en 1806-1807"
+   COLOUR cal blanca de la ciudad colonial, tinta oscura, celeste porteño como apoyo, rojo casaca británica como acento
+   TYPE Bitter para títulos + Atkinson Hyperlegible para texto (legible para chicos)
+   LAYOUT laptop: visor grande a la izquierda, ficha a la derecha; teléfono: título, visor, ficha */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#15171b);--ink:light-dark(#1f1b16,#efe9df);--panel:light-dark(#fffdf8,#1f2227);--line:light-dark(#dccfba,#363a42);--muted:light-dark(#6a6054,#aaa196);--cel:light-dark(#2a6fae,#86bdea);--celbg:light-dark(#dcebf8,#1d3247);--red:#c1272d;--redbg:light-dark(#f8e3e1,#3a1f21)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bitter,Georgia,serif;line-height:1.08;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,3.4vw,36px)}
+h2{font-size:24px}
+h3{font-size:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,.visor:focus-visible{outline:3px solid var(--cel);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding:20px max(4vw,16px) 12px}
+.sub{margin:4px 0 0;color:var(--muted)}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:10px 14px;border-radius:9px;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+main{padding:0 max(4vw,16px) 32px;max-width:1400px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:10px 14px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.stops{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.stops button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;min-height:44px}
+.stops button[aria-current=true]{background:var(--celbg);border-color:var(--cel);font-weight:700}
+.timer{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 12px}
+.timer b{font-size:22px;font-variant-numeric:tabular-nums;min-width:3.2em}
+.timer button,.btn{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 12px;min-height:40px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+.visor{position:relative;width:100%;aspect-ratio:4/3;max-height:74vh;border-radius:26px;overflow:hidden;background:#222;touch-action:none;cursor:grab;box-shadow:0 0 0 6px #1b1b1d,0 0 0 7px #3a3a3e}
+.visor.drag{cursor:grabbing}
+.visor canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .2s}
+.era{position:absolute;left:14px;top:14px;display:flex;background:rgba(20,20,22,.72);border-radius:12px;padding:4px;gap:2px}
+.era button{border:0;background:none;color:#fff;padding:8px 14px;border-radius:9px;min-height:40px}
+.era button[aria-pressed=true]{background:#fff;color:#1b1b1d;font-weight:700}
+.fsb{position:absolute;right:14px;top:14px;border:0;background:rgba(20,20,22,.72);color:#fff;border-radius:12px;padding:8px 14px;min-height:44px}
+.hs{position:absolute;transform:translate(-50%,-50%);border:3px solid #fff;background:var(--red);color:#fff;width:40px;height:40px;border-radius:50%;font-weight:700;font-size:20px;line-height:1;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.hs span{position:absolute;left:50%;top:46px;transform:translateX(-50%);white-space:nowrap;background:rgba(20,20,22,.8);font-size:13px;font-weight:400;padding:3px 8px;border-radius:6px}
+.pop{position:absolute;left:14px;right:14px;bottom:62px;max-width:440px;background:var(--panel);color:var(--ink);border-radius:14px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.pop p{margin:6px 0 0}
+.pop .x{position:absolute;right:6px;top:6px;border:0;background:none;width:40px;height:40px;font-size:20px}
+.strip{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(60%,320px);height:26px;background:rgba(20,20,22,.72);border-radius:13px;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.strip i{position:absolute;top:4px;bottom:4px;width:4px;border-radius:2px;background:#fff}
+.hint{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);background:rgba(20,20,22,.75);color:#fff;padding:10px 16px;border-radius:12px;pointer-events:none;transition:opacity .4s}
+.alarm{position:absolute;inset:auto 14px 56px 14px;background:var(--red);color:#fff;padding:14px 16px;border-radius:14px;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.alarm button{border:0;background:#fff;color:var(--red);border-radius:9px;padding:8px 12px;font-weight:700;min-height:40px}
+.note{font-size:14px;color:var(--muted);margin:14px 0 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.roles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.roles span{font-size:14px;padding:4px 10px;border-radius:999px;background:var(--celbg)}
+.roles span.x{background:var(--redbg)}
+.fecha{color:var(--red);font-weight:700;margin:6px 0 12px}
+.card{border-top:1px solid var(--line);padding:12px 0}
+.card p{margin:4px 0 0}
+.card.pista{background:var(--celbg);border:0;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+textarea,input[type=text]{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:70px;resize:vertical}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+th{font-family:Bitter,Georgia,serif;font-size:15px}
+.ref{display:none;font-size:14px;color:var(--cel);margin-top:4px}
+.showref .ref{display:block}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:18px}
+.sec>p{margin:6px 0 12px;color:var(--muted)}
+.ag{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:18px;align-items:start}
+.clock{background:var(--ink);color:var(--bg);border-radius:18px;padding:22px}
+.clock b{display:block;font-family:Bitter,Georgia,serif;font-size:clamp(48px,8vw,84px);line-height:1;font-variant-numeric:tabular-nums}
+.clock .now{font-size:20px;margin:10px 0 16px}
+.clock .btn{background:var(--bg);color:var(--ink)}
+.prog{height:10px;border-radius:5px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin-top:14px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--red);width:0}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;padding:12px 10px;border-bottom:1px solid var(--line);border-radius:10px}
+.list li.on{background:var(--redbg)}
+.list .t{font-family:Bitter,Georgia,serif;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.list p{margin:2px 0 0;color:var(--muted)}
+.copied{color:var(--cel);font-size:14px;margin-left:8px}
+.visor iframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:#1a1714}
+.visor .era,.visor .fsb{z-index:3}
+.era{flex-wrap:wrap;max-width:calc(100% - 200px)}
+@media(max-width:600px){.era{max-width:calc(100% - 28px)}.fsb{top:auto;bottom:52px}}
+.museo{position:relative;height:min(78vh,820px);min-height:460px;border-radius:18px;overflow:hidden;background:#17130f}
+.museo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.go3d{display:block;width:100%;text-align:left;border:0;font:inherit;cursor:pointer;background:var(--red);color:#fff;text-decoration:none;border-radius:14px;padding:14px 16px;margin:4px 0 12px}
+.go3d b{display:block;font-family:Bitter,Georgia,serif;font-size:18px}
+.go3d span{display:block;font-size:14px;opacity:.92;margin-top:2px}
+.go3d:focus-visible{outline:3px solid var(--cel);outline-offset:2px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:8px}
+.thumbs button,.gal button{display:block;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0;overflow:hidden;text-align:left;font-size:13px;line-height:1.25}
+.thumbs img,.gal img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.thumbs span{display:block;padding:6px 8px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:16px}
+.gc{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+.gc h3{margin:10px 2px 4px}
+.gc p{margin:4px 2px;font-size:14px;color:var(--muted)}
+.gc .where{color:var(--red);font-weight:700}
+.play{position:relative}
+.play::after{content:"▶";position:absolute;left:8px;top:8px;width:30px;height:30px;border-radius:50%;background:rgba(20,20,22,.75);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.lb{position:fixed;inset:0;background:rgba(10,10,12,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.lbin{background:var(--panel);border-radius:16px;max-width:min(960px,100%);max-height:100%;overflow:auto;padding:14px;position:relative}
+.lbin img,.lbin video{display:block;max-width:100%;max-height:66vh;margin:0 auto;border-radius:8px;background:#000}
+.yt{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.ytc{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;min-height:44px}
+.ytc:hover{border-color:var(--red)}
+.ytc:focus-visible{outline:3px solid var(--cel);outline-offset:2px}
+.ytp{flex:none;width:44px;height:44px;border-radius:10px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.ytc.alt .ytp{background:var(--cel)}
+.ytc small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.tl{display:flex;gap:10px;padding:16px 2px 8px;scroll-snap-type:x mandatory}
+.ev{flex:none;width:200px;scroll-snap-align:start;border-radius:14px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-top:6px solid var(--muted)}
+.ev.i{border-top-color:var(--red)}
+.ev.q{border-top-color:var(--cel)}
+.ev b{display:block;font-family:Bitter,Georgia,serif;font-size:22px;line-height:1.1}
+.ev small{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+.ev p{margin:4px 0 0;font-size:14px;line-height:1.35}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:4px}
+.leg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--muted)}
+.leg .k-i::before{background:var(--red)}
+.leg .k-q::before{background:var(--cel)}
+.big{font-size:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.cd{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px}
+.cd h4{font-family:Bitter,Georgia,serif;font-size:17px;margin:0 0 6px;line-height:1.15}
+.cd p{margin:0;font-size:15px}
+.cd .q{margin-top:8px;color:var(--red);font-size:14px}
+.cd .warn{margin-top:8px;font-size:14px;background:var(--celbg);border-radius:8px;padding:6px 8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.stats div{background:var(--ink);color:var(--bg);border-radius:14px;padding:14px}
+.stats b{display:block;font-family:Bitter,Georgia,serif;font-size:clamp(24px,3vw,32px);line-height:1.05}
+.stats span{font-size:14px}
+.av{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.avpic{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:#222;box-shadow:0 0 0 6px #1b1b1d}
+.avpic canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .25s}
+.avstep{position:absolute;left:12px;bottom:12px;background:rgba(20,20,22,.78);color:#fff;font-size:14px;padding:4px 10px;border-radius:8px}
+.avbadge{font-size:14px;font-weight:700;color:var(--red)}
+.avtext p{font-size:17px;margin:10px 0 0}
+.avch{display:grid;gap:10px;margin-top:18px}
+.avch button{text-align:left;border:2px solid var(--ink);background:var(--bg);border-radius:12px;padding:12px 14px;min-height:52px;font-size:16px;font-weight:700}
+.avch button:hover{background:var(--ink);color:var(--bg)}
+.avbox{background:var(--celbg);border-radius:12px;padding:12px 14px;margin-top:14px}
+.avbox b{display:block}
+.avbox p{margin:4px 0 0!important;font-size:15px!important}
+.avq{border-left:4px solid var(--red);margin:14px 0 0;padding:4px 0 4px 14px;font-family:Bitter,Georgia,serif;font-size:18px}
+.avq small{display:block;font-family:"Atkinson Hyperlegible",sans-serif;font-size:14px;color:var(--muted);margin-top:4px}
+.who{display:grid;gap:8px;margin-top:12px}
+.who div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.who p{margin:2px 0 0!important;font-size:15px!important}
+.medal{display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px;margin-top:16px}
+.medal i{flex:none;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3d27a,#b8963e);border:4px solid #e9e6df;display:flex;align-items:center;justify-content:center;font-style:normal;font-family:Bitter,Georgia,serif;font-weight:700;color:#5a3d10;font-size:18px}
+.medal small{display:block;opacity:.75;font-size:13px}
+.path{margin:12px 0 0;padding-left:20px;font-size:15px;color:var(--muted)}
+details.sec summary{cursor:pointer;min-height:32px}
+@media(max-width:900px){.av{grid-template-columns:minmax(0,1fr)}}
+.ba{max-width:760px;margin:0 auto 22px}
+.bw{position:relative;line-height:0}
+.lbin .bw img{max-height:none;margin:0;width:100%;border-radius:8px}
+.lbin .bw .bf{position:absolute;inset:0;height:100%;object-fit:cover}
+.bl{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.6)}
+.bw span{position:absolute;top:8px;line-height:1.3;font-size:13px;color:#fff;background:rgba(20,20,22,.75);padding:3px 8px;border-radius:6px}
+.bw .t1{left:8px}
+.bw .t2{right:8px}
+.ba input{width:100%;height:44px;accent-color:var(--red)}
+.ba figcaption{font-size:15px}
+.lbin h3{margin:12px 4px 4px;padding-right:40px}
+.lbin p{margin:0 4px 4px}
+.lbin .x{position:absolute;right:8px;top:8px;border:0;background:var(--panel);width:44px;height:44px;border-radius:50%;font-size:22px;z-index:1}
+@media(max-width:900px){.grid,.ag{grid-template-columns:minmax(0,1fr)}.stops{flex-basis:100%;order:3}}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.visor{aspect-ratio:1/1;border-radius:18px}.hs span{display:none}table{font-size:14px}th,td{padding:8px 4px}}
+@media(prefers-reduced-motion:reduce){.visor canvas,.hint{transition:none}}
+.plano{position:relative;max-width:900px;margin:12px 0 8px;border-radius:12px;overflow:hidden;border:1px solid var(--line,#ddd)}
+.plano img{display:block;width:100%;height:auto}
+.plano button{position:absolute;transform:translate(-50%,-50%);min-width:30px;height:30px;padding:0 6px;border-radius:15px;border:2px solid #fff;background:#9b2d20;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.plano button[aria-pressed="true"]{background:#1f3f8f}
+.planoinfo{max-width:900px;background:#f6efe1;border-radius:10px;padding:10px 14px;min-height:48px}
+.mapafr{position:relative;max-width:980px;aspect-ratio:16/10;margin:12px 0 8px;border-radius:12px;overflow:hidden;border:1px solid var(--line,#ddd);background:#d9cfb8}
+.mapafr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Simulador de la clase inmersiva</h1>
+    <p class="sub">Invasiones Inglesas 1806-1807 · 1.º año · parejas con un visor</p>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button role="tab" data-v="contexto" aria-selected="false">Contexto</button>
+    <button role="tab" data-v="aventura" aria-selected="false">Aventura</button>
+    <button role="tab" data-v="recorrido" aria-selected="true">Recorrido</button>
+    <button role="tab" data-v="museo" aria-selected="false">Museo 3D</button>
+    <button role="tab" data-v="puesta" aria-selected="false">Puesta en común</button>
+    <button role="tab" data-v="agenda" aria-selected="false">Agenda docente</button>
+    <button role="tab" data-v="fuentes" aria-selected="false">Fuentes</button>
+  </nav>
+</header>
+<main>
+<section id="v-contexto" hidden>
+  <h2>Antes, durante y después de las invasiones</h2>
+  <p class="sub" style="max-width:72ch">Para el momento de «contexto exprés» (minutos 5 a 12) o como tarea previa. Deslizá la línea de tiempo y proyectá las tarjetas en el TV.</p>
+  <div class="tl scroll" id="tl" tabindex="0" aria-label="Línea de tiempo 1776-1810"></div>
+  <div class="leg"><span class="k-c">Causas y contexto</span><span class="k-i">Invasiones</span><span class="k-q">Consecuencias</span></div>
+  <div class="sec"><h3 class="big">¿Por qué vinieron los británicos?</h3><p>No hubo una sola causa: se juntaron una economía que necesitaba vender, una guerra en Europa y una oportunidad.</p><div class="cards" id="causas"></div></div>
+  <div class="sec city"><h3 class="big">Cómo era Buenos Aires en 1806</h3>
+    <div class="stats"><div><b>unos 40.000</b><span>habitantes; el padrón de 1810 contó cerca de 43.000</span></div><div><b>casi 3 de cada 10</b><span>habitantes eran afrodescendientes, esclavizados o libres (padrón de 1810)</span></div><div><b>unos 1.600</b><span>milicianos para defenderla a comienzos de 1806</span></div></div>
+    <div class="cards" id="ciudad"></div>
+    <p style="margin-top:14px"><button class="btn primary" id="vercity">Ver la Plaza Mayor en 1806 en el visor</button></p></div>
+  <div class="sec"><h3 class="big">El viaje de las expediciones (1805-1807)</h3><p>Seguí en orden los barcos y las marchas: de Irlanda al cabo de Buena Esperanza, al Río de la Plata, Quilmes, la huida del virrey, la Reconquista, Montevideo, Ensenada y el ataque del 5 de julio. Tocá «Reproducir» o elegí un paso abajo del mapa.</p>
+    <div class="mapafr"><iframe src="mapa.html#embed" title="Mapa animado de las expediciones británicas al Río de la Plata, 1805-1807" loading="lazy"></iframe></div>
+    <p class="note">Mapa esquemático hecho para la clase: costas simplificadas y rutas aproximadas. Fechas y recorridos según los partes publicados en la London Gazette y la bibliografía citada en Fuentes. <a href="mapa.html" id="mapalink">Abrir en una página aparte</a>.</p></div>
+  <div class="sec"><h3 class="big">El plano de los británicos (1807)</h3><p>Lo dibujaron los propios invasores después del ataque del 5 de julio de 1807. El río está abajo, así que el norte queda a la derecha. Tocá los números para leer cada referencia.</p>
+    <div class="plano" id="plano"><img src="media/plano-britanico-1807.jpg" alt="Plano manuscrito británico de Buenos Aires con las columnas del ataque del 5 de julio de 1807 y once referencias numeradas" loading="lazy"></div>
+    <div class="planoinfo" id="planoinfo" aria-live="polite"><b>Tocá un número del plano.</b></div>
+    <p class="note">[Plan of Buenos Aires], plano manuscrito británico, 1808. Courtesy of the John Carter Brown Library (licencia CC BY 4.0). Cambios: se agregaron los botones numerados y la traducción al castellano. Las zonas rosadas y algunas ubicaciones son interpretación.</p>
+    <p style="margin:6px 0 0"><b>Para pensar:</b> ¿Por qué todas las columnas entran desde el oeste y avanzan hacia el río? ¿Qué ventaja tenían los defensores en esas calles?</p></div>
+  <div class="sec"><h3 class="big">El plano español de 1801</h3><p>Seis años antes de las invasiones, los españoles dibujaron así su propia ciudad. Tocá los números.</p>
+    <div class="plano" id="plano2"><img src="media/plano-boneo-1801.jpg" alt="Plano de Buenos Aires de 1801, de Boneo y Villalonga, con la cuadrícula de manzanas, el Fuerte sobre el río y una lista de referencias" loading="lazy"></div>
+    <div class="planoinfo" id="planoinfo2" aria-live="polite"><b>Tocá un número del plano.</b></div>
+    <p class="note">Plano de Buenos Aires de 1801, por Martín Boneo y Villalonga. Dominio público (Wikimedia Commons). Algunas descripciones son interpretación.</p>
+    <p style="margin:6px 0 0"><b>Para comparar:</b> ¿Qué muestra el plano español que no muestra el británico, y al revés? ¿Para qué hizo cada uno su plano?</p></div>
+  <div class="sec"><h3 class="big">¿Qué cambió después?</h3><p>Ganar dos veces dejó a la ciudad armada, organizada y con más confianza en sí misma.</p><div class="cards" id="conse"></div></div>
+  <div class="sec"><h3>Para cerrar en clase</h3><p style="margin:6px 0 0;color:var(--ink)">Elegí una causa y una consecuencia y uníla con una flecha: ¿cómo se relacionan? Por ejemplo: <i>la Revolución industrial</i> → <i>los británicos querían vender telas</i> → <i>después de 1810 Buenos Aires comerció con Gran Bretaña</i>.</p></div>
+</section>
+<section id="v-aventura" hidden>
+  <div class="av">
+    <div class="avpic"><canvas id="avc"></canvas><span class="avstep" id="avstep"></span></div>
+    <div class="avtext panel">
+      <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap"><span class="avbadge">Aventura: 1806</span><span><button class="btn" id="avsay">Escuchar</button> <button class="btn" id="avreset">Empezar de nuevo</button></span></div>
+      <h2 id="avt" style="margin-top:12px"></h2>
+      <div id="avp"></div>
+      <div id="avch" class="avch"></div>
+    </div>
+  </div>
+  <details class="sec"><summary><b>Cómo usarla en clase</b></summary>
+    <p style="color:var(--ink)">Recorrerla entera lleva unos 10 minutos. Para no alargar la clase:</p>
+    <ul style="margin:0;padding-left:20px"><li><b>Como gancho (minutos 0 a 5):</b> proyectá la primera escena en el TV y votan a mano alzada qué harían. Se sigue el camino más votado hasta elegir un líder; el resto queda para después.</li><li><b>Como tarea:</b> cada alumno la recorre en su casa, desde el celular, y trae el título que obtuvo y una decisión que le costó tomar.</li><li><b>En el visor:</b> la pareja que termine antes el recorrido puede abrirla en el navegador del Quest 3.</li></ul>
+    <p style="color:var(--muted)">Todos los caminos terminan en hechos reales. Los personajes y lugares son históricos; las acciones del vecino o la vecina son una ficción basada en lo que hicieron muchas personas.</p>
+  </details>
+</section>
+<section id="v-recorrido">
+  <div class="bar">
+    <div class="seg" id="rondas">
+      <button data-r="1806" aria-pressed="true">Ronda 1 · 1806</button>
+      <button data-r="1807" aria-pressed="false">Ronda 2 · 1807</button>
+    </div>
+    <div class="stops" id="stops"></div>
+    <div class="timer"><b id="tm">4:00</b><button id="tplay">Iniciar</button><button id="treset" aria-label="Reiniciar cronómetro">↺</button></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="visor" id="visor" tabindex="0" aria-label="Vista 360°: arrastrá o usá las flechas para mirar alrededor">
+        <canvas id="cv"></canvas>
+        <div id="hsl"></div>
+        <iframe id="v3d" title="Escena 3D" allow="xr-spatial-tracking; fullscreen" hidden></iframe>
+        <div class="era"><button id="eh" aria-pressed="true">Hoy</button><button id="ee" aria-pressed="false">En 1806</button><span id="realb"></span><button id="e3" aria-pressed="false" hidden>3D</button></div>
+        <button class="fsb" id="fs">Pantalla completa</button>
+        <div class="strip" id="strip"><i id="needle"></i><span id="deg">0°</span></div>
+        <div class="hint" id="hint">Arrastrá para mirar alrededor</div>
+        <div class="pop" id="pop" hidden><button class="x" id="popx" aria-label="Cerrar">×</button><h3 id="popt"></h3><p id="popp"></p><div id="popm"></div></div>
+        <div class="alarm" id="alarm" hidden><span>¡Tiempo! Pasen a la parada siguiente.</span><button id="alnext">Siguiente parada</button></div>
+      </div>
+      <p class="note">Vistas ilustradas de muestra. En Wander el alumno ve la foto 360° real del lugar hoy; la vista «En 1806/1807» es una recreación aproximada que Wander no tiene: conviene proyectarla en el TV o abrir esta página en el navegador del visor.</p>
+    </div>
+    <aside class="panel" aria-live="polite">
+      <div class="roles" id="roles"></div>
+      <h2 id="pl"></h2>
+      <p class="fecha" id="pf"></p>
+      <div class="card pista"><h3>Pista para leerle al explorador</h3><p id="pi"></p></div>
+      <div class="card"><h3>Lo que pasó acá</h3><p id="pp"></p></div>
+      <div id="go3dw" hidden><button class="go3d" id="go3d"><b>Vivir la Defensa en 3D</b><span>Parate en una azotea mientras avanza la columna británica y descubrí 9 objetos. Se ve en el visor de la izquierda.</span></button><p class="note" style="margin:-4px 0 12px">También podés <a href="defensa3d.html">abrirla en una página aparte</a>, por ejemplo para el Quest 3.</p></div>
+      <div id="gofw" hidden><button class="go3d" id="gof"><b>Entrar al Fuerte en 3D</b><span>Recorrido guiado de 7 paradas por el Fuerte de 1806-1807, o caminá libremente. Se ve en el visor de la izquierda.</span></button><p class="note" style="margin:-4px 0 12px">También podés <a href="fuerte3d.html">abrirlo en una página aparte</a>, por ejemplo para el Quest 3.</p></div>
+      <div id="godw" hidden><button class="go3d" id="god"><b>Vivir el momento en 3D</b><span>El cerco al convento la tarde del 5 de julio de 1807: la torre, el pendón del 71, el cañón y la rendición. Se ve en el visor de la izquierda.</span></button><p class="note" style="margin:-4px 0 12px">También podés <a href="domingo3d.html">abrirla en una página aparte</a>, por ejemplo para el Quest 3.</p></div>
+      <div class="card" id="srcbox"><h3>Fuentes para mirar</h3><div class="thumbs" id="thumbs"></div></div>
+      <label for="a1">Lo que el explorador ve hoy</label>
+      <textarea id="a1" placeholder="Ej.: un edificio blanco con arcos y una torre…"></textarea>
+      <label for="a2">Cómo se imagina que era en <span id="yy">1806</span></label>
+      <textarea id="a2" placeholder="Ej.: casas bajas, calles de tierra, el río muy cerca…"></textarea>
+      <div class="nav"><button class="btn" id="prev">Anterior</button><button class="btn primary" id="next">Siguiente parada</button></div>
+    </aside>
+  </div>
+</section>
+
+<section id="v-museo" hidden>
+  <div class="museo"><iframe id="musf" title="Museo 3D: objetos de época y maqueta de la ciudad en 1807" allow="xr-spatial-tracking; fullscreen"></iframe></div>
+  <p class="note">Objetos de época para girar y mirar de cerca, y una maqueta de Buenos Aires con los recorridos de 1806 y 1807. Para la realidad mixta en el Quest 3, conviene <a href="museo3d.html">abrir el museo en una página aparte</a>.</p>
+</section>
+<section id="v-puesta" hidden>
+  <h2>Puesta en común: 1806 vs. 1807</h2>
+  <div class="sec">
+    <h3>Diario de exploración de la pareja</h3>
+    <p>Se completa solo con lo que anotó el cronista en cada parada.</p>
+    <div class="scroll"><table><thead><tr><th>Parada</th><th>Qué ve hoy</th><th>Cómo lo imagina</th></tr></thead><tbody id="diario"></tbody></table></div>
+  </div>
+  <div class="sec" id="cmpsec">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3>Tabla comparativa</h3><label style="margin:0;font-weight:400;display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="showref"> Mostrar respuestas de referencia</label></div>
+    <p>Cada experto le explica su invasión al compañero y completan juntos.</p>
+    <div class="scroll"><table><thead><tr><th style="width:22%"></th><th>1806</th><th>1807</th></tr></thead><tbody id="cmp"></tbody></table></div>
+    <label for="q1">Pregunta para pensar: en 1807 los ingleses traían muchos más soldados. ¿Por qué igual perdieron? Escriban dos razones.</label>
+    <textarea id="q1"></textarea>
+  </div>
+  <div class="sec">
+    <h3>Ticket de salida 3-2-1 (individual)</h3>
+    <div class="two">
+      <div><label for="t1">3 lugares relacionados con las invasiones</label><input type="text" id="t1"><input type="text" id="t2" style="margin-top:6px"><input type="text" id="t3" style="margin-top:6px"></div>
+      <div><label for="t4">2 diferencias entre 1806 y 1807</label><input type="text" id="t4"><input type="text" id="t5" style="margin-top:6px"><label for="t6">1 cosa que cambió en Buenos Aires después</label><input type="text" id="t6"></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn primary" id="copy">Copiar todo lo anotado</button><span class="copied" id="copied"></span></div>
+  </div>
+</section>
+
+<section id="v-agenda" hidden>
+  <div class="ag">
+    <div class="clock">
+      <b id="ck">00:00</b>
+      <div class="now" id="cknow">Listo para empezar</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ckplay">Iniciar la clase</button><button class="btn" id="ckreset">Reiniciar</button><button class="btn" id="ckspeed">Velocidad 1×</button></div>
+      <div class="prog"><i id="ckbar"></i></div>
+    </div>
+    <ol class="list" id="agl"></ol>
+  </div>
+</section>
+<section id="v-fuentes" hidden>
+  <h2>Fuentes del simulador</h2>
+  <p class="sub" style="max-width:70ch">Videos y fotos tomados por el docente en la Basílica de Santo Domingo, e imágenes de época de dominio público. Tocá cualquiera para verla grande.</p>
+  <div class="gal" id="gal"></div>
+  <div class="sec">
+    <h3>Videos para ver en clase</h3>
+    <p>Se abren en YouTube, fuera del simulador. Conviene verlos antes y elegir un fragmento para proyectar en el TV.</p>
+    <div class="yt">
+      <a class="ytc" href="https://www.youtube.com/watch?v=aPLUj1IXG_o"><span class="ytp" aria-hidden="true">▶</span><span><b>Historias de papel: Las invasiones inglesas</b><small>Canal Encuentro · serie que reconstruye la historia con figuras de papel. También está en educ.ar como material audiovisual para secundario.</small></span></a>
+      <a class="ytc" href="https://www.youtube.com/watch?v=07KXuUVyqq0"><span class="ytp" aria-hidden="true">▶</span><span><b>1806–1807: El día en que Buenos Aires derrotó a los ingleses</b><small>Video en YouTube sobre la Reconquista y la Defensa.</small></span></a>
+      <a class="ytc alt" href="https://www.educ.ar/recursos/127814/las-invasiones-inglesas"><span class="ytp" aria-hidden="true">↗</span><span><b>Historias de papel en educ.ar</b><small>El mismo episodio de Canal Encuentro, en el portal educativo. Sirve si YouTube está bloqueado en la escuela.</small></span></a>
+    </div>
+  </div>
+  <div class="sec">
+    <h3>Usadas solo como referencia</h3>
+    <p>Sirvieron para corregir los dibujos, pero no están copiadas en el simulador: la maqueta del Cabildo, la acuarela con las distintas épocas del Cabildo, la pintura de la plaza con el Cabildo, el plano de la Reconquista, el barco en 3D, los retratos y las fotos de las salas del Museo del Cabildo.</p>
+    <p><b>Libros consultados por el docente</b> (datos contados con nuestras palabras; no se copian textos ni imágenes):</p>
+    <ul style="margin:4px 0 0;padding-left:20px">
+      <li>Alberto M. Salas, «Los hechos II» (cap. 9, «La Defensa»), en <i>1807. Las invasiones inglesas. 200 años</i>, Colección Bicentenario, Taeda Editora. Es un diario reconstruido a partir de fuentes de época, que el autor cita en notas. Lo usamos para las zanjas y parapetos de yerba y lana, los «mixtos», el pendón del 71, el cañón de la casa de Tellechea, Joaquín de Guzmán, las mujeres en las azoteas, la caída de Leiva y Belgrano con los prisioneros.</li>
+      <li>Juan Carlos Arias Divito, «Casas redituantes en la Manzana de las Luces 1782-1804», en <i>Manzana de las Luces. Casas virreinales 1782-1804</i>. Lo usamos para las ventanas con arco, los balcones sobre ménsulas y las puertas de tableros de las escenas 3D.</li>
+    </ul>
+  </div>
+</section>
+</main>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lbt"><div class="lbin"><button class="x" id="lbx" aria-label="Cerrar">×</button><div id="lbm"></div><h3 id="lbt"></h3><p id="lbc"></p></div></div>
+
+<script>
+const PLANO2=[["1", 49.23, 82.41, "El Fuerte", "La fortaleza en forma de estrella, sobre la orilla del río. Compará su forma con el plano británico."], ["A", 49.23, 76.23, "Plaza Mayor", "La letra A marca la Plaza Mayor, frente al Fuerte: allí estaban el Cabildo y la Recova."], ["C", 42.58, 62.35, "Plaza de Monserrat", "Hacia el sur de la ciudad. La C de la lista corresponde a esta plaza."], ["D", 56.71, 62.84, "Plaza Nueva", "Al oeste de la Plaza Mayor. Cerca de aquí estaba el Hueco de Curro, donde después del 5 de julio se enterraron muertos británicos."], ["3", 62.32, 90.74, "Río de la Plata", "El río era muy bajo frente a la ciudad: los barcos grandes no podían acercarse. Por eso los británicos desembarcaron lejos."], ["4", 64.81, 70.99, "Manzanas sombreadas", "Probablemente la parte más edificada, alrededor de la Plaza. Más lejos, las manzanas tienen árboles dibujados: son quintas."], ["5", 89.32, 38.27, "El Retiro", "Al norte, donde las calles cambian de dirección. Allí atacó Auchmuty el 5 de julio de 1807. (Ubicación interpretada.)"], ["6", 12.05, 32.1, "Referencias", "La lista numerada de iglesias, conventos, cuarteles y edificios públicos, y las letras de las plazas."], ["7", 88.91, 86.42, "Rosa de los vientos", "Indica la orientación. Como en el plano británico, el río queda abajo."]];
+{const pl=document.getElementById('plano2'),pi=document.getElementById('planoinfo2');PLANO2.forEach(([k,x,y,t,d])=>{const b=document.createElement('button');b.textContent=k;b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-pressed','false');b.title=t;
+ b.onclick=()=>{pl.querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');pi.innerHTML='<b>'+k+'. '+t+'</b> — '+d};pl.appendChild(b)})}
+const PLANO=[["1", 53.32, 60.65, "El Fuerte", "Sede del virrey, sobre la orilla del río. Tiene forma de estrella, con cuatro baluartes."], ["2", 44.41, 58.52, "Santo Domingo", "Aquí se rindió el general Craufurd con sus tropas ligeras, después de pelear desde las torres de la iglesia."], ["3", 77.01, 54.63, "Plaza de Toros", "En el Retiro. Las tropas de Auchmuty la tomaron el 5 de julio."], ["4", 55.12, 46.02, "San Miguel", "Iglesia donde se rindieron el coronel Duff y el Regimiento 88."], ["5", 29.55, 55.56, "La Residencia", "El mayor Nicolls y el Regimiento 45 mantuvieron esta posición, al sur."], ["6", 79.91, 52.78, "Arsenal", "Arsenal y cuartel de artillería, en el Retiro."], ["7", 81.31, 49.07, "Cuartel general británico", "De Sir Samuel Auchmuty el 5 de julio y de Whitelocke del 6 al 8 de julio."], ["8", 54.5, 55.65, "La Catedral", "Junto a la Plaza Mayor."], ["9", 51.06, 47.96, "Rendición de Cadogan", "Lugar donde se rindió el coronel Cadogan."], ["10", 58.8, 63.89, "El muelle", "El muelle, al norte del Fuerte."], ["11", 79.75, 71.3, "Reembarco", "Por aquí volvieron a sus barcos los británicos tras la capitulación."], ["A", 53.95, 6.48, "Whitelocke antes del ataque", "Cuartel general de Whitelocke antes del asalto, en las afueras."], ["B", 59.42, 16.67, "Corrales de Miserere", "Los corrales en las afueras del oeste. Hoy, Plaza Miserere (Once)."], ["C", 46.91, 27.78, "Las columnas", "Cada línea vertical de texto nombra una columna: 45.º, batallones ligeros, carabineros, 88.º, 36.º, 5.º, 87.º y 38.º. Bajaban por calles paralelas hacia el río."], ["■", 75.06, 59.26, "Zonas rosadas", "Probablemente, las posiciones que los británicos lograron sostener: la Residencia al sur y el Retiro al norte."]];
+{const pl=document.getElementById('plano'),pi=document.getElementById('planoinfo');PLANO.forEach(([k,x,y,t,d])=>{const b=document.createElement('button');b.textContent=k;b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-pressed','false');b.title=t;
+ b.onclick=()=>{pl.querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');pi.innerHTML='<b>'+(k==='■'?'':k+'. ')+t+'</b> — '+d};pl.appendChild(b)})}
+{
+const PW=3600,PH=800,HZ=470,GY=600;
+const X=d=>d*PW/360;
+let c,seed=1;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const sh=(h,a)=>{const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=a<0?0:255,k=Math.abs(a);r=Math.round(r+(t-r)*k);g=Math.round(g+(t-g)*k);b=Math.round(b+(t-b)*k);return`rgb(${r},${g},${b})`};
+const rect=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)};
+const poly=(p,f)=>{c.fillStyle=f;c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.fill()};
+const circ=(x,y,r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+const PEOPLE=['#2f6db5','#c0392b','#e0a030','#4a8c5c','#7a4fa0','#333333','#d36f9a'];
+const CRI=['#2b4c7e','#e9e6df','#6b4a2e','#2b4c7e'];
+
+const lg=(x0,y0,x1,y1,st)=>{const g=c.createLinearGradient(x0,y0,x1,y1);st.forEach(([o,k])=>g.addColorStop(o,k));return g};
+function cloud(x,y,w,ep){const h=w*.3;c.fillStyle=lg(0,y-h,0,y+h*.5,[[0,ep?'rgba(252,246,234,.96)':'rgba(255,255,255,.97)'],[1,ep?'rgba(178,170,160,.9)':'rgba(186,202,222,.9)']]);c.beginPath();const n=7+Math.floor(rnd()*5);for(let k=0;k<n;k++){const t=k/(n-1),cx=x+(t-.5)*w,r=h*(.35+rnd()*.3)*(.55+Math.sin(t*Math.PI)*.75),cy=y-Math.sin(t*Math.PI)*h*.35+(rnd()-.5)*h*.15;c.moveTo(cx+r,cy);c.arc(cx,cy,r,0,7)}c.moveTo(x+w/2,y);c.ellipse(x,y+h*.05,w*.5,h*.28,0,0,7);c.fill()}
+function distant(kind,ep,skip){const base=HZ+3;c.fillStyle=ep?'#b8ac97':'#9fb0bd';for(let x=0;x<PW;){const w=18+rnd()*55,d=x/PW*360,ok=!skip||d<skip[0]||d>skip[1];if(ok){if(kind==='city'){const h=ep?6+rnd()*20:10+rnd()*(rnd()<.2?90:40);c.fillRect(x,base-h,w,h);if(ep&&rnd()<.07){c.beginPath();c.arc(x+w/2,base-h,9+rnd()*7,Math.PI,0);c.fill();c.fillRect(x+w/2-2,base-h-28,4,12)}if(ep&&rnd()<.05)c.fillRect(x+w/2-4,base-h-34,8,34)}else{c.beginPath();c.ellipse(x+w/2,base-2,w*.75,7+rnd()*13,0,Math.PI,0);c.fill()}}x+=w}}
+function sky(ep,far,skip){c.fillStyle=lg(0,0,0,HZ,ep?[[0,'#55708c'],[.45,'#9db0b9'],[.85,'#ead6b0'],[1,'#f2e0bf']]:[[0,'#2c6bb6'],[.5,'#71ace0'],[.88,'#d3e6f2'],[1,'#ecf2f2']]);c.fillRect(0,0,PW,HZ+2);
+ for(const ox of [0,PW,-PW]){const sx=X(60)+ox,r=c.createRadialGradient(sx,160,10,sx,160,780);r.addColorStop(0,ep?'rgba(255,236,190,.7)':'rgba(255,250,228,.65)');r.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=r;c.fillRect(0,0,PW,HZ)}
+ for(let i=0;i<24;i++){const y=40+rnd()*rnd()*320,x=rnd()*PW,w=(110+rnd()*260)*(1-y/520);cloud(x,y,w,ep);if(x+w>PW)cloud(x-PW,y,w,ep);if(x-w<0)cloud(x+PW,y,w,ep)}
+ if(far)distant(far,ep,skip);c.fillStyle=lg(0,HZ-100,0,HZ+3,[[0,'rgba(255,245,230,0)'],[1,ep?'rgba(240,222,190,.6)':'rgba(232,240,244,.55)']]);c.fillRect(0,HZ-100,PW,103)}
+function ground(col,tex){c.fillStyle=lg(0,HZ,0,PH,[[0,sh(col,.28)],[.35,sh(col,.06)],[1,sh(col,-.16)]]);c.fillRect(0,HZ,PW,PH-HZ);
+ if(tex==='cobble'||tex==='paving'){for(let y=HZ+5;y<PH;){const t=(y-HZ)/(PH-HZ),rh=2.5+t*15,rw=rh*(tex==='cobble'?1.9:3.2);for(let x=rnd()*rw;x<PW;x+=rw*(.95+rnd()*.25)){c.fillStyle=`rgba(${rnd()<.55?'40,30,20':'255,255,250'},${.05+rnd()*.08})`;if(tex==='cobble'){c.beginPath();c.ellipse(x,y,rw*.42,rh*.36,0,0,7);c.fill()}else c.fillRect(x,y,rw*.94,rh*.82)}y+=rh*(tex==='cobble'?.85:.95)}}
+ else if(tex==='dirt'){c.strokeStyle='rgba(70,50,30,.12)';c.lineWidth=3;for(let i=0;i<14;i++){const y=HZ+30+rnd()*(PH-HZ-30),x=rnd()*PW;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+200,y+(rnd()-.5)*30,x+420,y+(rnd()-.5)*20);c.stroke()}}
+ else if(tex==='grass'){for(let i=0;i<9000;i++){const y=HZ+rnd()**1.6*(PH-HZ),x=rnd()*PW,t=(y-HZ)/(PH-HZ),h=3+t*16;c.strokeStyle=['rgba(60,90,30,.35)','rgba(140,160,70,.3)','rgba(90,120,45,.35)'][i%3];c.lineWidth=1+t*1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+(rnd()-.5)*6,y-h);c.stroke()}}
+ for(let i=0;i<5000;i++){const y=HZ+rnd()*(PH-HZ);c.fillStyle=`rgba(${rnd()<.5?'0,0,0':'255,255,255'},.06)`;c.fillRect(rnd()*PW,y,1+(y-HZ)/120,1+(y-HZ)/160)}}
+function water(d0,d1,y1,col){col=col||'#9c8763';const x0=X(d0),x1=X(d1);c.fillStyle=lg(0,HZ,0,y1,[[0,'#d8cdb4'],[.25,sh(col,.3)],[1,col]]);c.fillRect(x0,HZ-1,x1-x0,y1-HZ+1);
+ for(let i=0;i<260;i++){const y=HZ+3+rnd()**1.4*(y1-HZ-6),t=(y-HZ)/(y1-HZ),x=x0+rnd()*(x1-x0),near=Math.abs(x-X(60))<500;c.fillStyle=`rgba(255,250,235,${near?.5:.18+t*.1})`;c.fillRect(x,y,(14+rnd()*50)*(.4+t),1+t*1.5)}
+ c.fillStyle=lg(0,y1,0,y1+26,[[0,'#b8a684'],[.3,'#e1d1ad'],[1,'#d6c49d']]);c.fillRect(x0,y1,x1-x0,26);c.fillStyle='rgba(255,255,255,.55)';c.fillRect(x0,y1-1,x1-x0,2)}
+function grass(d0,d1,y0,y1,col){for(let i=0;i<(d1-d0)*9;i++){const x=X(d0)+rnd()*(X(d1)-X(d0)),y=y0+rnd()*(y1-y0),t=(y-y0)/(y1-y0),h=10+t*26;c.strokeStyle=i%3?col:sh(col,.3);c.lineWidth=1.2+t;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+(rnd()-.5)*6,y-h*.6,x+(rnd()-.5)*12,y-h);c.stroke()}}
+function archAt(cx,b,aw,ah,col){const top=b-ah;c.fillStyle=lg(0,top,0,b,[[0,'#1e1712'],[1,col||'#4a3d30']]);c.beginPath();c.moveTo(cx-aw/2,b);c.lineTo(cx-aw/2,top+aw/2);c.arc(cx,top+aw/2,aw/2,Math.PI,0);c.lineTo(cx+aw/2,b);c.fill()}
+function bld(o){
+ const w=o.w,h=o.h,b=o.base??GY,x=X(o.d)-w/2,y=b-h,col=o.c,modern=!!o.glass;
+ if(o.far)c.globalAlpha=.72;
+ c.fillStyle='rgba(30,22,15,.17)';c.beginPath();c.moveTo(x+w,b);c.lineTo(x+w+h*.35,b+16);c.lineTo(x+h*.35+16,b+16);c.lineTo(x,b);c.fill();
+ c.fillStyle=lg(0,y,0,b,[[0,sh(col,.1)],[.7,col],[1,sh(col,-.15)]]);c.fillRect(x,y,w,h);
+ for(let i=0;i<w*h/2200;i++){const pw=8+rnd()*60,ph=5+rnd()*28;c.fillStyle=`rgba(${rnd()<.65?'70,50,30':'255,255,255'},${.03+rnd()*.05})`;c.fillRect(x+rnd()*Math.max(1,w-pw),y+rnd()*Math.max(1,h-ph),pw,ph)}
+ if(!modern&&!o.cols)c.fillStyle=lg(0,b-Math.min(28,h*.12),0,b,[[0,sh(col,-.18)],[1,sh(col,-.3)]]),c.fillRect(x,b-Math.min(28,h*.12),w,Math.min(28,h*.12));
+ const fl=o.fl||1,fh=h/fl;
+ for(let f=0;f<fl;f++){const ry=y+f*fh,last=f===fl-1;
+  if((last&&o.arch)||(!last&&o.uparch)){const n=o.arch,aw=w/n;for(let i=0;i<n;i++){const ai=aw*.7,ax=x+i*aw+aw*.15,ah=fh*(last?.8:.7);archAt(ax+ai/2,ry+fh,ai,ah);c.strokeStyle=sh(col,.25);c.lineWidth=3;c.beginPath();c.arc(ax+ai/2,ry+fh-ah+ai/2,ai/2+2,Math.PI,0);c.stroke();c.fillStyle=sh(col,.3);c.fillRect(ax+ai/2-4,ry+fh-ah-3,8,8)}
+   if(!last){c.fillStyle='#231f1b';c.fillRect(x,ry+fh-26,w,4);c.fillRect(x,ry+fh-4,w,3);for(let k=x;k<x+w;k+=8)c.fillRect(k,ry+fh-24,1.6,22)}}
+  else if(o.win){const n=o.win,ww=Math.min(w/n*.42,44),wh=fh*.52;for(let i=0;i<n;i++){const wx=x+(i+.5)*w/n-ww/2,wy=ry+fh*.22;
+   c.fillStyle=sh(col,.32);c.fillRect(wx-5,wy-5,ww+10,wh+10);c.fillStyle='rgba(0,0,0,.2)';c.fillRect(wx-7,wy+wh+5,ww+14,4);
+   c.fillStyle=modern?lg(wx,wy,wx+ww,wy+wh,[[0,'#a9c6d8'],[.45,'#4e7593'],[1,'#22374a']]):lg(0,wy,0,wy+wh,[[0,'#1f1915'],[1,'#4a4038']]);c.fillRect(wx,wy,ww,wh);
+   c.fillStyle=modern?'rgba(255,255,255,.25)':'rgba(255,240,210,.18)';c.fillRect(wx+ww/2-1,wy,2,wh);c.fillRect(wx,wy+wh*.45,ww,2);
+   if(!modern&&!o.noshut){const sc=o.shut||'#4f6b4a';for(const sx of [wx-ww*.38-5,wx+ww+5]){c.fillStyle=sc;c.fillRect(sx,wy-3,ww*.38,wh+6);c.fillStyle='rgba(0,0,0,.18)';for(let k=wy;k<wy+wh;k+=5)c.fillRect(sx,k,ww*.38,1.5)}}
+   if(!modern&&last){c.fillStyle='#1d1a17';for(let k=wx+4;k<wx+ww;k+=7)c.fillRect(k,wy,2,wh)}
+   if(o.bal&&!last){c.fillStyle='#2a2724';c.fillRect(wx-10,wy+wh+2,ww+20,4);c.fillRect(wx-10,wy+wh-16,ww+20,2.5);for(let k=wx-9;k<wx+ww+10;k+=5)c.fillRect(k,wy+wh-15,1.3,17)}}}
+  if(f>0){c.fillStyle=sh(col,.18);c.fillRect(x-3,ry-4,w+6,6);c.fillStyle='rgba(0,0,0,.13)';c.fillRect(x,ry+2,w,5)}}
+ if(o.door){const dw=Math.min(56,w*.18),dh=Math.min(fh*.72,92),dx=X(o.d)-dw/2;c.fillStyle=sh(col,.3);c.fillRect(dx-6,b-dh-6,dw+12,dh+6);c.fillStyle=lg(dx,0,dx+dw,0,[[0,'#7a4b2a'],[1,'#3e2414']]);c.fillRect(dx,b-dh,dw,dh);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(dx+dw/2-1,b-dh,2,dh);c.fillRect(dx+5,b-dh+8,dw/2-9,dh*.38);c.fillRect(dx+dw/2+4,b-dh+8,dw/2-9,dh*.38);c.fillStyle='#d4b24c';c.fillRect(dx+dw/2+5,b-dh*.45,3,3)}
+ if(o.cols){const n=o.cols,cw=w/n;for(let i=0;i<n;i++){const cx=x+i*cw+cw*.3,cwi=cw*.4;c.fillStyle=lg(cx,0,cx+cwi,0,[[0,sh(col,.38)],[.45,sh(col,.18)],[1,sh(col,-.18)]]);c.fillRect(cx,y+h*.14,cwi,h*.86);c.fillStyle=sh(col,.3);c.fillRect(cx-3,y+h*.14,cwi+6,7);c.fillRect(cx-3,b-8,cwi+6,8)}
+  c.fillStyle=sh(col,.05);c.fillRect(x-6,y+h*.06,w+12,h*.08);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x-6,y+h*.14,w+12,5);
+  poly([[x-6,y+h*.06],[x+w+6,y+h*.06],[X(o.d),y-h*.16]],sh(col,.14));poly([[x+30,y+h*.04],[x+w-30,y+h*.04],[X(o.d),y-h*.1]],sh(col,-.06))}
+ if(o.roof==='tile'){const rc=o.rc||'#b75a35';c.fillStyle=lg(0,y-20,0,y,[[0,sh(rc,.15)],[1,sh(rc,-.2)]]);c.beginPath();c.moveTo(x-10,y);c.lineTo(x+w+10,y);c.lineTo(x+w-6,y-20);c.lineTo(x+6,y-20);c.fill();c.fillStyle='rgba(0,0,0,.18)';for(let r=0;r<3;r++)for(let k=x-6+(r%2)*6;k<x+w+6;k+=12){c.beginPath();c.arc(k,y-14+r*6,5,0,Math.PI);c.fill()}c.fillStyle='rgba(0,0,0,.22)';c.fillRect(x,y,w,7)}
+ else if(o.roof==='flat'){c.fillStyle=sh(col,.2);c.fillRect(x-5,y-12,w+10,12);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(x-5,y-12,w+10,2);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x,y,w,6)}
+ if(o.dome){const r=o.dome.r,cx=X(o.d),cy=o.cols?y-h*.16:y;c.fillStyle=lg(cx-r*.8,0,cx+r*.8,0,[[0,sh(col,.15)],[1,sh(col,-.2)]]);c.fillRect(cx-r*.8,cy-r*.5,r*1.6,r*.55);c.fillStyle='#3d3530';for(let k=-2;k<=2;k++)c.fillRect(cx+k*r*.3-4,cy-r*.42,8,r*.3);
+  const dg=c.createRadialGradient(cx-r*.3,cy-r*1.05,r*.05,cx,cy-r*.5,r);dg.addColorStop(0,sh(o.dome.c,.45));dg.addColorStop(.6,o.dome.c);dg.addColorStop(1,sh(o.dome.c,-.35));c.fillStyle=dg;c.beginPath();c.arc(cx,cy-r*.5,r*.8,Math.PI,0);c.fill();
+  c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=2;for(const k of [-.5,0,.5]){c.beginPath();c.moveTo(cx+k*r*.8,cy-r*.5);c.quadraticCurveTo(cx+k*r*.4,cy-r*1.2,cx,cy-r*1.3);c.stroke()}
+  c.fillStyle=sh(o.dome.c,-.1);c.fillRect(cx-8,cy-r*1.55,16,r*.28);poly([[cx-10,cy-r*1.55],[cx+10,cy-r*1.55],[cx,cy-r*1.8]],sh(o.dome.c,-.2))}
+ const tw=o.tower||o.tw,tws=o.towers||(o.tower?[0]:[]);
+ tws.forEach(dx=>{const tx=X(o.d)+dx-tw.w/2,ty=y-tw.h;c.fillStyle=lg(tx,0,tx+tw.w,0,[[0,sh(col,.18)],[.7,sh(col,.02)],[1,sh(col,-.2)]]);c.fillRect(tx,ty,tw.w,tw.h);
+  c.fillStyle=sh(col,.25);c.fillRect(tx-5,ty+tw.h*.62,tw.w+10,6);c.fillRect(tx-5,ty-4,tw.w+10,7);c.fillStyle='rgba(0,0,0,.15)';c.fillRect(tx,ty+tw.h*.62+6,tw.w,4);
+  archAt(tx+tw.w/2,ty+tw.h*.55,tw.w*.42,tw.h*.4,'#3b3028');circ(tx+tw.w/2,ty+tw.h*.34,tw.w*.11,'#b8963e');
+  const cap=o.tc||sh(col,-.06),cg=c.createRadialGradient(tx+tw.w*.35,ty-tw.w*.35,2,tx+tw.w/2,ty,tw.w*.6);cg.addColorStop(0,sh(cap,.4));cg.addColorStop(1,sh(cap,-.25));c.fillStyle=cg;c.beginPath();c.arc(tx+tw.w/2,ty-3,tw.w/2,Math.PI,0);c.fill();
+  for(const fx of [tx-2,tx+tw.w+2])circ(fx,ty-8,5,sh(col,.2));c.fillStyle='#3a3a3a';c.fillRect(tx+tw.w/2-2,ty-tw.w/2-26,4,26);c.fillRect(tx+tw.w/2-8,ty-tw.w/2-20,16,3)});
+ c.fillStyle=lg(0,b-24,0,b,[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.18)']]);c.fillRect(x,b-24,w,24);
+ c.globalAlpha=1;return{x,y,w,h,b};
+}
+function fig(x,b,s,k,col){
+ c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x+5*s,b,12*s,3.2*s,0,0,7);c.fill();
+ const skin=['#e6bd94','#c98e62','#8d5a3b','#f0caa4','#a86c45'][Math.floor(rnd()*5)];
+ const body=(cl,w2,top,bot)=>{c.fillStyle=lg(x-w2,0,x+w2,0,[[0,sh(cl,.18)],[1,sh(cl,-.22)]]);c.fillRect(x-w2,b-top*s,w2*2,(top-bot)*s)};
+ if(k==='gb'){c.fillStyle='#ece7db';c.fillRect(x-5*s,b-28*s,4*s,25*s);c.fillRect(x+1*s,b-28*s,4*s,25*s);c.fillStyle='#1b1b1b';c.fillRect(x-5.5*s,b-9*s,5*s,9*s);c.fillRect(x+.5*s,b-9*s,5*s,9*s);
+  c.fillStyle=lg(x-8*s,0,x+8*s,0,[[0,'#d8343a'],[1,'#8e171c']]);c.beginPath();c.moveTo(x-7.5*s,b-56*s);c.lineTo(x+7.5*s,b-56*s);c.lineTo(x+8*s,b-24*s);c.lineTo(x-8*s,b-24*s);c.fill();
+  c.strokeStyle='#f4f0e6';c.lineWidth=2.2*s;c.beginPath();c.moveTo(x-7*s,b-55*s);c.lineTo(x+7*s,b-30*s);c.moveTo(x+7*s,b-55*s);c.lineTo(x-7*s,b-30*s);c.stroke();c.fillStyle='#efe3b8';c.fillRect(x-6*s,b-58*s,12*s,3*s);
+  circ(x,b-63*s,6*s,skin);c.fillStyle='#151515';c.fillRect(x-6.5*s,b-83*s,13*s,16*s);c.fillRect(x-8*s,b-68*s,16*s,2.5*s);c.fillStyle='#d4b24c';c.fillRect(x-3*s,b-78*s,6*s,6*s);c.fillStyle='#f4f0e6';c.fillRect(x-1*s,b-88*s,2.5*s,6*s);
+  c.strokeStyle='#5a3a1e';c.lineWidth=2.6*s;c.beginPath();c.moveTo(x+9*s,b-22*s);c.lineTo(x+12*s,b-86*s);c.stroke();c.strokeStyle='#d9dde0';c.lineWidth=1.3*s;c.beginPath();c.moveTo(x+12*s,b-86*s);c.lineTo(x+12.8*s,b-104*s);c.stroke();return}
+ if(k==='cr'){const v=rnd();
+  if(v<.38){c.fillStyle='#e9e4d8';c.fillRect(x-5*s,b-28*s,4*s,26*s);c.fillRect(x+1*s,b-28*s,4*s,26*s);c.fillStyle='#1d1a17';c.fillRect(x-5.5*s,b-6*s,5*s,6*s);c.fillRect(x+.5*s,b-6*s,5*s,6*s);body('#2b4c7e',7.5,56,26);c.fillStyle='#c8102e';c.fillRect(x-7.5*s,b-57*s,15*s,3*s);c.fillStyle='#e9e4d8';c.fillRect(x-1*s,b-54*s,2*s,26*s);circ(x,b-62*s,6*s,skin);c.fillStyle='#1d1a17';c.beginPath();c.ellipse(x,b-69*s,11*s,4*s,0,Math.PI,0);c.fill();c.fillRect(x-5*s,b-76*s,10*s,7*s);c.strokeStyle='#4a3020';c.lineWidth=2.4*s;c.beginPath();c.moveTo(x-9*s,b-22*s);c.lineTo(x-12*s,b-84*s);c.stroke()}
+  else if(v<.72){c.fillStyle='#2a221c';c.fillRect(x-5*s,b-14*s,4.5*s,14*s);c.fillRect(x+.5*s,b-14*s,4.5*s,14*s);c.fillStyle=sh(col==='#e9e6df'?'#7a5a3a':col,-.1);c.fillRect(x-7*s,b-30*s,14*s,16*s);c.fillStyle=lg(x-14*s,0,x+14*s,0,[[0,sh(col,.2)],[1,sh(col,-.25)]]);c.beginPath();c.moveTo(x,b-58*s);c.lineTo(x+15*s,b-28*s);c.lineTo(x-15*s,b-28*s);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.fillRect(x-13*s,b-33*s,26*s,1.6*s);circ(x,b-62*s,6*s,skin);c.fillStyle='#1d1a17';c.beginPath();c.ellipse(x,b-68*s,12*s,3.5*s,0,0,7);c.fill();c.fillRect(x-5.5*s,b-76*s,11*s,8*s)}
+  else{c.fillStyle=lg(x-11*s,0,x+11*s,0,[[0,sh(col==='#e9e6df'?'#7d3b3b':col,.15)],[1,sh(col==='#e9e6df'?'#7d3b3b':col,-.25)]]);c.beginPath();c.moveTo(x-5*s,b-38*s);c.lineTo(x+5*s,b-38*s);c.lineTo(x+11*s,b);c.lineTo(x-11*s,b);c.fill();c.fillStyle='#efe9dc';c.fillRect(x-5.5*s,b-54*s,11*s,17*s);c.fillStyle='#2c2420';c.beginPath();c.moveTo(x-7*s,b-58*s);c.lineTo(x+7*s,b-58*s);c.lineTo(x+9*s,b-40*s);c.lineTo(x-9*s,b-40*s);c.fill();circ(x,b-62*s,5.8*s,skin);c.fillStyle='#2a1d15';c.beginPath();c.arc(x,b-64*s,6.2*s,Math.PI,0);c.fill();circ(x+5*s,b-63*s,3*s,'#2a1d15')}
+  return}
+ const woman=rnd()<.45,legc=['#3b4a63','#2b2b2b','#5a4a3a'][Math.floor(rnd()*3)];
+ if(woman){c.fillStyle=legc;c.fillRect(x-4.5*s,b-26*s,3.5*s,26*s);c.fillRect(x+1*s,b-26*s,3.5*s,26*s);c.fillStyle=sh(col,-.1);c.beginPath();c.moveTo(x-6*s,b-34*s);c.lineTo(x+6*s,b-34*s);c.lineTo(x+8*s,b-22*s);c.lineTo(x-8*s,b-22*s);c.fill();body(col,6,55,33);circ(x,b-61*s,5.8*s,skin);c.fillStyle='#3a2416';c.beginPath();c.arc(x,b-63*s,6.4*s,Math.PI,0);c.fill();c.fillRect(x+2*s,b-64*s,4.5*s,13*s)}
+ else{c.fillStyle=legc;c.fillRect(x-5*s,b-28*s,4.5*s,28*s);c.fillRect(x+.5*s,b-28*s,4.5*s,28*s);body(col,7,56,26);circ(x,b-62*s,6*s,skin);c.fillStyle='#2e2118';c.beginPath();c.arc(x,b-64*s,6.4*s,Math.PI,0);c.fill()}}
+function row(d0,d1,n,b,s,k,cols){for(let i=0;i<n;i++){const x=X(d0)+(X(d1)-X(d0))*(i+.5)/n+(rnd()-.5)*14;fig(x,b+(rnd()-.5)*10,s*(.9+rnd()*.2),k,cols[i%cols.length])}}
+function tree(d,s,b){b=b??GY;const x=X(d);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x+30*s,b,70*s,10*s,0,0,7);c.fill();
+ c.fillStyle=lg(x-8*s,0,x+8*s,0,[[0,'#7a5a40'],[1,'#3e2a1c']]);c.beginPath();c.moveTo(x-9*s,b);c.lineTo(x-4*s,b-100*s);c.lineTo(x+4*s,b-100*s);c.lineTo(x+9*s,b);c.fill();
+ c.strokeStyle='#4a3424';c.lineWidth=5*s;c.beginPath();c.moveTo(x,b-70*s);c.lineTo(x-30*s,b-115*s);c.moveTo(x,b-80*s);c.lineTo(x+28*s,b-120*s);c.stroke();
+ const blobs=[];for(let k=0;k<14;k++)blobs.push([x+(rnd()-.5)*120*s,b-125*s-rnd()*80*s+((rnd()-.5)*20*s),(26+rnd()*24)*s]);
+ for(const[bx,by,r]of blobs)circ(bx+6*s,by+6*s,r,'#2c4a22');for(const[bx,by,r]of blobs)circ(bx,by,r*.92,'#4a7a33');for(const[bx,by,r]of blobs)circ(bx-r*.25,by-r*.3,r*.55,'#73a34a');for(const[bx,by,r]of blobs.slice(0,5))circ(bx-r*.35,by-r*.45,r*.25,'#9cc46a')}
+function flag(x,y,k,s){s=s||1;c.fillStyle='#3a3a3a';c.fillRect(x,y-4*s,3*s,74*s);circ(x+1.5*s,y-5*s,3*s,'#c9a640');const W=Math.round(46*s),H=Math.round(30*s);if(W<2)return;const fc=document.createElement('canvas');fc.width=W;fc.height=H;const f=fc.getContext('2d');
+ if(k==='gb'){f.fillStyle='#1f3f8f';f.fillRect(0,0,W,H);f.strokeStyle='#fff';f.lineWidth=H*.2;f.beginPath();f.moveTo(0,0);f.lineTo(W,H);f.moveTo(W,0);f.lineTo(0,H);f.stroke();f.strokeStyle='#c8102e';f.lineWidth=H*.07;f.stroke();f.fillStyle='#fff';f.fillRect(0,H*.36,W,H*.28);f.fillRect(W*.42,0,W*.16,H);f.fillStyle='#c8102e';f.fillRect(0,H*.42,W,H*.16);f.fillRect(W*.45,0,W*.1,H)}
+ else if(k==='es'){f.fillStyle='#c60b1e';f.fillRect(0,0,W,H);f.fillStyle='#ffc400';f.fillRect(0,H*.25,W,H*.5)}
+ else{f.fillStyle='#74acdf';f.fillRect(0,0,W,H);f.fillStyle='#fff';f.fillRect(0,H/3,W,H/3);f.fillStyle='#f6b40e';f.beginPath();f.arc(W/2,H/2,H*.1,0,7);f.fill()}
+ for(let i=0;i<W;i+=2){const o=Math.sin(i/W*Math.PI*2.2)*3*s*(i/W),l=Math.cos(i/W*Math.PI*2.2);c.drawImage(fc,i,0,2,H,x+3*s+i,y+o,2,H);c.fillStyle=l>0?`rgba(255,255,255,${l*.15})`:`rgba(0,0,0,${-l*.2})`;c.fillRect(x+3*s+i,y+o,2,H)}}
+function ship(d,y,s){const x=X(d);c.fillStyle='rgba(30,25,20,.22)';c.fillRect(x-80*s,y+20*s,170*s,18*s);
+ const hull=()=>{c.beginPath();c.moveTo(x-82*s,y-20*s);c.lineTo(x-62*s,y-20*s);c.lineTo(x-58*s,y-6*s);c.lineTo(x+62*s,y-4*s);c.quadraticCurveTo(x+82*s,y-8*s,x+92*s,y-16*s);c.lineTo(x+80*s,y+6*s);c.quadraticCurveTo(x+40*s,y+26*s,x-50*s,y+24*s);c.quadraticCurveTo(x-76*s,y+20*s,x-82*s,y-20*s);c.closePath()};
+ hull();c.fillStyle=lg(0,y-20*s,0,y+26*s,[[0,'#3a3640'],[1,'#17151b']]);c.fill();c.save();hull();c.clip();c.fillStyle='#d9b65a';c.fillRect(x-90*s,y,180*s,6*s);c.fillRect(x-90*s,y+12*s,180*s,4*s);c.fillStyle='#141218';for(let k=x-50*s;k<x+64*s;k+=11*s)c.fillRect(k,y+1*s,5*s,4*s);c.fillStyle='rgba(255,255,255,.12)';c.fillRect(x-90*s,y-6*s,180*s,3*s);c.restore();
+ c.fillStyle='#e2c98a';for(let k=0;k<3;k++)c.fillRect(x-78*s+k*6*s,y-16*s,4*s,5*s);
+ c.strokeStyle='#4a3424';c.lineWidth=2.5*s;c.beginPath();c.moveTo(x+84*s,y-14*s);c.lineTo(x+125*s,y-34*s);c.stroke();
+ const masts=[[-38,145],[2,165],[42,140]];c.strokeStyle='rgba(40,30,25,.45)';c.lineWidth=.8*s;c.beginPath();for(const[m,hh]of masts){c.moveTo(x+m*s,y-hh*s);c.lineTo(x-80*s,y-18*s);c.moveTo(x+m*s,y-hh*s);c.lineTo(x+88*s,y-14*s)}c.stroke();
+ for(const[m,hh]of masts){const mx=x+m*s;c.fillStyle='#4a3424';c.fillRect(mx-1.6*s,y-hh*s,3.2*s,hh*s-4*s);
+  [[.92,.2,30],[.66,.24,36],[.38,.27,40]].forEach(([t,hf,ww])=>{const top=y-hh*s*t,bot=top+hh*s*hf,w2=ww*s;c.fillStyle='#4a3424';c.fillRect(mx-w2/2-4*s,top-2*s,w2+8*s,2.4*s);
+   c.fillStyle=lg(mx-w2/2,0,mx+w2/2,0,[[0,'#f6f1e4'],[.6,'#e2dccd'],[1,'#b9b2a2']]);c.beginPath();c.moveTo(mx-w2/2,top);c.lineTo(mx+w2/2,top);c.quadraticCurveTo(mx+w2/2+7*s,(top+bot)/2,mx+w2/2+3*s,bot);c.lineTo(mx-w2/2-1*s,bot);c.quadraticCurveTo(mx-w2/2+5*s,(top+bot)/2,mx-w2/2,top);c.fill()})}
+ c.fillStyle=lg(x+60*s,0,x+120*s,0,[[0,'#ece6d8'],[1,'#c4bdae']]);c.beginPath();c.moveTo(x+42*s,y-120*s);c.lineTo(x+120*s,y-34*s);c.lineTo(x+48*s,y-22*s);c.fill();
+ flag(x+1*s,y-188*s,'gb',s*.55);c.fillStyle='#c8102e';c.fillRect(x-86*s,y-34*s,14*s,9*s)}
+function boat(d,y,s,n){const x=X(d),L=50*s+n*9*s,H=15*s;
+ // sombra y reflejo en el agua
+ c.fillStyle='rgba(40,30,20,.18)';c.beginPath();c.ellipse(x,y+H+3*s,L*1.05,5*s,0,0,7);c.fill();
+ // borda trasera (interior del bote)
+ c.fillStyle='#5a3d24';c.beginPath();c.moveTo(x-L,y-3*s);c.quadraticCurveTo(x,y-8*s,x+L,y-6*s);c.lineTo(x+L*.92,y+2*s);c.lineTo(x-L*.92,y+2*s);c.fill();
+ // remeros sentados: solo se ven de la cintura para arriba
+ const step=(2*L*.8)/Math.max(1,n);
+ for(let i=0;i<n;i++){const px=x-L*.8+step*(i+.5),sk=['#e6bd94','#c98e62','#f0caa4','#a86c45'][i%4],sold=i===n-1;
+  const lean=Math.sin(i*1.7)*1.5*s;
+  // remo: del hombro al agua, hacia atrás
+  if(!sold){c.strokeStyle='#8a6a42';c.lineWidth=2.2*s;c.beginPath();c.moveTo(px+4*s,y-12*s);c.lineTo(px-20*s,y+H+5*s);c.stroke();c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(px-21*s,y+H+5*s,6*s,1.6*s,0,0,7);c.fill()}
+  // torso
+  c.fillStyle=sold?'#c1272d':(i%2?'#2c3f66':'#e9e4d8');c.beginPath();c.moveTo(px-5.5*s+lean,y-22*s);c.lineTo(px+5.5*s+lean,y-22*s);c.lineTo(px+7*s,y+1*s);c.lineTo(px-7*s,y+1*s);c.fill();
+  if(!sold&&i%2===0){c.fillStyle='#2c3f66';for(let k=0;k<3;k++)c.fillRect(px-6*s,y-18*s+k*6*s,12*s,1.6*s)}
+  // brazos hacia el remo
+  if(!sold){c.strokeStyle=sk;c.lineWidth=2.6*s;c.beginPath();c.moveTo(px-4*s+lean,y-18*s);c.lineTo(px+4*s,y-11*s);c.moveTo(px+4*s+lean,y-18*s);c.lineTo(px+5*s,y-12*s);c.stroke()}
+  else{c.strokeStyle='#5a3a1e';c.lineWidth=2*s;c.beginPath();c.moveTo(px+6*s,y-6*s);c.lineTo(px+9*s,y-44*s);c.stroke()}
+  // cabeza y sombrero
+  circ(px+lean,y-27*s,5*s,sk);
+  if(sold){c.fillStyle='#151515';c.fillRect(px-5.5*s+lean,y-42*s,11*s,12*s)}
+  else{c.fillStyle='#1d1a17';c.beginPath();c.ellipse(px+lean,y-31*s,7.5*s,2.2*s,0,0,7);c.fill();c.fillRect(px-4.5*s+lean,y-36*s,9*s,5*s)}}
+ // casco: tapa a los remeros por debajo de la borda
+ const hull=()=>{c.beginPath();c.moveTo(x-L*1.08,y-4*s);c.lineTo(x+L*1.02,y-2*s);c.quadraticCurveTo(x+L*.95,y+H,x+L*.5,y+H);c.lineTo(x-L*.6,y+H);c.quadraticCurveTo(x-L*1.02,y+H*.8,x-L*1.08,y-4*s);c.closePath()};
+ hull();c.fillStyle=lg(0,y-4*s,0,y+H,[[0,'#8a6440'],[1,'#3d2817']]);c.fill();c.strokeStyle='#2a1a0e';c.lineWidth=1.2*s;c.stroke();
+ c.strokeStyle='rgba(255,230,190,.35)';c.lineWidth=1.4*s;c.beginPath();c.moveTo(x-L*1.05,y-2*s);c.lineTo(x+L,y);c.stroke();
+ c.strokeStyle='rgba(0,0,0,.25)';c.beginPath();c.moveTo(x-L*.95,y+H*.45);c.lineTo(x+L*.92,y+H*.5);c.stroke();
+ // palas de los remos, fuera del casco
+ for(let i=0;i<n-1;i++){const px=x-L*.8+step*(i+.5);c.strokeStyle='#8a6a42';c.lineWidth=2.2*s;c.beginPath();c.moveTo(px-6*s,y-1*s);c.lineTo(px-24*s,y+H+8*s);c.stroke();c.fillStyle='#a07c50';c.beginPath();c.ellipse(px-24*s,y+H+8*s,5*s,2*s,-.9,0,7);c.fill();c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.ellipse(px-25*s,y+H+10*s,8*s,1.8*s,0,0,7);c.fill()}}
+function fort(d,w,h,b,col,fk){const x=X(d)-w/2,y=b-h;c.fillStyle='rgba(30,22,15,.18)';c.fillRect(x-60,b,w+150,14);
+ c.fillStyle=lg(0,y,0,b,[[0,sh(col,.12)],[1,sh(col,-.18)]]);c.beginPath();c.moveTo(x-40,b);c.lineTo(x+w+40,b);c.lineTo(x+w+10,y);c.lineTo(x-10,y);c.fill();
+ c.fillStyle='rgba(0,0,0,.08)';for(let yy=y+10;yy<b;yy+=16)for(let xx=x-30+((yy/16)%2)*18;xx<x+w+30;xx+=36)c.fillRect(xx,yy,34,1.5);
+ c.fillStyle=sh(col,.25);c.fillRect(x-10,y,w+20,8);for(let k=x;k<x+w;k+=34){c.fillStyle=sh(col,.05);c.fillRect(k,y-16,22,16);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(k,y-16,22,2)}
+ c.fillStyle=lg(x-70,0,x+30,0,[[0,sh(col,-.2)],[1,sh(col,-.05)]]);c.beginPath();c.moveTo(x-70,b);c.lineTo(x+30,b);c.lineTo(x+20,y-12);c.lineTo(x-46,y+8);c.fill();
+ c.fillStyle=lg(x+w-30,0,x+w+70,0,[[0,sh(col,.1)],[1,sh(col,-.12)]]);c.beginPath();c.moveTo(x+w-30,b);c.lineTo(x+w+70,b);c.lineTo(x+w+46,y+8);c.lineTo(x+w-20,y-12);c.fill();
+ c.fillStyle='#1c1c1c';for(const k of [.25,.5,.75])c.fillRect(x+w*k-14,y+6,28,8);if(fk)flag(X(d),y-84,fk,1.15);return y}
+function car(d,col){const x=X(d),b=GY+44;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x,b,50,6,0,0,7);c.fill();c.fillStyle=lg(0,b-30,0,b-8,[[0,sh(col,.2)],[1,sh(col,-.25)]]);c.beginPath();c.moveTo(x-46,b-10);c.lineTo(x-44,b-28);c.lineTo(x+44,b-28);c.lineTo(x+48,b-10);c.fill();c.fillStyle=sh(col,.1);c.beginPath();c.moveTo(x-28,b-28);c.lineTo(x-20,b-44);c.lineTo(x+22,b-44);c.lineTo(x+32,b-28);c.fill();c.fillStyle=lg(0,b-42,0,b-29,[[0,'#cfe2ee'],[1,'#5f7f97']]);c.fillRect(x-19,b-41,17,12);c.fillRect(x+2,b-41,20,12);for(const wx of [-26,26]){circ(x+wx,b-9,9.5,'#1a1a1a');circ(x+wx,b-9,4,'#9aa0a6')}c.fillStyle='#ffe9a8';c.fillRect(x+42,b-24,5,4)}
+function lamp(d,b){const x=X(d);c.fillStyle='#1f1f1f';c.fillRect(x-2.5,b-124,5,124);c.fillRect(x-7,b-6,14,6);const g=c.createRadialGradient(x,b-132,2,x,b-132,34);g.addColorStop(0,'rgba(255,225,150,.55)');g.addColorStop(1,'rgba(255,225,150,0)');c.fillStyle=g;c.fillRect(x-34,b-166,68,68);c.fillStyle='#1f1f1f';poly([[x-12,b-124],[x+12,b-124],[x+8,b-144],[x-8,b-144]],'#1f1f1f');c.fillStyle='#f6d98a';c.fillRect(x-7,b-140,14,13);poly([[x-11,b-144],[x+11,b-144],[x,b-154]],'#1f1f1f')}
+function smoke(d,y,n){for(let i=0;i<n;i++){const x=X(d)+(rnd()-.5)*170,yy=y-rnd()*130,r=32+rnd()*46,g=c.createRadialGradient(x-r*.2,yy-r*.3,r*.1,x,yy,r);g.addColorStop(0,'rgba(220,214,204,.5)');g.addColorStop(.6,'rgba(130,124,116,.35)');g.addColorStop(1,'rgba(110,105,100,0)');c.fillStyle=g;c.beginPath();c.arc(x,yy,r,0,7);c.fill()}}
+function cannon(d,b,s){const x=X(d);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x,b,36*s,5*s,0,0,7);c.fill();c.fillStyle=lg(0,b-28*s,0,b-14*s,[[0,'#5a5a5a'],[1,'#151515']]);c.beginPath();c.moveTo(x-34*s,b-26*s);c.lineTo(x+30*s,b-22*s);c.lineTo(x+30*s,b-15*s);c.lineTo(x-34*s,b-14*s);c.fill();c.fillStyle='#6b4a2e';c.fillRect(x-30*s,b-14*s,40*s,6*s);circ(x-8*s,b-9*s,11*s,'#5a3d24');c.strokeStyle='#2e1e12';c.lineWidth=1.5*s;c.beginPath();for(let a=0;a<6;a++){c.moveTo(x-8*s,b-9*s);c.lineTo(x-8*s+Math.cos(a)*10*s,b-9*s+Math.sin(a)*10*s)}c.stroke()}
+function obelisk(d,b,s){const x=X(d);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x+40*s,b,70*s,8*s,0,0,7);c.fill();c.fillStyle=lg(x-40*s,0,x+40*s,0,[[0,'#f2ede2'],[1,'#c9c1b1']]);c.fillRect(x-40*s,b-16*s,80*s,16*s);c.fillRect(x-30*s,b-34*s,60*s,18*s);poly([[x-16*s,b-34*s],[x+16*s,b-34*s],[x+10*s,b-160*s],[x,b-178*s],[x-10*s,b-160*s]],'#f5f1e8');poly([[x,b-34*s],[x+16*s,b-34*s],[x+10*s,b-160*s],[x,b-178*s]],'#d6cfc1');circ(x,b-186*s,8*s,'#c8bfae')}
+function rider(d,b,s){const x=X(d);c.fillStyle=lg(x-70*s,0,x+70*s,0,[[0,'#ddd6c7'],[1,'#a9a191']]);c.fillRect(x-70*s,b-110*s,140*s,110*s);c.fillStyle='#ece6d8';c.fillRect(x-76*s,b-116*s,152*s,10*s);const br=lg(x-50*s,0,x+60*s,0,[[0,'#6f8378'],[1,'#33433b']]);c.fillStyle=br;c.beginPath();c.ellipse(x,b-150*s,46*s,20*s,0,0,7);c.fill();c.fillRect(x-38*s,b-140*s,8*s,30*s);c.fillRect(x+30*s,b-140*s,8*s,30*s);poly([[x+36*s,b-160*s],[x+66*s,b-200*s],[x+76*s,b-190*s],[x+48*s,b-150*s]],'#4a5c53');c.fillStyle=br;c.fillRect(x-8*s,b-200*s,16*s,46*s);circ(x,b-208*s,9*s,'#4a5c53');c.fillStyle='#33433b';c.fillRect(x+6*s,b-196*s,30*s,4*s)}
+function road(dc,col){const pts=[[X(dc-34),PH],[X(dc+34),PH],[X(dc+2),HZ+6],[X(dc-2),HZ+6]];poly(pts,col);c.save();c.beginPath();pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.clip();
+ for(let y=HZ+8;y<PH;){const t=(y-HZ)/(PH-HZ),rh=2+t*14,rw=rh*1.8,xl=X(dc-2-32*t),xr=X(dc+2+32*t);for(let x=xl+rnd()*rw;x<xr;x+=rw){c.fillStyle=`rgba(${rnd()<.5?'30,25,20':'255,250,240'},${.07+rnd()*.08})`;c.beginPath();c.ellipse(x,y,rw*.42,rh*.35,0,0,7);c.fill()}y+=rh*.85}c.restore()}
+function post(ep){const id=c.getImageData(0,0,PW,PH),d=id.data;for(let i=0;i<d.length;i+=4){let r=d[i],g=d[i+1],b=d[i+2];if(ep){const l=.3*r+.59*g+.11*b;r=l+(r-l)*.82;g=l+(g-l)*.82;b=l+(b-l)*.82;r=r*1.05+8;g=g*1.01+3;b=b*.9}const n=(Math.random()-.5)*(ep?16:9);d[i]=r+n;d[i+1]=g+n;d[i+2]=b+n}c.putImageData(id,0,0)}
+function sd1807(){const cx=X(30),w=440,h=220,x=cx-w/2,y=GY-h,col='#c47f63';
+ const dg=c.createRadialGradient(cx+95,y-40,5,cx+120,y+10,95);dg.addColorStop(0,'#cfdcdc');dg.addColorStop(1,'#7f9596');c.fillStyle=dg;c.beginPath();c.arc(cx+120,y+10,88,Math.PI,0);c.fill();poly([[cx+110,y-74],[cx+130,y-74],[cx+120,y-124]],'#8fa3a4');
+ c.fillStyle='rgba(30,22,15,.17)';c.beginPath();c.moveTo(x+w,GY);c.lineTo(x+w+70,GY+14);c.lineTo(x+70,GY+14);c.lineTo(x,GY);c.fill();
+ c.fillStyle=lg(0,y-40,0,GY,[[0,sh(col,.12)],[1,sh(col,-.12)]]);c.beginPath();c.moveTo(x,y+4);c.bezierCurveTo(x+w*.3,y-46,x+w*.7,y+14,x+w,y-26);c.lineTo(x+w,GY);c.lineTo(x,GY);c.fill();
+ for(let i=0;i<60;i++){c.fillStyle=`rgba(${rnd()<.6?'80,40,20':'255,230,210'},${.04+rnd()*.05})`;c.fillRect(x+rnd()*w,y+rnd()*h,10+rnd()*50,5+rnd()*20)}
+ c.fillStyle=lg(x+w*.85,0,x+w,0,[[0,'rgba(40,20,10,0)'],[1,'rgba(40,20,10,.3)']]);c.fillRect(x+w*.85,y-30,w*.15,h+30);
+ c.strokeStyle=sh(col,.25);c.lineWidth=6;c.beginPath();c.moveTo(x,y+4);c.bezierCurveTo(x+w*.3,y-46,x+w*.7,y+14,x+w,y-26);c.stroke();
+ c.strokeStyle=sh(col,-.22);c.lineWidth=5;c.beginPath();c.moveTo(x,y+30);c.bezierCurveTo(x+w*.3,y-20,x+w*.7,y+40,x+w,y);c.stroke();
+ c.fillStyle=lg(0,GY-95,0,GY,[[0,'#bdb4a6'],[1,'#958c7e']]);c.fillRect(x,GY-95,w,95);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x,GY-95,w,5);archAt(x+w*.2,GY,54,74);archAt(cx,GY,80,90);archAt(x+w*.8,GY,54,74);
+ c.fillStyle=sh(col,.3);c.fillRect(cx-30,y+40,60,74);c.fillStyle=lg(0,y+46,0,y+108,[[0,'#1f1915'],[1,'#4a4038']]);c.fillRect(cx-24,y+46,48,62);c.fillStyle='rgba(255,240,210,.35)';for(let k=1;k<4;k++){c.fillRect(cx-24+k*12,y+46,1.5,62);c.fillRect(cx-24,y+46+k*15.5,48,1.5)}
+ for(const wx of [x+w*.2,x+w*.8]){archAt(wx,y+96,26,40,'#3b3028')}
+ const tw=90,tx=x+18,tb=y-110;c.fillStyle=lg(tx,0,tx+tw,0,[[0,sh(col,.15)],[1,sh(col,-.2)]]);c.fillRect(tx,tb,tw,110);archAt(tx+tw/2,tb+90,30,60,'#3b3028');c.fillStyle=sh(col,.2);c.fillRect(tx-6,tb-8,tw+12,9);
+ c.fillStyle=lg(tx+8,0,tx+tw-8,0,[[0,'#a9bdbc'],[1,'#6f8584']]);c.fillRect(tx+8,tb-100,tw-16,100);archAt(tx+tw/2,tb-20,30,58,'#2e3a3a');circ(tx+tw/2,tb-44,8,'#c9a640');
+ c.fillStyle='#b9cbca';c.fillRect(tx+2,tb-104,tw-4,6);c.fillStyle=lg(tx+4,0,tx+tw-4,0,[[0,'#b6c8c7'],[1,'#6c8281']]);c.beginPath();c.moveTo(tx+4,tb-100);c.lineTo(tx+tw-4,tb-100);c.lineTo(tx+tw/2,tb-190);c.fill();for(const fx of [tx+6,tx+tw-6])circ(fx,tb-108,5,'#d8d0bf');
+ c.fillStyle='#d8d0bf';c.fillRect(tx+tw/2-2,tb-222,4,34);c.fillRect(tx+tw/2-11,tb-212,22,4);
+ return{x:tx+tw/2,base:tb-8,tip:tb-190}}
+const SC={
+ quilmes(ep){sky(ep,'trees',[10,180]);ground(ep?'#97a262':'#8fae5a','grass');water(15,175,540);
+  if(!ep){rect(0,592,PW,24,'#cfc6b5');rect(X(96),540,X(8),10,'#7a6650');for(let d=97;d<104;d+=2)rect(X(d),548,4,40,'#5a4a3a');for(let d=195;d<345;d+=24)bld({d,w:130,h:60,base:HZ+16,c:'#e2d8c8',roof:'tile',win:3,far:true});for(let d=188;d<350;d+=16)tree(d,.8+rnd()*.4,588);for(let d=10;d<360;d+=26)lamp(d,594);car(232,'#b8352f');car(262,'#2f6db5');row(30,170,7,640,1.1,'p',PEOPLE)}
+  else{ship(52,498,.7);ship(92,505,.95);ship(134,496,.65);ship(160,492,.45);boat(112,522,1,5);boat(70,530,.8,4);row(68,142,16,610,1.1,'gb',['#c1272d']);row(80,132,10,650,1.3,'gb',['#c1272d']);grass(178,355,520,720,'#6d7b3c');tree(250,1.4,590);bld({d:300,w:150,h:70,base:590,c:'#d9c6a0',roof:'tile',rc:'#b89b5e',door:1})}},
+ retiro(ep){sky(ep,ep?'trees':'city',ep?[228,336]:null);ground(ep?'#a3a865':'#7fa556','grass');poly([[X(228),HZ+30],[X(335),HZ+30],[X(335),PH],[X(228),PH]],ep?'#8d9a58':'#6f9648');
+  if(!ep){bld({d:142,w:180,h:300,c:'#c7bfb2',fl:9,win:5,roof:'flat'});bld({d:165,w:220,h:420,c:'#d9d4c9',fl:13,win:6,roof:'flat',tower:{w:90,h:90}});bld({d:196,w:200,h:330,c:'#9fb0bd',fl:10,win:6,glass:'#2c4a63',roof:'flat'});bld({d:283,w:60,h:250,base:HZ+70,c:'#b0603e',fl:5,win:1,tower:{w:60,h:40},far:true});rect(X(232),HZ+90,X(100),6,'#6d6d6d');rider(60,GY+40,1);for(const d of [12,34,92,116,215,345])tree(d,1.5);row(70,130,6,650,1.1,'p',PEOPLE)}
+  else{water(232,332,HZ+28);bld({d:60,w:440,h:130,c:'#e6d8bd',arch:10,roof:'tile',fl:1});bld({d:172,w:210,h:90,c:'#ddd0b5',roof:'tile',win:4,door:1});smoke(95,520,7);cannon(118,650,1.2);row(30,88,12,640,1,'gb',['#c1272d']);row(100,160,14,660,1.15,'cr',CRI);flag(X(128),560,'es',1);tree(205,1.2);grass(200,225,560,720,'#6d7b3c')}},
+ plaza(ep){sky(ep,'city',ep?[196,294]:null);ground(ep?'#c9b48f':'#bdb39a',ep?'dirt':'paving');
+  if(!ep){bld({d:150,w:300,h:330,c:'#c4bdb0',fl:9,win:6,roof:'flat'});bld({d:205,w:200,h:290,c:'#a7b0b8',fl:8,win:5,glass:'#2c4a63',roof:'flat'});bld({d:277,w:300,h:150,c:'#f2eee6',fl:2,arch:2,win:2,bal:true,roof:'tile',tower:{w:70,h:120}});bld({d:308,w:300,h:200,c:'#d9cfbb',cols:12,dome:{r:70,c:'#7d8b93'}});const cr=bld({d:90,w:620,h:210,c:'#e2a497',fl:3,win:10,roof:'flat',door:1});flag(X(90),cr.y-82,'ar',1.1);bld({d:35,w:320,h:260,c:'#d8d2c6',cols:8});bld({d:340,w:200,h:300,c:'#c9c1b3',fl:8,win:4,roof:'flat'});bld({d:240,w:220,h:240,c:'#d6cbb6',fl:6,win:5,roof:'flat'});for(const d of [55,125,170,225,320])tree(d,.9,GY+20);obelisk(262,GY+120,1.5);row(60,340,14,690,1.05,'p',PEOPLE)}
+  else{water(200,290,530);const fy=fort(240,640,130,GY-10,'#cbb894','gb');row(222,258,9,fy,.8,'gb',['#c1272d']);bld({d:40,w:700,h:200,c:'#f0e9dc',fl:2,arch:11,uparch:true,roof:'tile',tower:{w:80,h:150},tc:'#3a3a3a'});bld({d:110,w:360,h:210,c:'#e3d7c0',roof:'tile',win:3,door:1,dome:{r:70,c:'#b75a35'}});const RV=bld({d:176,w:640,h:110,base:GY+10,c:'#eee5d3',arch:14,roof:'tile'});rect(X(176)-60,RV.y-40,120,RV.h+40,'#f3ebdb');c.fillStyle='#4a3d30';c.beginPath();c.moveTo(X(176)-38,RV.b);c.lineTo(X(176)-38,RV.y+10);c.arc(X(176),RV.y+10,38,Math.PI,0);c.lineTo(X(176)+38,RV.b);c.fill();for(const d of [298,318,338])bld({d,w:180,h:90,c:'#ece3d2',roof:'tile',win:2,door:1});smoke(240,450,8);row(60,150,16,680,1.1,'cr',CRI);row(290,345,10,690,1.15,'cr',CRI);cannon(200,700,1.3)}},
+ ensenada(ep){sky(ep,'trees',[126,240]);ground(ep?'#98a462':'#86a65a','grass');water(130,235,535);
+  if(!ep){fort(90,420,50,GY+20,'#e0d4bc',null);bld({d:90,w:260,h:90,c:'#efe7d8',roof:'tile',win:3,door:1});for(const d of [248,260,273]){rect(X(d)-10,HZ-200,20,215,'#9a9a9a');rect(X(d)-10,HZ-190,20,14,'#c84a3a');smoke(d,HZ-240,2)}for(let d=240;d<300;d+=14)bld({d,w:110,h:50,base:HZ+12,c:'#b9bcbf',roof:'flat',far:true});for(const d of [22,44,62,300,322,345])tree(d,1.2);row(70,120,4,660,1.1,'p',PEOPLE)}
+  else{for(const [d,y,s] of [[146,500,.55],[166,505,.75],[188,497,.6],[208,503,.8],[226,495,.45]])ship(d,y,s);boat(176,520,1,6);boat(212,527,.9,5);fort(90,300,70,GY,'#cdbb94','es');row(30,125,20,650,1.05,'gb',['#c1272d']);row(36,118,14,700,1.25,'gb',['#c1272d']);grass(240,355,520,720,'#6d7b3c');grass(0,28,520,720,'#6d7b3c')}},
+ defensa(ep){sky(ep,'city');ground('#8e877b','cobble');road(90,ep?'#9a8a6e':'#7d776d');road(270,ep?'#9a8a6e':'#7d776d');
+  const H=['#e8d9b8','#c98f6b','#a9c1c9','#efe7da','#d7a65b','#b9c9a6'];let i=0;
+  for(const d of [118,146,180,214,242,298,326,345,15,62]){const f=Math.min(Math.abs(d-90),Math.abs(d-270),Math.abs(d-450))/90,h=(ep?110:150)+(ep?80:150)*f,w=230+90*f,b=GY+30*f;
+   const B=bld({d,w,h,base:b,c:ep?'#efe8da':H[i++%H.length],fl:ep?1:2,win:ep?2:3,bal:!ep,roof:'flat',door:1});
+   if(ep&&f>.2){for(let k=0;k<3;k++)fig(B.x+B.w*(.2+k*.3),B.y-10,.9+f*.3,'cr',CRI[k%4])}}
+  if(!ep){for(const d of [70,110,250,290])lamp(d,GY+60);row(80,100,3,700,1.1,'p',PEOPLE)}
+  else{for(let k=0;k<9;k++)fig(X(90)+(k%2?-1:1)*(34-k*3),PH-40-k*16,1.35-k*.12,'gb','#c1272d');smoke(90,520,5);smoke(170,420,4)}},
+ domingo(ep){sky(ep,'city');ground(ep?'#b3a487':'#a39d90',ep?'dirt':'paving');
+  for(const [d,cc] of [[95,'#e5d9c3'],[125,'#d7cdbd'],[290,'#e8dfcf'],[320,'#cfc6b6']])bld({d,w:240,h:ep?100:220,c:ep?'#ece3d2':cc,fl:ep?1:4,win:3,bal:!ep,roof:ep?'tile':'flat',door:1});
+  if(!ep){bld({d:200,w:300,h:280,c:'#bfc3c6',fl:8,win:6,glass:'#2c4a63',roof:'flat'});bld({d:240,w:240,h:240,c:'#d9c8b0',fl:7,win:5,roof:'flat'})}else{for(const d of [190,220,250])bld({d,w:180,h:90,c:'#ece3d2',roof:'tile',win:2,door:1})}
+  if(!ep){const B=bld({d:30,w:460,h:230,c:'#e9dfcd',arch:3,roof:'flat',towers:[-175,175],tw:{w:76,h:170},tc:'#c9b79a'});rect(X(30)-60,B.y-46,120,46,'#e9dfcd');poly([[X(30)-70,B.y-46],[X(30)+70,B.y-46],[X(30),B.y-90]],'#dccfb8');
+   rect(X(30)-90,GY+20,180,70,'#d8d2c6');for(const dx of [-50,0,50])fig(X(30)+dx,GY+20,1,'p','#8e8a80');tree(70,1.1);tree(355,1.1);car(140,'#2f6db5');car(170,'#e0a030');row(330,355,3,700,1.1,'p',PEOPLE)}
+  else{const T=sd1807();flag(T.x+2,T.tip-62,'gb',1);for(let k=0;k<3;k++)fig(T.x-24+k*24,T.base,.7,'gb','#c1272d');smoke(30,360,10);row(80,150,16,690,1.1,'cr',CRI);row(280,345,14,690,1.1,'cr',CRI);cannon(105,720,1.3);cannon(330,720,1.3)}}
+};
+
+const STOPS={
+ '1806':[
+  {s:'quilmes',map:'1806',lugar:'Mapa: de Inglaterra a Quilmes',fecha:'1805 a agosto de 1806',paso:'La expedición de Popham y Beresford, el desembarco en Quilmes, la huida del virrey Sobremonte hacia Córdoba y la Reconquista de Liniers.',pista:'Tocá «Reproducir» y seguí los barcos. ¿Por qué desembarcaron en Quilmes y no directamente en la ciudad? ¿Hacia dónde huyó el virrey y qué se llevó?',start:100,
+   hs:[[95,'El Río de la Plata','Mirá qué ancho y qué bajo es el río: los barcos grandes no pueden acercarse a la orilla.','Los barcos británicos fondearon lejos de la costa y los soldados llegaron en botes, porque el río era muy poco profundo.'],[125,'Los soldados de Beresford','Hoy es una costanera con paseo y árboles. En 1806 era una playa con bañados, sin casas.','Unos 1.600 soldados desembarcaron aquí y marcharon hacia la ciudad, a unos 20 km.'],[280,'Hacia Buenos Aires','La ciudad queda a unos 20 km hacia el norte.','Para llegar había que cruzar bañados y el Riachuelo. Las defensas del virrey no lograron detenerlos.']]},
+  {s:'plaza',lugar:'Plaza de Mayo, frente al Cabildo',fecha:'27 de junio y 12 de agosto de 1806',paso:'Los británicos ocupan la ciudad; el virrey Sobremonte ya había huido con el tesoro. El 12 de agosto llega la Reconquista y Beresford se rinde en el Fuerte.',pista:'Ubicá el Cabildo y la Casa Rosada (allí estaba el Fuerte). ¿Qué edificios de la plaza ya existían en 1806 y cuáles no?',start:90,
+   hs:[[90,'El Fuerte','La Casa Rosada se levantó donde estaba el Fuerte, casi a orillas del río.','Murallas, foso y puente levadizo. Desde el 27 de junio de 1806 flamea la bandera británica: Beresford ocupa la sede del virrey. El 12 de agosto, rodeado, se rinde aquí.'],[228,'La Recova','Acá no queda nada: la Recova se demolió en 1884. Mirá la foto en las fuentes de la ficha.','Una galería de arcos con tiendas, habilitada a fines de 1803. Sus dos alas de once arcos dividían la plaza en dos: la Plaza Mayor y la plaza del Fuerte.'],[262,'La Pirámide y el gran arco','La Pirámide se levantó en 1811. En 1912 la trasladaron unos 63 metros al este, al centro de la plaza: muy cerca de donde pasaba la Recova.','El Arco de los Virreyes, terminado en 1804, unía las dos plazas. La Pirámide todavía no existía: hoy está muy cerca de este lugar.'],[278,'El Cabildo','El Cabildo que ves está recortado: en 1806 tenía once arcos por planta y un frente de unos 60 metros. Se achicó para abrir la Avenida de Mayo y la Diagonal Sur.','Miralo a través del arco: dos pisos de arcos, balcón corrido y torre con reloj (desde 1765). El 14 de agosto de 1806 un Cabildo abierto dejó el mando militar a Liniers.'],[308,'La Catedral','Su frente de columnas se empezó a construir en 1822.','Detrás de la Recova, sobre la calle Rivadavia, estaba la Catedral: tenía cúpula, pero no el frente de columnas, que se empezó en 1822. Su fachada era un muro liso, sin terminar.']]}],
+ '1807':[
+  {s:'ensenada',map:'1807',lugar:'Mapa: de Maldonado a Ensenada',fecha:'octubre de 1806 a julio de 1807',paso:'Llegan refuerzos, cae Montevideo y John Whitelocke desembarca en la Ensenada de Barragán con un ejército mucho más grande que el de 1806.',pista:'Tocá «Reproducir». ¿Cuántos meses pasaron entre la toma de Montevideo y el ataque a Buenos Aires? ¿Cómo habrá sido marchar por los bañados, a pie y en invierno?',start:115,
+   hs:[[90,'El Fuerte Barragán','Un pequeño fuerte colonial que hoy es sitio histórico.','Un puesto de vigilancia español sobre la costa. Cerca de aquí desembarcó el ejército de Whitelocke.'],[186,'La flota británica','Hoy por aquí pasan barcos hacia el puerto de La Plata.','Esta vez Inglaterra mandó muchos más barcos y entre 8.000 y 10.000 soldados.'],[300,'El camino a Buenos Aires','Buenos Aires queda a más de 50 km.','Los soldados marcharon varios días por bañados, con lluvia y frío, cargando armas y cañones.']]},
+  {s:'defensa',lugar:'Calle Defensa, en San Telmo',fecha:'5 de julio de 1807',paso:'Las columnas británicas avanzan por las calles y vecinos y milicianos las atacan desde las azoteas.',pista:'Mirá hacia arriba. ¿Qué ventaja tenía alguien en una azotea frente a un soldado en la calle?',start:290,
+   hs:[[297,'La columna británica','Por esta calle avanzó hacia el norte, rumbo a Santo Domingo y la Plaza Mayor, una columna británica la mañana del 5 de julio de 1807.','Frenada por la zanja, la columna se detiene: unos disparan, otros se cubren junto a las paredes.'],[330,'Las azoteas','Muchas casas antiguas tenían techo plano: la azotea.','Desde arriba, vecinos y esclavizados disparaban y arrojaban piedras y ladrillos.'],[49,'La barricada','Hacia el norte, la calle lleva a la Plaza de Mayo.','Zanja, cañón y parapetos de yerba y lana cortaban el paso hacia la plaza.'],[69,'Santo Domingo','La iglesia sigue en pie, en Defensa y Belgrano.','La columna de Craufurd terminó encerrada en esta iglesia y se rindió.']]},
+  {s:'domingo',lugar:'Basílica de Santo Domingo',fecha:'5 al 7 de julio de 1807',paso:'Una columna británica se atrinchera en el convento y termina rindiéndose. El 6 y 7 de julio Whitelocke acepta la capitulación.',pista:'Deslizá la línea para comparar hoy y 1807. ¿Por qué un edificio alto y de muros gruesos era un buen refugio? Después tocá «En 1807» para mirar alrededor y «Vivir el momento en 3D» para ver el cerco.',start:318,
+   hs:[[311,'¿Una torre o dos?','Hoy la basílica tiene dos torres, pero en 1807 tenía una sola: la segunda se agregó años después. Comparalo con el grabado de Vidal de 1820.','Una columna británica se encerró en el convento y disparó desde la torre, donde izó el pendón del Regimiento 71. Rodeados, terminaron rindiéndose.'],[325,'Las banderas','Adentro se conservan banderas británicas tomadas en 1806 y 1807. Mirá el video de la ficha.','Liniers había prometido ofrecerle a la Virgen del Rosario las banderas si recuperaba la ciudad. El 24 de agosto de 1806 entregó en este templo dos banderas del Regimiento 71 y dos de marina, como cuenta la placa.'],[344,'Martín de Álzaga','Adentro está la tumba de Martín de Álzaga, el alcalde que organizó la Defensa de 1807. Su placa cita una carta de Liniers.','Álzaga organizó a los vecinos, juntó armas y pagó hombres armados para la Reconquista.'],[80,'El cerco','En esta esquina se cruzan Defensa y Belgrano.','Detrás de la barricada, Patricios y vecinos disparan contra la torre con un cañón. Las marcas que hoy se ven en la torre reproducen esos impactos.'],[14,'Joaquín de Guzmán','Por Belgrano se llega a la Plaza de Mayo.','Un hombre esclavizado del convento encabezó un grupo de defensores. Se calcula que más de 2.000 esclavizados pelearon ese día.'],[262,'La capitulación','El 7 de julio de 1807 se firmó la capitulación.','Whitelocke aceptó rendirse y retirarse también de Montevideo. La ciudad se había defendido sola.']]}]
+};
+const CMP=[['Jefe británico','Beresford','Whitelocke'],['¿Dónde desembarcaron?','Quilmes','Ensenada de Barragán'],['¿Quiénes defendieron la ciudad?','Las tropas de Liniers, llegadas desde Montevideo, con voluntarios','Las milicias formadas después de 1806 y los vecinos'],['¿Cómo se luchó?','Ataque para recuperar la ciudad ocupada: la Reconquista','Combate calle por calle, desde las azoteas: la Defensa'],['¿Cómo terminó?','Beresford se rinde el 12 de agosto de 1806','Whitelocke capitula el 7 de julio de 1807 y deja también Montevideo']];
+const AG=[[0,5,'Gancho','Primera escena de la Aventura en el TV: votan a mano alzada qué harían en 1806. Pregunta problematizadora. Se arman las parejas.'],[5,12,'Contexto exprés','Pestaña Contexto en el TV: causas, la ciudad en 1806 y línea de tiempo. Completan las 4 fechas de la ficha.'],[12,15,'Demostración','El docente transmite su visor al TV y muestra cómo moverse.'],[15,27,'Ronda 1: 1806','A explora con el visor; B lee las pistas y anota. 4 minutos por parada.'],[27,30,'Cambio de rol','A le pasa el visor a B. Limpieza de espumas.'],[30,42,'Ronda 2: 1807','B explora; A guía y anota.'],[42,52,'Puesta en común','Visores apagados. Tabla comparativa 1806 vs. 1807.'],[52,58,'Cierre','Conexión con 1810 y ticket de salida 3-2-1.'],[58,60,'Guardado','Visores numerados a la caja de carga.']];
+
+const M={
+ banderas:{t:'v',src:'media/banderas.mp4',poster:'media/banderas.jpg',title:'Las banderas británicas en Santo Domingo',cred:'Video del docente, 29 de noviembre de 2026.',use:'Banderas tomadas a los británicos que se conservan en la basílica.'},
+ placa:{t:'v',src:'media/placa-liniers.mp4',poster:'media/placa-liniers.jpg',title:'La placa de la promesa de Liniers',cred:'Video del docente, 29 de noviembre de 2026.',use:'Cuenta que el 12 de agosto de 1806 Liniers rindió al enemigo y ofreció las banderas a la Virgen del Rosario. Es una fuente para leer en clase.'},
+ torrecerca:{t:'i',src:'media/torre-cerca.jpg',title:'La torre de Santo Domingo, de cerca',cred:'Cuadro de un video del docente.',use:'Debajo del campanario se ven los huecos redondos que reproducen los impactos de bala de cañón de julio de 1807.'},
+ torrevid:{t:'v',src:'media/torre-video.mp4',poster:'media/torre-cerca.jpg',title:'Acercamiento a la torre',cred:'Video del docente.',use:'Acercamiento desde el atrio hasta las marcas de los cañonazos en la torre izquierda.'},
+ sdext:{t:'i',src:'media/santo-domingo-exterior.jpg',title:'Santo Domingo hoy, en panorámica',cred:'Foto del docente. El cielo de arriba a la derecha se completó porque faltaba en la foto.',use:'La basílica con sus dos torres, el mausoleo de Belgrano y la ciudad de hoy. Se recorre con «Foto hoy».'},
+ sdnave:{t:'i',src:'media/santo-domingo-nave.jpg',title:'La nave de Santo Domingo',cred:'Foto del docente.',use:'El interior de la basílica, con el altar mayor y los retablos. Se recorre con «Nave».'},
+ sdtecho:{t:'i',src:'media/santo-domingo-techo.jpg',title:'El techo de la basílica',cred:'Foto del docente.',use:'Bóvedas pintadas y una claraboya con vitral. Buena imagen para mirar «hacia arriba» en el recorrido.'},
+ bdet:{t:'i',src:'media/bandera-britanica-detalle.jpg',title:'Una bandera británica de cerca',cred:'Foto del docente.',use:'Se ven la trama de la tela, los bordes deshilachados y el pedazo que falta. Tiene más de 200 años.'},
+ rmb:{t:'i',src:'media/bandera-rmb.jpg',title:'La bandera roja con las letras RMB',cred:'Foto del docente.',use:'Las letras se ven al revés: probablemente estamos mirando el reverso de la tela. ¿Qué significarán? Es una buena pregunta para investigar.'},
+ medalla:{t:'i',src:'media/medalla-centenario-1907.jpg',title:'Medalla del Centenario de la Defensa, 1907',cred:'Foto del docente. Según su cartel: plata, inventario n.º 924.',use:'Cien años después, Buenos Aires recordó la Defensa con una medalla. ¿Por qué una ciudad conmemora una batalla?'},
+ plusultra:{t:'i',src:'media/estandarte-plus-ultra.jpg',title:'Estandarte con las columnas de Hércules',cred:'Foto del docente.',use:'Bordado con dos columnas, el lema «Plus Ultra», una corona y un ave sobre una montaña. Las columnas y el lema eran símbolos de la monarquía española. ¿Qué otros símbolos reconocés?'},
+ bordado:{t:'i',src:'media/bordado-corona-barcos.jpg',title:'Bordado con corona y barcos',cred:'Foto del docente.',use:'Paño rojo bordado con hilos metálicos: una corona, banderas y barcos en el centro. Observá el trabajo a mano.'},
+ traje:{t:'i',src:'media/traje-cabildo.jpg',title:'Traje de un vecino acomodado',cred:'Foto del docente. Museo del Cabildo.',use:'Casaca, chaleco y calzón bordados, como los que usaban los vecinos ricos y los miembros del Cabildo a fines del siglo XVIII. Así podría haberse vestido Martín de Álzaga.'},
+ pmhoy:{t:'i',src:'media/plaza-de-mayo-hoy.jpg',title:'La Pirámide de Mayo hoy',cred:'Foto del docente.',use:'La Pirámide se levantó en 1811, después de las invasiones. Se ve con «Foto hoy» en la parada Plaza de Mayo.'},
+ rechazados:{t:'i',src:'media/ingleses-rechazados-1807.jpg',title:'Los ingleses atacan a Buenos Ayres y son rechazados, 1807',cred:'Grabado de época. Dominio público.',use:'Vista de la ciudad desde el sur, con sus cúpulas y torres, el río y las tropas británicas marchando por la costa. Sirve para imaginar la ciudad en 1807.'},
+ restauracion:{t:'i',src:'media/restauracion-buenos-aires.jpg',title:'Restauración de Buenos-Aires',cred:'Grabado del siglo XIX firmado por Valdés. Dominio público.',use:'La Reconquista según un grabado posterior: soldados, vecinos y caballería atacan el Fuerte.'},
+ interior:{t:'i',src:'media/santo-domingo-interior.jpg',title:'La sala de las banderas, en panorámica',cred:'Armada uniendo cuadros del video del docente, 29 de noviembre de 2026. Se recortó para mostrar solo la sala real; las esquinas se completaron a partir de la imagen.',use:'Vista real del interior para recorrer con el botón «Adentro» en la parada de Santo Domingo.'},
+ sinreflejos:{t:'ba',poster:'media/bandera-2-despues.jpg',title:'Las banderas, sin reflejos',cred:'Procesadas a partir de los videos del docente.',use:'Se alinearon varios cuadros del video y se conservó lo que aparece igual en todos: los reflejos cambian de lugar cuando la cámara se mueve y desaparecen. No se agregó ni se inventó nada.'},
+ alzv:{t:'v',src:'media/alzaga.mp4',poster:'media/alzaga.jpg',title:'La tumba de Martín de Álzaga',cred:'Video del docente, 29 de noviembre de 2026.',use:'El alcalde que organizó la Defensa de 1807 está enterrado en Santo Domingo.'},
+ alzf:{t:'i',src:'media/alzaga-placa.jpg',title:'Placa de Martín de Álzaga',cred:'Foto del docente, 29 de noviembre de 2026.',use:'Cita una carta de Liniers del 10 de agosto de 1807: Álzaga pagó gente armada que se presentó en el Retiro el 11 de agosto de 1806.'},
+ vidal:{t:'i',src:'media/vidal-santo-domingo.jpg',title:'Iglesia de Santo Domingo, hacia 1820',cred:'Grabado de Emeric Essex Vidal, publicado en 1820. Dominio público.',use:'Muestra que la iglesia tenía una sola torre, como en 1807.'},
+ rio:{t:'i',src:'media/vista-desde-el-rio.jpg',title:'Buenos Aires vista desde el río, fines del siglo XVIII',cred:'Grabado de la expedición Malaspina. Dominio público.',use:'Se ven el Fuerte sobre la barranca, las cúpulas de las iglesias y botes en un río poco profundo.'},
+ plano1801:{t:'i',src:'media/plano-boneo-1801.jpg',title:'Plano de Buenos Aires de 1801 (Boneo y Villalonga)',cred:'Martín Boneo y Villalonga, 1801. Dominio público, vía Wikimedia Commons.',use:'La ciudad seis años antes de las invasiones: cuadrícula, Fuerte, Plaza y quintas. Versión interactiva en la pestaña Contexto.'},
+ plano1807:{t:'i',src:'media/plano-britanico-1807.jpg',title:'Plano británico del ataque del 5 de julio de 1807',cred:'[Plan of Buenos Aires], manuscrito británico, 1808. Courtesy of the John Carter Brown Library (CC BY 4.0).',use:'Muestra las columnas británicas, dónde se rindió cada una (Santo Domingo, San Miguel) y el Fuerte en forma de estrella. Versión interactiva en la pestaña Contexto.'},
+ recova:{t:'i',src:'media/recova.jpg',title:'La Recova, antes de su demolición en 1884',cred:'Fotografía del siglo XIX. Dominio público.',use:'La galería de arcos con un arco central que dividía la plaza en dos.'}};
+const SM={quilmes:['rio'],defensa:['plano1807','rechazados','medalla'],plaza:['pmhoy','alzf','plano1807','plano1801','rio','recova','restauracion','traje'],domingo:['sdext','plano1807','torrecerca','sdnave','vidal','bdet','rmb','sdtecho','banderas','interior','sinreflejos','placa','alzv','alzf']};
+const FLAGS=[[1,'Bandera británica','La zona blanca de abajo no es un reflejo: ahí falta un pedazo de tela.'],[2,'Bandera británica con escudo en el centro','Ahora se distinguen el escudo y las costuras.'],[3,'Bandera roja','Desaparece el reflejo de la sala. Las letras «RMB» se ven al revés: probablemente estamos mirando el reverso de la tela.'],[4,'Bandera clara con escudo bordado','Está muy deteriorada. Quedan algunos reflejos de lámparas que no cambiaron de lugar.'],[5,'Estandarte rojo con escudo','Algunas zonas quedan borrosas porque hubo menos cuadros para combinar.']];
+const TL=[['c','1776','Se crea el Virreinato del Río de la Plata','Buenos Aires pasa a ser capital.'],['c','1796','España se alía con Francia','Desde entonces está en guerra con Gran Bretaña.'],['c','Oct. 1805','Batalla de Trafalgar','La flota británica destruye a la franco-española.'],['c','Ene. 1806','Gran Bretaña toma Ciudad del Cabo','Desde ahí sale la expedición de Popham.'],['i','27 jun. 1806','Beresford ocupa Buenos Aires','Sobremonte huye a Córdoba con el tesoro.'],['i','12 ago. 1806','Reconquista','Liniers y los vecinos recuperan la ciudad.'],['q','14 ago. 1806','Cabildo abierto','El mando militar pasa a Liniers. Se forman milicias.'],['c','21 nov. 1806','Bloqueo continental','Napoleón cierra Europa al comercio británico.'],['i','3 feb. 1807','Los británicos toman Montevideo','Publican el diario La Estrella del Sur.'],['q','10 feb. 1807','Sobremonte destituido','Una junta de guerra local lo aparta del cargo.'],['i','5-7 jul. 1807','Defensa','Whitelocke capitula y deja el Río de la Plata.'],['q','Dic. 1807','Liniers, virrey','La Corona confirma al jefe elegido en Buenos Aires.'],['q','1 ene. 1809','Asonada de Álzaga','Los Patricios sostienen a Liniers; las milicias peninsulares se disuelven.'],['q','Nov. 1809','Libre comercio','Se permite comerciar con barcos británicos.'],['q','25 may. 1810','Revolución de Mayo','Saavedra, jefe de Patricios, preside la Primera Junta.']];
+const CAUSAS=[['Revolución industrial','Las fábricas británicas, sobre todo de telas, producían mucho más de lo que podían vender en su país. Necesitaban nuevos compradores y materias primas, como cueros.','¿Qué tenía Buenos Aires para venderles y qué podía comprarles?'],['Guerras napoleónicas','Francia y Gran Bretaña estaban en guerra. España era aliada de Francia, así que sus colonias eran territorio enemigo para los británicos.','¿Por qué una guerra en Europa llegó hasta el Río de la Plata?'],['Trafalgar: el control del mar','En octubre de 1805 los británicos destruyeron la flota de Francia y España. España ya no podía mandar barcos para defender sus colonias.',''],['Bloqueo continental','Napoleón prohibió a Europa comerciar con Gran Bretaña. Por eso los mercados de América se volvieron todavía más importantes para los británicos.','',"Ojo con la fecha: empezó el 21 de noviembre de 1806, después de la primera invasión. Ayuda a entender la segunda, no la primera."],['Guerra comercial y financiera','España solo permitía comerciar con sus propios barcos, aunque el contrabando era enorme. Buenos Aires guardaba plata de Potosí, y la guerra costaba mucho dinero. Popham supo que había un tesoro listo para salir hacia España.','¿Por qué el tesoro terminó desfilando por Londres?'],['Una iniciativa de Popham','El comodoro Home Popham, que acababa de tomar Ciudad del Cabo, organizó la expedición sin una orden expresa del gobierno británico. Contaba con el apoyo de comerciantes que soñaban con este mercado.',''],['La idea de que los recibirían bien','Algunos británicos conocían los planes de independencia de Francisco de Miranda y creyeron que los habitantes los recibirían como libertadores. Se equivocaron.','¿Por qué los porteños no los aceptaron?']];
+const CIUDAD=[['Una ciudad baja y de tierra','Unas pocas cuadras alrededor de la Plaza Mayor. Casas de una planta, con patios y azoteas. Calles de tierra que se volvían barro con la lluvia.'],['Un puerto sin muelle','El río era tan bajo que los barcos grandes quedaban lejos de la costa. Personas y mercaderías llegaban en botes y carretas que entraban al agua.'],['La Plaza Mayor','Era el centro de todo: el Cabildo, la Catedral, el Fuerte junto al río y la Recova que la dividía en dos. Ahí se comerciaba, se festejaba y se combatió.'],['Quiénes vivían','Españoles peninsulares, criollos (hijos de españoles nacidos en América), africanos y afrodescendientes esclavizados y libres, indígenas y mestizos. No todos tenían los mismos derechos.'],['La vida diaria','El agua la vendían los aguateros, que la sacaban del río. De noche había faroles y velas de sebo. Alrededor de la ciudad había quintas, chacras y los corrales del ganado.']];
+const CONSE=[['Milicias permanentes','Los vecinos se organizaron en cuerpos armados: Patricios, Arribeños, Húsares, Pardos y Morenos, Gallegos, Catalanes y otros. Las milicias pasaron de unos 1.600 hombres a varios miles, y en muchas los soldados elegían a sus oficiales.','¿Qué cambia cuando los vecinos tienen armas propias?'],['Destitución de Sobremonte','El 10 de febrero de 1807 una junta de guerra local apartó al virrey por no haber defendido la ciudad. Fue la primera vez que autoridades locales destituyeron a un virrey.',''],['Un virrey elegido en Buenos Aires','Liniers, el jefe que los vecinos habían elegido, quedó como virrey interino. La Corona lo confirmó en diciembre de 1807.',''],['Relevancia de los criollos','Los criollos, que eran mayoría en las milicias, ganaron poder. El 1 de enero de 1809 los Patricios frenaron la asonada de Álzaga y las milicias de españoles peninsulares fueron disueltas.','¿Quiénes tenían ahora la fuerza en la ciudad?'],['Chispa de la independencia','Los porteños descubrieron que podían defenderse y decidir sin España. En mayo de 1810 las milicias fueron clave, y Cornelio Saavedra, jefe de Patricios, presidió la Primera Junta.','¿Por qué se dice que las invasiones fueron un ensayo de 1810?'],['Relaciones con Gran Bretaña','Gran Bretaña dejó de lado la conquista y buscó comerciar. Ya en Montevideo, en 1807, los británicos vendieron mercaderías y publicaron La Estrella del Sur. En 1809 se abrió el comercio con sus barcos, y después de 1810 se volvió el principal socio comercial.','De enemigos a socios: ¿qué cambió?']];
+const AV={
+ intro:{img:['plaza',90],t:'27 de junio de 1806: la ciudad ocupada',p:['Sos un vecino o una vecina de Buenos Aires. Hace dos días desembarcaron en Quilmes unos 1.600 soldados británicos. Hoy entraron a la ciudad casi sin pelear, y su bandera flamea sobre el Fuerte.','El general Beresford pide que las autoridades y los vecinos juren fidelidad a Su Majestad Británica. El virrey Sobremonte se fue hacia Córdoba con el tesoro real. En las casas y en las pulperías se habla en voz baja. ¿Qué hacés?'],ch:[['Jurar fidelidad al rey británico','jurar'],['Acompañar al virrey Sobremonte en su huida con el tesoro','sobre'],['Sumarte al pueblo para formar milicias voluntarias','lider']]},
+ jurar:{img:['plaza',278],t:'Jurás fidelidad',p:['Hacés fila y jurás, como muchos funcionarios y comerciantes. Beresford promete respetar las casas, los bienes y la religión de los vecinos, y permite comerciar libremente con los británicos.','Pero no todos juran. Un joven funcionario, Manuel Belgrano, se niega y se va a la otra orilla del río. Y por las noches escuchás que algunos vecinos se reúnen en secreto.'],box:['Para pensar','Jurar no siempre era traicionar: muchos lo hicieron por miedo o para proteger a su familia. ¿Qué harías vos?'],ch:[['Unirte en secreto a la resistencia','lider'],['Quedarte en casa esperando','fincasa']]},
+ fincasa:{img:['plaza',228],end:'Testigo de la Reconquista',t:'Mirás desde la ventana',p:['Te quedás en casa. El 12 de agosto escuchás disparos y gritos en la Plaza Mayor. A la tarde, la bandera británica baja del Fuerte: otros vecinos reconquistaron la ciudad.','Esta vez, la ciudad se recuperó sin vos.'],box:['Lo que pasó de verdad','Una parte de los vecinos más ricos aceptó a los británicos, pero muchos otros se negaron y se organizaron para echarlos.']},
+ sobre:{img:['quilmes',300],t:'Rumbo a Córdoba con el tesoro',p:['Cargás cajones con monedas de plata en carretas tiradas por bueyes. El virrey quiere proteger el tesoro del rey y organizar un ejército en el interior.','Pero en Luján los alcanzan los británicos: se llevan el tesoro, que termina desfilando por las calles de Londres. En Buenos Aires muchos empiezan a llamar cobarde al virrey.'],box:['Para pensar','Sobremonte decía que desde el interior podía defender mejor el virreinato. ¿Por qué igual los porteños se enojaron tanto con él?'],ch:[['Volver a Buenos Aires y sumarte a la resistencia','lider'],['Seguir con el virrey hasta Córdoba','finsobre']]},
+ finsobre:{img:['quilmes',250],end:'Escolta del virrey',t:'Llegás tarde',p:['Desde Córdoba, el virrey junta soldados y marcha de vuelta. Pero el 12 de agosto la ciudad ya fue reconquistada por sus propios vecinos.','El Cabildo no quiere que Sobremonte vuelva a mandar. En febrero de 1807 una junta de guerra lo aparta del cargo: es la primera vez que autoridades locales destituyen a un virrey.']},
+ lider:{img:['retiro',130],t:'Las milicias voluntarias',p:['No hace falta ser soldado. Comerciantes, artesanos, peones, esclavizados y libres, criollos y españoles se organizan en milicias voluntarias: grupos de vecinos que se arman para recuperar la ciudad.','Tres personas están organizando la resistencia. ¿Con quién te unís?'],who:[['Santiago de Liniers','Marino nacido en Francia que sirve al rey de España. Cruza a Montevideo para juntar tropas y volver a recuperar Buenos Aires.'],['Juan Martín de Pueyrredón','Joven criollo de Buenos Aires. Recorre la campaña reuniendo paisanos a caballo. Después de la Reconquista sus voluntarios formarán el cuerpo de Húsares.'],['Martín de Álzaga','Comerciante español, rico e influyente, miembro del Cabildo. Organiza la resistencia en secreto dentro de la ciudad y pone su dinero para armar voluntarios.']],ch:[['Unirte a Liniers','liniers'],['Unirte a Pueyrredón','puey'],['Unirte a Álzaga','alzaga']]},
+ liniers:{img:['quilmes',95],t:'Con Santiago de Liniers',p:['Te toca ayudar a preparar el regreso. Liniers necesita soldados, armas y, sobre todo, que la gente de la ciudad se sume cuando él llegue.'],ch:[['Recorrer la ciudad avisando a los vecinos que se preparen','l1'],['Cruzar el río de noche llevando mensajes y armas escondidas','l2']]},
+ l1:{img:['retiro',128],t:'Corre la voz',p:['Vas de casa en casa y de pulpería en pulpería, con cuidado de que no te escuche ningún británico. Cuando Liniers desembarca, cientos de voluntarios se suman a sus tropas en el camino.','El 10 de agosto llegan al Retiro y desalojan a los británicos de la plaza de toros.'],ch:[['Marchar hacia la Plaza Mayor','reco']]},
+ l2:{img:['quilmes',112],t:'Un cruce peligroso',p:['En un bote, de noche y sin faroles, cruzás el río con cartas y armas escondidas entre bolsas de cueros. Si los británicos te descubren, te jugás la vida.','A comienzos de agosto Liniers desembarca en Las Conchas con sus tropas y avanza hacia la ciudad. El 10 de agosto llegan al Retiro.'],ch:[['Marchar hacia la Plaza Mayor','reco']]},
+ puey:{img:['retiro',150],t:'Con Juan Martín de Pueyrredón',p:['Salís a la campaña, las afueras de la ciudad. Pueyrredón busca paisanos que sepan andar a caballo, usar el lazo y conocer el terreno.'],ch:[['Juntar paisanos, caballos y armas en las chacras','p1'],['Preparar emboscadas para cansar a los británicos','p2']]},
+ p1:{img:['retiro',140],t:'Mil paisanos en Perdriel',p:['Recorrés chacras y estancias. Llegan a reunir alrededor de mil paisanos en la chacra de Perdriel, no muy lejos de la ciudad.','Pero un espía avisa a los británicos. El 1 de agosto Beresford los ataca por sorpresa y los dispersa. Nadie se rinde: los paisanos se esconden y días después se suman a las tropas de Liniers.'],ch:[['Marchar hacia la Plaza Mayor','reco']]},
+ p2:{img:['retiro',140],t:'Atacar y desaparecer',p:['El plan es no enfrentar a los británicos de frente: atacar rápido, desaparecer y volver a atacar, hasta cansarlos. Se concentran en la chacra de Perdriel.','Pero un espía avisa a los británicos. El 1 de agosto Beresford los ataca por sorpresa y los dispersa. Nadie se rinde: los paisanos se esconden y días después se suman a las tropas de Liniers.'],ch:[['Marchar hacia la Plaza Mayor','reco']]},
+ alzaga:{img:['defensa',270],t:'Con Martín de Álzaga',p:['Te quedás en la ciudad, bajo las narices de los británicos. Álzaga organiza la resistencia en secreto y paga de su bolsillo armas y hombres.'],ch:[['Ayudar a cavar un túnel debajo de un cuartel británico','a1'],['Juntar pólvora y armas y esconderlas en tu casa','a2']]},
+ a1:{img:['defensa',250],t:'El túnel secreto',p:['Por las noches cavás con otros vecinos un túnel hacia el cuartel de la Ranchería, donde duermen soldados británicos. La idea es llenarlo de pólvora y volarlo. El plan nunca llegó a usarse.','El 11 de agosto, los voluntarios que armó Álzaga se presentan ante Liniers en el Retiro.'],ch:[['Marchar hacia la Plaza Mayor','reco']]},
+ a2:{img:['defensa',290],t:'Pólvora bajo el piso',p:['Escondés pólvora, fusiles y municiones debajo del piso y entre bolsas de yerba. Cada vez que pasa una patrulla británica, contenés la respiración.','El 11 de agosto, los voluntarios que armó Álzaga se presentan ante Liniers en el Retiro.'],ch:[['Marchar hacia la Plaza Mayor','reco']]},
+ reco:{img:['plaza',228],t:'12 de agosto de 1806: la Reconquista',p:['Desde temprano, columnas de voluntarios avanzan por las calles hacia la Plaza Mayor. Los británicos se defienden desde la Recova y el Fuerte. Hay humo, gritos y cañonazos.','A tu lado pelea una mujer junto a su marido, que es cabo. Cuando él cae, ella toma su fusil y se enfrenta a un soldado británico.'],ch:[['Seguir con ella','manuela']]},
+ manuela:{img:['plaza',90],t:'Manuela, la Tucumana',p:['Se llama Manuela Pedraza y vino de Tucumán. Pelea cuerpo a cuerpo, vence al soldado y le quita el fusil. Después se lo entrega a Liniers.'],quote:['«Combatiendo al lado de su marido con sublime entereza mató un inglés del que me presentó el fusil.»','Santiago de Liniers, en su informe sobre la Reconquista.'],box:['Una heroína de 1806','Liniers la nombró alférez, con sueldo de militar. En el Museo del Cabildo, un acta la recuerda como Manuela Hurtado, «la Tucumana», que sirvió en la Reconquista como soldado.'],ch:[['Llevar municiones y ayudar a los heridos','fin1'],['Avanzar con los voluntarios hacia el Fuerte','fin2']]},
+ fin1:{img:['plaza',278],end:'Medalla de la Reconquista de Buenos Ayres',t:'¡Reconquistada!',p:['Corrés entre el humo llevando cartuchos, agua y vendas. Sin gente como vos, los que pelean no hubieran resistido.','Rodeado, Beresford se rinde en el Fuerte. Pueyrredón se queda con una bandera del Regimiento 71. Después de 46 días, la ciudad vuelve a ser de sus vecinos.']},
+ fin2:{img:['plaza',278],end:'Medalla de la Reconquista de Buenos Ayres',t:'¡Reconquistada!',p:['Avanzás con los voluntarios hasta las puertas del Fuerte. Desde adentro, alguien agita un pañuelo blanco.','Rodeado, Beresford se rinde. Pueyrredón se queda con una bandera del Regimiento 71. Después de 46 días, la ciudad vuelve a ser de sus vecinos.']}
+};
+const $=id=>document.getElementById(id);
+const st={r:'1806',i:0,ep:false,off:0,ans:{},f:{}};
+try{Object.assign(st,JSON.parse(localStorage.getItem('inv-sim')||'{}'),{ep:false})}catch(e){}
+const save=()=>{try{localStorage.setItem('inv-sim',JSON.stringify({ans:st.ans,f:st.f}))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const cache=new Map();
+function vign(g,W,H){const v=g.createRadialGradient(W/2,H*.52,Math.min(W,H)*.38,W/2,H*.52,Math.hypot(W,H)*.62);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(10,8,5,.32)');g.fillStyle=v;g.fillRect(0,0,W,H)}
+const RAWP={plaza:'media/plaza-1806-360.jpg',defensa:'media/defensa-1807-360.jpg',domingo:'media/domingo-1807-360.jpg'},RAWI={};for(const k in RAWP){const im=new Image();im.onload=()=>{cache.clear();req();if(typeof avDraw==='function')try{avDraw()}catch(e){}};im.src=RAWP[k];RAWI[k]=im}
+function pano(s,ep){const k=s+ep;if(cache.has(k))return cache.get(k);if(cache.size>3)cache.clear();const cv=document.createElement('canvas');cv.width=PW;cv.height=PH;c=cv.getContext('2d');seed=11;const R=ep&&RAWI[s];if(R&&R.complete&&R.naturalWidth){c.drawImage(R,0,0,PW,PH);cache.set(k,cv);return cv}SC[s](ep);post(ep);cache.set(k,cv);return cv}
+const cur=()=>STOPS[st.r][st.i];
+const INT=[];
+const REAL={domingo:[
+ {lbl:'Hoy y 1807',src:'media/santo-domingo-exterior.jpg',cmp:'media/domingo-1807-foto.jpg',cmpLbl:'1807 (reconstrucción)',start:.3,hs:[[.15,.16,'Una torre o dos','Deslizá la línea: en 1807 la iglesia tenía una sola torre, la de la izquierda. La segunda se construyó después. Desde esa torre dispararon los británicos encerrados en el convento.'],[.34,.42,'La fachada cambió','En 1807 la fachada era de ladrillo, con un frontón curvo y arcos abajo, como la dibujó Vidal hacia 1820. ¿Qué se conservó y qué cambió?'],[.62,.6,'Sin mausoleo, sin edificios altos','En 1807 no existía el mausoleo de Belgrano: aquí había un atrio de tierra con postes de madera, y alrededor, casas bajas con azoteas.']]},
+ {lbl:'Foto hoy',src:'media/santo-domingo-exterior.jpg',start:.22,hs:[[.116,.2,'Las marcas de los cañonazos','Mirá la torre izquierda, cerca del campanario: esas marcas redondas reproducen los impactos de bala de cañón que recibió en julio de 1807, cuando los británicos se refugiaron en el convento y dispararon desde la torre. Son una reproducción, hecha para que la ciudad no olvide el combate.','torrecerca'],[.273,.3,'Dos torres','Hoy la basílica tiene dos torres. En 1807 tenía una sola, como en el grabado de Vidal de 1820. Desde esa torre dispararon los británicos que se refugiaron en el convento.'],[.205,.78,'La calle Defensa','La basílica está en la esquina de Defensa y Belgrano. Por esta misma calle avanzaron columnas británicas el 5 de julio de 1807.'],[.9,.52,'El mausoleo de Belgrano','En el atrio está la tumba de Manuel Belgrano. En 1806 era un joven funcionario que se negó a jurar fidelidad a los británicos.'],[.641,.45,'La ciudad de hoy','Edificios altos donde en 1807 había casas bajas con azoteas. ¿Qué cambió y qué sigue igual?']]},
+ {lbl:'Nave',src:'media/santo-domingo-nave.jpg',start:.5,hs:[[.5,.42,'El altar mayor','La nave central de la basílica. En julio de 1807, los británicos se encerraron en el convento y dispararon desde la torre hasta que se rindieron.'],[.12,.45,'Un altar lateral','Liniers había prometido ofrecerle a la Virgen del Rosario las banderas tomadas a los británicos si recuperaba la ciudad. Las entregó en este templo el 24 de agosto de 1806. ¿Encontrás el altar de la Virgen?'],[.86,.45,'Retablos dorados','Retablos de madera tallada y dorada, típicos de las iglesias coloniales.']]},
+ {lbl:'Banderas',src:'media/santo-domingo-interior.jpg',start:.64,hs:'INT'},
+ {lbl:'Altares',src:'media/santo-domingo-altares.jpg',start:.42,hs:[[.43,.38,'Retablos dorados','Una de las capillas laterales de la basílica, con su retablo de madera tallada y dorada. En el centro, una imagen de la Virgen rodeada de santos con hábito blanco y negro: son dominicos, la orden que fundó este templo.'],[.63,.38,'Más retablos','Los altares se suceden a lo largo de la nave lateral. En julio de 1807 los soldados británicos entraron al templo, y según los relatos intentaron saquear celdas y altares.'],[.9,.45,'Una imagen de Cristo con la cruz','Las imágenes de madera policromada eran muy comunes en las iglesias coloniales. ¿Qué te parece que sentirían los vecinos al ver el templo ocupado por un ejército de otra religión?'],[.12,.35,'Los arcos de la nave','La basílica tiene una nave central y naves laterales separadas por pilares y arcos. Desde la torre, los británicos dispararon contra los defensores el 5 de julio.']]}],
+ plaza:[{lbl:'Hoy y 1806',src:'media/plaza-de-mayo-hoy.jpg',cmp:'media/plaza-1806-foto.jpg',start:.5,hs:[[.24,.3,'La Pirámide y el gran arco','Deslizá la línea: donde hoy está la Pirámide, en 1806 estaba el Arco de los Virreyes, la entrada central de la Recova. La Pirámide se trasladó aquí en 1912.'],[.86,.62,'Las arcadas','La Recova tenía tiendas bajo sus arcos: telas, loza, yerba, velas. Se demolió en 1884 para unir las dos plazas.']]},{lbl:'Foto hoy',src:'media/plaza-de-mayo-hoy.jpg',start:.4,hs:[[.27,.4,'La Pirámide de Mayo','Se levantó en 1811, para el primer aniversario de la Revolución de Mayo. En 1806 no existía: aquí había una plaza de tierra donde se combatió.'],[.62,.55,'La plaza de hoy','En 1806 la Recova cruzaba la plaza y la dividía en dos. Se demolió en 1884.']]}]};
+const RIMG={};function rimg(src){if(!RIMG[src]){const im=new Image();im.onload=()=>{if(st.real)req()};im.src=src;RIMG[src]=im}return RIMG[src]}
+const visor=$('visor'),cv=$('cv'),ctx=cv.getContext('2d');
+let raf=0;
+function draw(){raf=0;const dpr=Math.min(devicePixelRatio||1,2),cw=visor.clientWidth,ch=visor.clientHeight;if(!cw)return;if(cv.width!==Math.round(cw*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
+ if(st.real){drawInside(cw,ch);return}
+ const W=cv.width,H=cv.height,s=H/PH,vw=W/s,o=((st.off%PW)+PW)%PW,img=pano(cur().s,st.ep),a=Math.min(PW-o,vw);
+ ctx.drawImage(img,o,0,a,PH,0,0,a*s,H);if(a<vw)ctx.drawImage(img,0,0,vw-a,PH,a*s,0,(vw-a)*s,H);vign(ctx,W,H);
+ const k=ch/PH;$('hsl').querySelectorAll('.hs').forEach(b=>{const rel=((X(+b.dataset.d)-o)%PW+PW)%PW,x=rel*k;b.style.display=x>24&&x<cw-24?'':'none';b.style.left=x+'px'});
+ const deg=Math.round(((o+vw/2)/PW*360)%360);$('deg').textContent='Mirando hacia '+deg+'°';$('needle').style.left=(deg/360*100)+'%'}
+const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
+function drawInside(cw,ch){const IM=rimg(st.real.src),W=cv.width,H=cv.height,IW=IM.naturalWidth,IH=IM.naturalHeight;ctx.fillStyle='#120e0a';ctx.fillRect(0,0,W,H);if(!IW)return;
+ const s=H/IH,vw=W/s;let o=IW<=vw?(IW-vw)/2:Math.max(0,Math.min(st.ioff,IW-vw));st.ioff=o;
+ if(o<0)ctx.drawImage(IM,0,0,IW,IH,-o*s,0,IW*s,H);else ctx.drawImage(IM,o,0,vw,IH,0,0,W,H);
+ if(st.real.cmp){const C=rimg(st.real.cmp);const x0=o<0?-o*s:0,iw=o<0?IW*s:W,sx=x0+iw*st.cx;if(C.naturalWidth){ctx.save();ctx.beginPath();ctx.rect(0,0,sx,H);ctx.clip();if(o<0)ctx.drawImage(C,0,0,C.naturalWidth,C.naturalHeight,-o*s,0,IW*s,H);else ctx.drawImage(C,o*C.naturalWidth/IW,0,vw*C.naturalWidth/IW,C.naturalHeight,0,0,W,H);ctx.restore()}
+  const dp=Math.min(devicePixelRatio||1,2);ctx.fillStyle='#fff';ctx.fillRect(sx-1.5*dp,0,3*dp,H);ctx.beginPath();ctx.arc(sx,H*.5,18*dp,0,7);ctx.fill();ctx.fillStyle='#2a2420';ctx.font=`700 ${15*dp}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('↔',sx,H*.5);
+  const tag=(t,x,al)=>{ctx.font=`700 ${14*dp}px system-ui,sans-serif`;const w=ctx.measureText(t).width+20*dp;const xx=al<0?x-w-10*dp:x+10*dp;ctx.fillStyle='rgba(20,16,12,.72)';ctx.fillRect(xx,74*dp,w,28*dp);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(t,xx+10*dp,88*dp)};tag(st.real.cmpLbl||'1806 (reconstrucción)',sx,-1);tag('Hoy',sx,1)}
+ vign(ctx,W,H);
+ const k=ch/IH;$('hsl').querySelectorAll('.hs').forEach(b=>{const x=(+b.dataset.fx*IW-o)*k;b.style.display=x>24&&x<cw-24?'':'none';b.style.left=x+'px';b.style.top=(+b.dataset.fy*100)+'%'});
+ $('deg').textContent=st.real.cmp?'Arrastrá la línea para comparar':st.real.lbl+' · foto real';$('needle').style.left=Math.max(0,Math.min(100,(o+vw/2)/IW*100))+'%'}
+function hsRender(){const p=cur();$('hsl').innerHTML=p.hs.map((h,i)=>`<button class="hs" data-d="${h[0]}" data-k="${i}" style="top:${i%2?38:46}%" aria-label="${esc(h[1])}">+<span>${esc(h[1])}</span></button>`).join('')}
+function set3D(on){st.d3=on;if(on&&st.real){st.real=null;document.querySelectorAll('#realb button').forEach(b=>b.setAttribute('aria-pressed',false));hsRender()}const f=$('v3d');const want=st.map?'mapa.html?'+st.map+'#embed':st.p3d==='plaza'?'fuerte3d.html#embed':st.p3d==='domingo'?'domingo3d.html#embed':'defensa3d.html#embed';if(on&&f.getAttribute('src')!==want)f.src=want;f.hidden=!on;$('e3').setAttribute('aria-pressed',on);if(on){$('eh').setAttribute('aria-pressed',false);$('ee').setAttribute('aria-pressed',false);$('pop').hidden=true}
+ for(const id of['strip','hint','hsl'])$(id).style.visibility=on?'hidden':''}
+function realHS(v){return v.hs==='INT'?INT:v.hs}
+function setReal(k){if(st.d3)set3D(false);const v=REAL[cur().s][k];st.real=v;st.cx=.5;if(v.cmp)rimg(v.cmp);$('eh').setAttribute('aria-pressed',false);$('ee').setAttribute('aria-pressed',false);document.querySelectorAll('#realb button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===k));$('pop').hidden=true;
+ $('hsl').innerHTML=realHS(v).map((h,i)=>`<button class="hs" data-fx="${h[0]}" data-fy="${h[1]}" data-ix="${i}" aria-label="${esc(h[2])}">+<span>${esc(h[2])}</span></button>`).join('');
+ const IM=rimg(v.src),vwc=visor.clientWidth*(IM.naturalHeight||800)/(visor.clientHeight||1);st.ioff=(IM.naturalWidth||2000)*v.start-vwc/2;
+ if(reduce){req();return}cv.style.opacity=0;setTimeout(()=>{draw();cv.style.opacity=1},200)}
+const ro=new ResizeObserver(req);ro.observe(visor);
+
+function renderStop(){const p=cur(),yr=st.r,a=st.ans[yr+'-'+st.i]||{};
+ $('stops').innerHTML=STOPS[yr].map((q,i)=>`<button data-i="${i}" aria-current="${i===st.i}">${i+1}. ${esc(q.lugar.split(',')[0].split(' (')[0])}</button>`).join('');
+ $('roles').innerHTML=yr==='1806'?'<span>Explorador: A</span><span class="x">Cronista: B</span>':'<span>Explorador: B</span><span class="x">Cronista: A</span>';
+ $('pl').textContent=p.lugar;$('pf').textContent=p.fecha;$('pi').textContent=p.pista;$('pp').textContent=p.paso;$('yy').textContent=yr;$('ee').textContent='En '+yr;
+ $('a1').value=a.hoy||'';$('a2').value=a.imag||'';
+ const ms=SM[p.s]||[];$('srcbox').hidden=!ms.length;$('thumbs').innerHTML=ms.map(k=>`<button data-m="${k}" class="${M[k].t==='v'?'play':''}"><img src="${M[k].poster||M[k].src}" alt="" loading="lazy"><span>${esc(M[k].title)}</span></button>`).join('');
+ st.real=null;$('realb').innerHTML=(REAL[p.s]||[]).map((v,k)=>`<button data-k="${k}" aria-pressed="false">${esc(v.lbl)}</button>`).join('');st.p3d=p.s;st.map=p.map||null;$('go3dw').hidden=p.s!=='defensa';$('gofw').hidden=p.s!=='plaza';$('godw').hidden=p.s!=='domingo';$('e3').hidden=!(p.s==='defensa'||p.s==='plaza'||p.s==='domingo');if(st.d3)set3D(false);hsRender();
+ $('prev').disabled=st.i===0&&yr==='1806';$('next').textContent=st.i===STOPS[yr].length-1?(yr==='1806'?'Pasar a la ronda 2':'Ir a la puesta en común'):'Siguiente parada';
+ $('pop').hidden=true;$('alarm').hidden=true;setEra(false,true);for(const id of['eh','ee'])$(id).hidden=!!p.map;if(p.map)set3D(true);if(p.s==='domingo')setReal(0)}
+function goStop(i){st.i=i;const W=visor.clientWidth,H=visor.clientHeight||1;st.off=X(cur().start)-(W*PH/H)/2;renderStop();resetT()}
+function setRound(r){st.r=r;document.querySelectorAll('#rondas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));goStop(0)}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setEra(ep,quick){if(!ep&&!quick&&cur().s==='domingo'){setReal(REAL.domingo.findIndex(v=>v.lbl==='Foto hoy'));return}if(st.d3)set3D(false);if(st.real){st.real=null;hsRender();$('pop').hidden=true}document.querySelectorAll('#realb button').forEach(b=>b.setAttribute('aria-pressed',false));st.ep=ep;$('eh').setAttribute('aria-pressed',!ep);$('ee').setAttribute('aria-pressed',ep);
+ if(!$('pop').hidden)showPop(+$('pop').dataset.k);
+ if(quick||reduce){req();return}cv.style.opacity=0;setTimeout(()=>{draw();cv.style.opacity=1},200)}
+function showPop(k){$('popm').innerHTML='';const h=cur().hs[k];$('pop').dataset.k=k;$('popt').textContent=h[1];$('popp').textContent=st.ep?h[3]:h[2];$('pop').hidden=false}
+$('stops').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goStop(+b.dataset.i)});
+document.querySelectorAll('#rondas button').forEach(b=>b.addEventListener('click',()=>setRound(b.dataset.r)));
+$('eh').addEventListener('click',()=>setEra(false));$('ee').addEventListener('click',()=>setEra(true));
+$('hsl').addEventListener('click',e=>{const b=e.target.closest('.hs');if(!b)return;if(b.dataset.ix!==undefined){const h=realHS(st.real)[+b.dataset.ix];$('pop').dataset.k='';$('popt').textContent=h[2];$('popp').textContent=h[3];$('popm').innerHTML=h[4]?`<p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-m="${h[4]}">Ver de cerca</button><button class="btn" data-m="torrevid">Ver el video</button></p>`:'';$('pop').hidden=false}else showPop(+b.dataset.k)});
+$('realb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setReal(+b.dataset.k)});
+$('e3').addEventListener('click',()=>set3D(true));
+$('go3d').addEventListener('click',()=>{set3D(true);visor.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})});
+$('gof').addEventListener('click',()=>{set3D(true);visor.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})});
+$('god').addEventListener('click',()=>{set3D(true);visor.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})});
+$('popx').addEventListener('click',()=>$('pop').hidden=true);
+$('fs').addEventListener('click',()=>{try{(document.fullscreenElement?document.exitFullscreen():visor.requestFullscreen()).catch(()=>{})}catch(e){}});
+function next(){if(st.i<STOPS[st.r].length-1)goStop(st.i+1);else if(st.r==='1806')setRound('1807');else show('puesta')}
+$('next').addEventListener('click',next);$('alnext').addEventListener('click',next);
+$('prev').addEventListener('click',()=>{if(st.i>0)goStop(st.i-1);else if(st.r==='1807'){setRound('1806');goStop(STOPS['1806'].length-1)}});
+for(const [id,f] of [['a1','hoy'],['a2','imag']])$(id).addEventListener('input',e=>{const k=st.r+'-'+st.i;(st.ans[k]=st.ans[k]||{})[f]=e.target.value;save()});
+let drag=null;
+visor.addEventListener('pointerdown',e=>{if(e.target.closest('button,.pop'))return;drag={x:e.clientX};if(st.real&&st.real.cmp){const IM=rimg(st.real.src),k=visor.clientHeight/(IM.naturalHeight||1466),iw=(IM.naturalWidth||1100)*k,x0=Math.max(0,(visor.clientWidth-iw)/2),rr=visor.getBoundingClientRect();st.cx=Math.max(0,Math.min(1,(e.clientX-rr.left-x0)/Math.min(iw,visor.clientWidth)));req()}visor.classList.add('drag');visor.setPointerCapture(e.pointerId);$('hint').style.opacity=0});
+visor.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(st.real&&st.real.cmp){const IM=rimg(st.real.src),k=visor.clientHeight/(IM.naturalHeight||1466),iw=(IM.naturalWidth||1100)*k,x0=Math.max(0,(visor.clientWidth-iw)/2),r=visor.getBoundingClientRect();st.cx=Math.max(0,Math.min(1,(e.clientX-r.left-x0)/Math.min(iw,visor.clientWidth)));drag.x=e.clientX;req();return}if(st.real)st.ioff-=dx*(rimg(st.real.src).naturalHeight||800)/visor.clientHeight;else st.off-=dx*PH/visor.clientHeight;drag.x=e.clientX;req()});
+const end=()=>{drag=null;visor.classList.remove('drag')};visor.addEventListener('pointerup',end);visor.addEventListener('pointercancel',end);
+visor.addEventListener('keydown',e=>{if(st.real&&st.real.cmp&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){st.cx=Math.max(0,Math.min(1,st.cx+(e.key==='ArrowLeft'?-.05:.05)));req();e.preventDefault();return}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(st.real)st.ioff+=(e.key==='ArrowLeft'?-1:1)*120;else st.off+=(e.key==='ArrowLeft'?-1:1)*X(12);$('hint').style.opacity=0;req();e.preventDefault()}});
+
+let tl=240,ti=null;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function resetT(){clearInterval(ti);ti=null;tl=240;$('tm').textContent=fmt(tl);$('tplay').textContent='Iniciar'}
+$('tplay').addEventListener('click',()=>{if(ti){clearInterval(ti);ti=null;$('tplay').textContent='Seguir';return}$('tplay').textContent='Pausa';ti=setInterval(()=>{tl--;$('tm').textContent=fmt(tl);if(tl<=0){clearInterval(ti);ti=null;$('tplay').textContent='Iniciar';$('alarm').hidden=false;tl=240}},1000)});
+$('treset').addEventListener('click',resetT);
+
+function renderPuesta(){const rows=[];for(const r of ['1806','1807'])STOPS[r].forEach((p,i)=>{const a=st.ans[r+'-'+i]||{};rows.push(`<tr><td><b>${r}</b> · ${esc(p.lugar)}</td><td>${esc(a.hoy||'—')}</td><td>${esc(a.imag||'—')}</td></tr>`)});$('diario').innerHTML=rows.join('');
+ $('cmp').innerHTML=CMP.map((r,k)=>`<tr><th scope="row">${esc(r[0])}</th>${[1,2].map(j=>`<td><input type="text" id="c${k}${j}" aria-label="${esc(r[0])} ${j===1?1806:1807}" value="${esc(st.f['c'+k+j]||'')}"><div class="ref">${esc(r[j])}</div></td>`).join('')}</tr>`).join('');
+ for(const id of ['q1','t1','t2','t3','t4','t5','t6'])$(id).value=st.f[id]||''}
+document.addEventListener('input',e=>{const t=e.target;if(t.closest('#v-puesta')&&t.id){st.f[t.id]=t.value;save()}});
+$('showref').addEventListener('change',e=>$('cmpsec').classList.toggle('showref',e.target.checked));
+$('copy').addEventListener('click',()=>{const L=['DIARIO DE EXPLORACIÓN'];for(const r of ['1806','1807'])STOPS[r].forEach((p,i)=>{const a=st.ans[r+'-'+i]||{};L.push(`${r} · ${p.lugar}: hoy veo: ${a.hoy||'-'} / imagino: ${a.imag||'-'}`)});L.push('','TABLA COMPARATIVA');CMP.forEach((r,k)=>L.push(`${r[0]} 1806: ${st.f['c'+k+1]||'-'} | 1807: ${st.f['c'+k+2]||'-'}`));L.push('','¿Por qué perdieron en 1807? '+(st.f.q1||'-'),'','TICKET 3-2-1','Lugares: '+[1,2,3].map(n=>st.f['t'+n]||'-').join(', '),'Diferencias: '+[4,5].map(n=>st.f['t'+n]||'-').join(', '),'Cambio: '+(st.f.t6||'-'));
+ try{navigator.clipboard.writeText(L.join('\n')).then(()=>$('copied').textContent='Copiado.',()=>$('copied').textContent='No se pudo copiar.')}catch(e){$('copied').textContent='No se pudo copiar.'}});
+
+$('agl').innerHTML=AG.map((a,i)=>`<li data-i="${i}"><span class="t">${a[0]}–${a[1]}′</span><div><b>${esc(a[2])}</b><p>${esc(a[3])}</p></div></li>`).join('');
+let el=0,ci=null,sp=1;
+function tick(){const m=el/60;$('ck').textContent=String(Math.floor(el/60)).padStart(2,'0')+':'+String(el%60).padStart(2,'0');$('ckbar').style.width=Math.min(100,m/60*100)+'%';let now=null;document.querySelectorAll('#agl li').forEach((li,i)=>{const on=m>=AG[i][0]&&m<AG[i][1]&&el>0;li.classList.toggle('on',on);if(on)now=AG[i]});$('cknow').textContent=now?now[2]+' · quedan '+Math.ceil(now[1]-m)+' min':(el>=3600?'Fin de la clase':'Listo para empezar')}
+$('ckplay').addEventListener('click',()=>{if(ci){clearInterval(ci);ci=null;$('ckplay').textContent='Seguir';return}$('ckplay').textContent='Pausa';ci=setInterval(()=>{el=Math.min(3600,el+sp);tick();if(el>=3600){clearInterval(ci);ci=null;$('ckplay').textContent='Iniciar la clase'}},1000)});
+$('ckreset').addEventListener('click',()=>{clearInterval(ci);ci=null;el=0;$('ckplay').textContent='Iniciar la clase';tick()});
+$('ckspeed').addEventListener('click',()=>{sp=sp===1?30:1;$('ckspeed').textContent='Velocidad '+sp+'×'});
+
+const where=k=>{const o=[];for(const r of ['1806','1807'])STOPS[r].forEach(p=>{if((SM[p.s]||[]).includes(k))o.push(p.lugar)});return o.join(' · ')};
+$('gal').innerHTML=Object.keys(M).map(k=>{const m=M[k];return`<div class="gc"><button data-m="${k}" class="${m.t==='v'?'play':''}" aria-label="Ver: ${esc(m.title)}"><img src="${m.poster||m.src}" alt="" loading="lazy"></button><h3>${esc(m.title)}</h3><p>${esc(m.use)}</p><p>${esc(m.cred)}</p><p class="where">${esc(where(k))}</p></div>`}).join('');
+let lbFrom=null;
+function openLb(k,from){const m=M[k];lbFrom=from;$('lb').querySelector('.lbin').scrollTop=0;$('lbm').innerHTML=m.t==='ba'?FLAGS.map(f=>`<figure class="ba"><div class="bw"><img src="media/bandera-${f[0]}-despues.jpg" alt="${esc(f[1])}, sin reflejos"><img class="bf" src="media/bandera-${f[0]}-antes.jpg" alt="${esc(f[1])}, video original" style="clip-path:inset(0 50% 0 0)"><i class="bl" style="left:50%"></i><span class="t1">Video original</span><span class="t2">Sin reflejos</span></div><input type="range" min="0" max="100" value="50" aria-label="Comparar ${esc(f[1])}"><figcaption><b>${esc(f[1])}.</b> ${esc(f[2])}</figcaption></figure>`).join(''):m.t==='v'?`<video src="${m.src}" poster="${m.poster}" controls playsinline autoplay muted></video>`:`<img src="${m.src}" alt="${esc(m.title)}">`;$('lbt').textContent=m.title;$('lbc').textContent=m.use+' '+m.cred;$('lb').hidden=false;$('lbx').focus()}
+function closeLb(){$('lb').hidden=true;$('lbm').innerHTML='';if(lbFrom)lbFrom.focus()}
+document.addEventListener('input',e=>{const r=e.target.closest('.ba input');if(!r)return;const f=r.closest('.ba'),v=r.value;f.querySelector('.bf').style.clipPath=`inset(0 ${100-v}% 0 0)`;f.querySelector('.bl').style.left=v+'%'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)openLb(b.dataset.m,b)});
+$('lbx').addEventListener('click',closeLb);$('lb').addEventListener('click',e=>{if(e.target.id==='lb')closeLb()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lb').hidden)closeLb()});
+$('tl').innerHTML=TL.map(e=>`<div class="ev ${e[0]}"><small>${esc(e[1])}</small><b>${esc(e[2])}</b><p>${esc(e[3])}</p></div>`).join('');
+const card=c=>`<div class="cd"><h4>${esc(c[0])}</h4><p>${esc(c[1])}</p>${c[3]?`<p class="warn">${esc(c[3])}</p>`:''}${c[2]?`<p class="q">${esc(c[2])}</p>`:''}</div>`;
+$('causas').innerHTML=CAUSAS.map(card).join('');$('ciudad').innerHTML=CIUDAD.map(c=>card([c[0],c[1]])).join('');$('conse').innerHTML=CONSE.map(card).join('');
+$('vercity').addEventListener('click',()=>{show('recorrido');setRound('1806');goStop(STOPS['1806'].length-1);setEra(true)});
+const av={id:'intro',path:[]};
+function avText(){const sc=AV[av.id];return[sc.t,...sc.p,...(sc.who||[]).map(w=>w[0]+'. '+w[1]),...(sc.quote?[sc.quote[0]]:[]),...(sc.box?[sc.box[0]+'. '+sc.box[1]]:[])].join(' ')}
+function avStop(){try{speechSynthesis.cancel()}catch(e){}}
+function avDraw(){const cvs=$('avc'),sc=AV[av.id];if(!cvs.clientWidth)return;const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(cvs.clientWidth*dpr),H=Math.round(cvs.clientHeight*dpr);if(cvs.width!==W){cvs.width=W;cvs.height=H}
+ const g=cvs.getContext('2d'),img=pano(sc.img[0],true),k=H/PH,vw=W/k,o=((X(sc.img[1])-vw/2)%PW+PW)%PW,a=Math.min(PW-o,vw);g.drawImage(img,o,0,a,PH,0,0,a*k,H);if(a<vw)g.drawImage(img,0,0,vw-a,PH,a*k,0,(vw-a)*k,H);vign(g,W,H)}
+const avro=new ResizeObserver(()=>avDraw());avro.observe($('avc'));
+function avRender(){const sc=AV[av.id];avStop();
+ $('avt').textContent=sc.t;$('avstep').textContent=sc.end?'Final':'Paso '+(av.path.length+1);
+ let h=sc.p.map(x=>`<p>${esc(x)}</p>`).join('');
+ if(sc.who)h+=`<div class="who">${sc.who.map(w=>`<div><b>${esc(w[0])}</b><p>${esc(w[1])}</p></div>`).join('')}</div>`;
+ if(sc.quote)h+=`<blockquote class="avq">${esc(sc.quote[0])}<small>${esc(sc.quote[1])}</small></blockquote>`;
+ if(sc.box)h+=`<div class="avbox"><b>${esc(sc.box[0])}</b><p>${esc(sc.box[1])}</p></div>`;
+ if(sc.end)h+=`<div class="medal"><i>1806</i><div><small>Tu reconocimiento</small><b>${esc(sc.end)}</b></div></div><ol class="path">${av.path.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="avbox"><b>Para conversar en clase</b><p>¿Por qué tanta gente común arriesgó su vida para echar a los británicos? ¿Qué cambió en ellos después? Mirá la pestaña Contexto.</p></div>`;
+ $('avp').innerHTML=h;
+ $('avch').innerHTML=sc.end?'<button data-go="__reset">Volver a empezar</button><button data-go="__rec">Ir al recorrido en el visor</button>':sc.ch.map(c=>`<button data-go="${c[1]}">${esc(c[0])}</button>`).join('');
+ const cvs=$('avc');if(reduce){avDraw();return}cvs.style.opacity=0;setTimeout(()=>{avDraw();cvs.style.opacity=1},180)}
+$('avch').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
+ if(g==='__reset'){av.id='intro';av.path=[]}else if(g==='__rec'){avStop();show('recorrido');return}else{av.path.push(b.textContent);av.id=g}
+ avRender();$('avt').focus?.();window.scrollTo(0,0)});
+$('avreset').addEventListener('click',()=>{av.id='intro';av.path=[];avRender()});
+if(!('speechSynthesis' in window))$('avsay').hidden=true;
+/* voz: primero español rioplatense, después otras voces latinoamericanas; España, solo si no hay otra */
+function rankVoz(v){const l=(v.lang||'').replace('_','-').toLowerCase(),n=(v.name||'').toLowerCase();let r=l==='es-ar'||/argentin/.test(n)?0:l==='es-uy'||/urugua/.test(n)?1:l==='es-419'||/latin/.test(n)?2:l==='es-us'||/estados unidos|united states/.test(n)?3:/^es-(mx|cl|co|pe|ve|py|bo|ec|cr|pa|gt|hn|ni|sv|do|pr|cu)$/.test(l)?4:l==='es-es'||/españa|spain|castil/.test(n)?9:6;if(/natural|neural|online|google/.test(n))r-=.5;return r}
+$('avsay').addEventListener('click',()=>{try{if(speechSynthesis.speaking){avStop();return}const u=new SpeechSynthesisUtterance(avText());u.lang='es-AR';const vs=speechSynthesis.getVoices().filter(x=>/^es/i.test(x.lang||'')).sort((a,b)=>rankVoz(a)-rankVoz(b)),v=vs[0];if(v){u.voice=v;u.lang=v.lang}u.rate=1.2;speechSynthesis.speak(u)}catch(e){$('avsay').hidden=true}});
+avRender();
+function show(v){if(v!=='aventura')avStop();for(const n of ['contexto','aventura','recorrido','museo','puesta','agenda','fuentes'])$('v-'+n).hidden=n!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));if(v==='puesta')renderPuesta();if(v==='recorrido')req();if(v==='aventura')avDraw();if(v==='museo'&&!$('musf').getAttribute('src'))$('musf').src='museo3d.html';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);window.scrollTo(0,0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['contexto','aventura','recorrido','museo','puesta','agenda','fuentes'].includes(h))show(h)});
+tick();
+function hashRound(h){const r=h.match(/^ronda(1806|1807)$/);if(r){show('recorrido');setRound(r[1]);return true}return false}
+window.addEventListener('hashchange',()=>hashRound(location.hash.slice(1)));
+requestAnimationFrame(()=>{goStop(0);const h=location.hash.slice(1);if(hashRound(h))return;if(['contexto','aventura','museo','puesta','agenda','fuentes'].includes(h))show(h)});
+}
+</script>
+</body>
+</html>
