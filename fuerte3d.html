@@ -1209,22 +1209,75 @@ function panelCanvas(i){const s=STOPS[VRS[i]];return cnv(1024,560,(g,W,H)=>{g.fi
  g.fillStyle='#9b2d20';g.font='bold 34px system-ui,sans-serif';g.fillText(i<VRS.length-1?'Gatillo ▶ siguiente parada':'Fin del recorrido · gatillo para volver a empezar',52,H-84);g.fillStyle='#6b5a48';g.font='28px system-ui,sans-serif';g.fillText('Botón A o X: ocultar o mostrar este cartel',52,H-40)})}
 function vrGo(i){vrI=(i+VRS.length)%VRS.length;cur=VRS[vrI];const s=STOPS[cur];const d=sub(s.g,s.e);xrYaw=Math.atan2(d[1],d[0]);
  if(panelTex)gl.deleteTexture(panelTex);panelTex=texFrom(panelCanvas(vrI));const fl=s.e[2]-1.65;panelInfo={x:s.e[0]+Math.cos(xrYaw)*1.15,y:s.e[1]+Math.sin(xrYaw)*1.15,z:fl+.78,a:YAW(xrYaw)}}
+/* ---------- botones fijos en el visor (Menú y Salir) y menú propio de esta escena ---------- */
+const VRH=(()=>{
+ const vs=`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec2 uv;uniform mat4 P,V,Mm;out vec2 v;void main(){v=uv;gl_Position=P*V*Mm*vec4(p,1.);}`;
+ const fs=`#version 300 es
+precision mediump float;in vec2 v;uniform sampler2D T;out vec4 o;void main(){o=texture(T,v);if(o.a<.02)discard;}`;
+ let PR=null,VAO=null;
+ function init(){if(PR)return;const mk=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);return h};PR=gl.createProgram();gl.attachShader(PR,mk(gl.VERTEX_SHADER,vs));gl.attachShader(PR,mk(gl.FRAGMENT_SHADER,fs));gl.linkProgram(PR);
+  VAO=gl.createVertexArray();gl.bindVertexArray(VAO);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,-.5,0,0,1,.5,-.5,0,1,1,.5,.5,0,1,0,-.5,-.5,0,0,1,.5,.5,0,1,0,-.5,.5,0,0,0]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null)}
+ const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o};
+ const idm=()=>{const m=new Float32Array(16);m[0]=m[5]=m[10]=m[15]=1;return m};
+ const tr=(x,y,z)=>{const m=idm();m[12]=x;m[13]=y;m[14]=z;return m};
+ const ry=a=>{const m=idm(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[2]=-s;m[8]=s;m[10]=c;return m};
+ const sc=(x,y)=>{const m=idm();m[0]=x;m[5]=y;return m};
+ // inversa de una matriz rígida con escala en x,y (las de los paneles)
+ function inv(m){const o=idm();const sx=Math.hypot(m[0],m[1],m[2]),sy=Math.hypot(m[4],m[5],m[6]),sz=Math.hypot(m[8],m[9],m[10]);const S=[sx,sy,sz];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[j*4+i]=m[i*4+j]/(S[i]*S[i]);for(let i=0;i<3;i++)o[12+i]=-(o[i]*m[12]+o[4+i]*m[13]+o[8+i]*m[14]);return o}
+ const tp=(m,x,y,z,w)=>[m[0]*x+m[4]*y+m[8]*z+m[12]*w,m[1]*x+m[5]*y+m[9]*z+m[13]*w,m[2]*x+m[6]*y+m[10]*z+m[14]*w];
+ function mkP(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;return{c,g:c.getContext('2d'),tex:null,W,H,B:[],hov:-1,cur:null,dirty:1,M:null}}
+ const HUD=mkP(560,150),MEN=mkP(1024,620);let open=false,items=()=>[],head=null,hf=[0,0,-1],hp=[0,0,0],bPrev={};
+ function rr(g,r,k){g.beginPath();g.roundRect?g.roundRect(r[0],r[1],r[2],r[3],k):g.rect(r[0],r[1],r[2],r[3])}
+ function btn(P,r,label,fn,o={}){const g=P.g,i=P.B.length,hv=P.hov===i;P.B.push({r,fn});g.fillStyle=o.sel?'#e8c46a':o.red?(hv?'#e0484e':'#c0353b'):o.blue?(hv?'#3a78b0':'#2b5d8a'):hv?'rgba(127,196,255,.38)':'rgba(255,255,255,.14)';rr(g,r,18);g.fill();if(hv){g.strokeStyle='#7fc4ff';g.lineWidth=6;g.stroke()}
+  g.fillStyle=o.sel?'#1a1a1a':'#fff';let f=o.fs||34;g.font='bold '+f+'px sans-serif';while(g.measureText(label).width>r[2]-28&&f>14){f-=2;g.font='bold '+f+'px sans-serif'}g.textAlign='center';g.textBaseline='middle';g.fillText(label,r[0]+r[2]/2,r[1]+r[3]/2+2);g.textAlign='left';g.textBaseline='alphabetic'}
+ function upd(P,draw){if(!P.dirty)return;P.dirty=0;P.B=[];P.g.clearRect(0,0,P.W,P.H);draw(P);if(P.cur){const g=P.g;g.fillStyle='#fff';g.strokeStyle='#1b4f80';g.lineWidth=4;g.beginPath();g.arc(P.cur[0],P.cur[1],11,0,7);g.fill();g.stroke()}
+  if(!P.tex)P.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,P.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,P.c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
+ const exit=()=>{try{xrSession&&xrSession.end()}catch(e){}};
+ function dHUD(P){btn(P,[8,10,262,130],'☰  Menú',toggle,{sel:open,blue:!open,fs:40});btn(P,[290,10,262,130],'✕  Salir',exit,{red:1,fs:40})}
+ function dMEN(P){const g=P.g,W=P.W,H=P.H;g.fillStyle='rgba(20,24,30,.96)';rr(g,[6,6,W-12,H-12],34);g.fill();g.strokeStyle='#e8c46a';g.lineWidth=5;g.stroke();g.fillStyle='#e8c46a';g.font='bold 48px Georgia,serif';g.fillText('Menú',48,82);btn(P,[920,24,80,80],'✕',close,{fs:40});
+  const L=items();let y=130;for(const row of L){if(row.t){g.fillStyle='rgba(255,255,255,.7)';g.font='bold 26px sans-serif';g.fillText(row.t.toUpperCase(),48,y+24);y+=40;continue}const n=row.length,w=(928-(n-1)*20)/n;row.forEach((b,i)=>btn(P,[48+i*(w+20),y,w,92],b.l,()=>{b.fn();if(b.close)close()},{sel:b.sel}));y+=112}
+  g.fillStyle='rgba(255,255,255,.6)';g.font='24px sans-serif';g.fillText('Gatillo: elegir · botón B o Y: abrir y cerrar este menú',48,H-162);
+  btn(P,[48,H-130,452,104],'Volver a la escena',close);btn(P,[524,H-130,452,104],'Salir de la RV',()=>{close();exit()},{red:1})}
+ function openM(){const f=[hf[0],0,hf[2]],l=Math.hypot(f[0],f[2])||1,a=Math.atan2(-f[0]/l,-f[2]/l);MEN.M=mul(mul(tr(hp[0]-Math.sin(a)*1.05,hp[1]-.12,hp[2]-Math.cos(a)*1.05),ry(a)),sc(.96,.96*MEN.H/MEN.W));open=true;MEN.dirty=1;HUD.dirty=1}
+ function close(){open=false;HUD.dirty=1}
+ function toggle(){open?close():openM()}
+ function hit(P,o,d){if(!P.M)return null;const I=inv(P.M),lo=tp(I,o[0],o[1],o[2],1),ld=tp(I,d[0],d[1],d[2],0);if(Math.abs(ld[2])<1e-6)return null;const t=-lo[2]/ld[2];if(t<=0)return null;const lx=lo[0]+ld[0]*t,ly=lo[1]+ld[1]*t;if(Math.abs(lx)>.5||Math.abs(ly)>.5)return null;const px=(lx+.5)*P.W,py=(.5-ly)*P.H;let b=-1;P.B.forEach((B,i)=>{const r=B.r;if(px>r[0]&&px<r[0]+r[2]&&py>r[1]&&py<r[1]+r[3])b=i});return{b,px,py}}
+ let tick=0;
+ // cada cuadro: posición de la cabeza, rayos de los controles y botón B/Y
+ function frame(s,fr,ref,pose){init();const m=pose.transform.matrix;head=new Float32Array(m);hp=[m[12],m[13],m[14]];hf=[-m[8],-m[9],-m[10]];HUD.M=mul(head,mul(mul(tr(.27,.19,-.72),ry(-.34)),sc(.25,.067)));
+  let hH=-1,hM=-1,cH=null,cM=null;for(const src of s.inputSources){const gp=src.gamepad;if(gp){const k=src.handedness,bp=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bp&&!bPrev[k])toggle();bPrev[k]=bp}
+   if(!src.targetRaySpace)continue;const p=fr.getPose(src.targetRaySpace,ref);if(!p)continue;const q=p.transform.matrix,o=[q[12],q[13],q[14]],d=[-q[8],-q[9],-q[10]];const a=hit(HUD,o,d);if(a){hH=a.b;cH=[a.px,a.py];continue}if(open){const b=hit(MEN,o,d);if(b){hM=b.b;cM=[b.px,b.py]}}}
+  const near=(a,b)=>(!a&&!b)||(a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<4);
+  if(hH!==HUD.hov||!near(cH,HUD.cur)){HUD.hov=hH;HUD.cur=cH;HUD.dirty=1}if(hM!==MEN.hov||!near(cM,MEN.cur)){MEN.hov=hM;MEN.cur=cM;MEN.dirty=1}
+  const n=performance.now();if(open&&n-tick>600){tick=n;MEN.dirty=1}upd(HUD,dHUD);if(open)upd(MEN,dMEN)}
+ function draw(P,V){if(!PR||!head)return;const dt=gl.isEnabled(gl.DEPTH_TEST),bl=gl.isEnabled(gl.BLEND),cf=gl.isEnabled(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(PR);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'P'),false,P);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'V'),false,V);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(gl.getUniformLocation(PR,'T'),0);gl.bindVertexArray(VAO);
+  for(const Q of open?[MEN,HUD]:[HUD]){if(!Q.tex||!Q.M)continue;gl.bindTexture(gl.TEXTURE_2D,Q.tex);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'Mm'),false,Q.M);gl.drawArrays(gl.TRIANGLES,0,6)}
+  gl.bindVertexArray(null);if(dt)gl.enable(gl.DEPTH_TEST);if(!bl)gl.disable(gl.BLEND);if(cf)gl.enable(gl.CULL_FACE)}
+ // gatillo: true si tocó un botón o el menú (entonces la escena no hace su acción)
+ function select(ev,ref){const p=ev.frame.getPose(ev.inputSource.targetRaySpace,ref);if(!p)return false;const q=p.transform.matrix,o=[q[12],q[13],q[14]],d=[-q[8],-q[9],-q[10]];const a=hit(HUD,o,d);if(a){const B=HUD.B[a.b];if(B)B.fn();return true}if(open){const b=hit(MEN,o,d);if(b){const B=MEN.B[b.b];if(B){B.fn();MEN.dirty=1}}else close();return true}return false}
+ function reset(){open=false;head=null;HUD.M=null}
+ return{frame,draw,select,reset,setItems:f=>{items=f},get open(){return open},HUD,MEN}})();
+window.VRH=VRH;VRH.setItems(()=>[{t:'Recorrido · parada '+(vrI+1)+' de '+VRS.length},[{l:'◀ Parada anterior',fn:()=>vrGo(vrI-1)},{l:'Siguiente parada ▶',fn:()=>vrGo(vrI+1)}],[{l:'Volver a empezar',fn:()=>vrGo(0)},{l:panelHide?'Mostrar el cartel':'Ocultar el cartel',fn:()=>{panelHide=!panelHide}},{l:SND.on?'Sonido: sí':'Sonido: no',fn:()=>sndTog()}]]);
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('bXR').hidden=false}).catch(()=>{});
 $('bXR').onclick=async()=>{sndInit();if(xrSession){xrSession.end();return}
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
   try{xrBase=await s.requestReferenceSpace('local-floor')}catch(e){xrBase=await s.requestReferenceSpace('local')}
   const k=VRS.indexOf(cur);vrGo(k>=0?k:0);
-  s.addEventListener('select',()=>vrGo(vrI+1));s.addEventListener('squeeze',()=>vrGo(vrI-1));
-  s.addEventListener('end',()=>{xrSession=null;panelInfo=null;$('bXR').textContent='Entrar en realidad virtual';last=performance.now();go(cur);requestAnimationFrame(frame)});
+  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;vrGo(vrI+1)});s.addEventListener('squeeze',()=>{if(!VRH.open)vrGo(vrI-1)});
+  s.addEventListener('end',()=>{VRH.reset();xrSession=null;panelInfo=null;$('bXR').textContent='Entrar en realidad virtual';last=performance.now();go(cur);requestAnimationFrame(frame)});
   $('bXR').textContent='Salir de realidad virtual';s.requestAnimationFrame(xrFrame)}catch(err){alert('No se pudo abrir la realidad virtual: '+err.message)}};
 function xrFrame(t,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);{const n=performance.now();sndTick(Math.min(.1,(n-sndLast)/1000),(n-T0)/1000);sndLast=n}
  for(const src of s.inputSources){const gp=src.gamepad;if(!gp||gp.axes.length<4)continue;const ax=gp.axes[2];if(Math.abs(ax)>.7&&!snapLock){xrYaw+=ax>0?-Math.PI/6:Math.PI/6;snapLock=true}if(Math.abs(ax)<.3&&src.handedness==='right')snapLock=false}
  {let ab=false;for(const src of s.inputSources){const gp=src.gamepad;if(gp&&gp.buttons[4]&&gp.buttons[4].pressed)ab=true}if(ab&&!abPrev)panelHide=!panelHide;abPrev=ab}
  const st=STOPS[cur],fl=st.e[2]-1.65,wp=P3(st.e[0],st.e[1],fl),rot=xrYaw-Math.PI/2,q=[0,Math.sin(rot/2),0,Math.cos(rot/2)];
  xrRef=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:wp[0],y:wp[1],z:wp[2]},{x:q[0],y:q[1],z:q[2],w:q[3]}).inverse);
- const pose=fr.getViewerPose(xrRef);if(!pose)return;const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const p=v.transform.position;render(v.projectionMatrix,v.transform.inverse.matrix,[p.x,p.y,p.z],t/1000)}}
+ const pose=fr.getViewerPose(xrRef);if(!pose)return;VRH.frame(s,fr,xrRef,pose);const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const p=v.transform.position;render(v.projectionMatrix,v.transform.inverse.matrix,[p.x,p.y,p.z],t/1000);VRH.draw(v.projectionMatrix,v.transform.inverse.matrix)}}
 
 </script>
+<a id="homeL" class="homeL" href="index.html" hidden aria-label="Volver al inicio de la aplicación">⌂ Inicio</a>
+<style>.homeL{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;background:rgba(22,19,16,.82);color:#f4efe6!important;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 11px;font:700 13px "Atkinson Hyperlegible",system-ui,sans-serif;text-decoration:none;min-height:30px;width:fit-content}.homeL:hover,.homeL:focus-visible{background:#2b5d8a}.homeL[hidden]{display:none}.homeL.fx{position:fixed;left:10px;top:10px;z-index:60;margin:0}.homeL+h1,.homeL+*{margin-top:0}</style>
+<script>try{const el=document.getElementById('homeL');if(window.top===window.self&&!/embed/.test(location.hash)){const h=document.querySelector('#title,.brand,.top');if(h){h.prepend(el);el.insertAdjacentHTML('afterend','<br>')}else el.classList.add('fx');el.hidden=false}}catch(e){}</script>
 </body>
 </html>
