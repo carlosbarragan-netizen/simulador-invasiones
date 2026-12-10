@@ -1014,6 +1014,7 @@ window.NET=NET;$('gbtn').onclick=()=>{if(NET.on){$('gpan').hidden=!$('gpan').hid
 $('ghost').onclick=()=>grpGo(true);$('gjoin').onclick=()=>grpGo(false);$('gcancel').onclick=()=>{$('gdlg').hidden=true};
 $('gcin').addEventListener('keydown',e=>{if(e.key==='Enter')grpGo(false)});
 document.querySelectorAll('#gmodes button').forEach(b=>b.onclick=()=>toHost({k:'mode',m:b.dataset.m}));$('greset').onclick=()=>toHost({k:'reset'});
+if(/\/grupo\/?$/.test(location.pathname)&&!/[?&]sala=/.test(location.search))setTimeout(()=>{try{$('gname').value=localStorage.getItem('grpname')||''}catch(e){}grpOpen()},300);
 if(/[?&]sala=(\d{4})/.test(location.search)){const c=location.search.match(/sala=(\d{4})/)[1];setTimeout(()=>{$('gcin').value=c;grpOpen()},300)}
 requestAnimationFrame(frame);
 
