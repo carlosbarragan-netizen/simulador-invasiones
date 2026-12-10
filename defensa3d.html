@@ -1007,7 +1007,7 @@ async function grpGo(host){const name=($('gname').value||'').trim()||(host?'Guí
  if(!host&&code.length!==4){grpStatus('Escribí el código de 4 números que muestra la guía.');return}
  try{localStorage.setItem('grpname',name)}catch(e){}
  grpStatus(host?'Creando la sala…':'Buscando la sala '+code+'…');
- try{await netStart(host,code,name);$('gdlg').hidden=true;grpUI();toast(host?'Sala '+code+' creada. Pasá el código a los visores.':'Te uniste a la sala '+code);$('gbtn').textContent='👥 Sala '+code}
+ try{await netStart(host,code,name);$('gdlg').hidden=true;$('intro').hidden=true;try{sndInit()}catch(e){}grpUI();toast(host?'Sala '+code+' creada. Pasá el código a los visores.':'Te uniste a la sala '+code);$('gbtn').textContent='👥 Sala '+code}
  catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código y que la guía la haya creado.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
 
 window.NET=NET;$('gbtn').onclick=()=>{if(NET.on){$('gpan').hidden=!$('gpan').hidden;return}try{$('gname').value=localStorage.getItem('grpname')||''}catch(e){}grpOpen()};
