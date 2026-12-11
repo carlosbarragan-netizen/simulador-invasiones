@@ -316,6 +316,13 @@ street(1,-66,-5.6);street(1,22.02,70);street(-1,-66,-5.6);street(-1,36.02,70);
 // fachadas de las casas de esquina sobre Belgrano (ventanas con reja y puertas)
 function sideFace(x0,x1,zf,dz){for(let x=x0+1.2;x<x1-1;x+=2.8){const door=Math.abs(x-(x0+x1)/2)<1.4;const z0=Math.min(zf,zf+dz*.12),z1=Math.max(zf,zf+dz*.12);if(door){S.box(x-.6,0,z0,x+.6,2.3,z1,'#5a3a22');S.box(x-.02,0,Math.min(zf,zf+dz*.14),x+.02,2.3,Math.max(zf,zf+dz*.14),'#3a2414')}else{S.box(x-.55,1.15,z0,x+.55,2.4,z1,'#2a2420');for(let k=-.45;k<=.46;k+=.18)S.box(x+k-.02,1.1,Math.min(zf,zf+dz*.16),x+k+.02,2.45,Math.max(zf,zf+dz*.16),'#1b1b1b')}}}
 sideFace(5,16,-5.6,1);sideFace(5,16,5.6,-1);sideFace(-16,-5,-5.6,1);
+// Belgrano sigue: casas bajas a los dos lados, con puertas y ventanas enrejadas (para que la calle no termine en el vacío)
+{let q=7;const r=()=>{q=(q*9301+49297)%233280;return q/233280};
+ const row=(xa,xb,zf,dz)=>{let x=xa;let i=0;while(x<xb-2){const L=6+r()*6,x1=Math.min(x+L,xb),h=3.8+r()*.9,col=WALLS[(i++ +3)%WALLS.length],zb=zf+dz*9;
+  S.box(x,0,Math.min(zf,zb),x1,h,Math.max(zf,zb),col);S.box(x,h,Math.min(zf,zf+dz*.3),x1,h+.55,Math.max(zf,zf+dz*.3),hex(col,.06));S.box(x,0,Math.min(zf,zf-dz*.04),x1,.6,Math.max(zf,zf-dz*.04),'#8d8475');
+  const n=Math.max(1,Math.floor((x1-x)/2.8)),st=(x1-x)/n,dk=Math.floor(r()*n);for(let k=0;k<n;k++){const cx=x+st*(k+.5),o=-dz;if(k===dk){S.box(cx-.6,0,Math.min(zf,zf+o*.12),cx+.6,2.3,Math.max(zf,zf+o*.12),'#5a3a22');S.box(cx-.02,0,Math.min(zf,zf+o*.14),cx+.02,2.3,Math.max(zf,zf+o*.14),'#3a2414')}else{S.box(cx-.55,1.15,Math.min(zf,zf+o*.12),cx+.55,2.4,Math.max(zf,zf+o*.12),'#2a2420');for(let j=-.45;j<=.46;j+=.18)S.box(cx+j-.02,1.1,Math.min(zf,zf+o*.16),cx+j+.02,2.45,Math.max(zf,zf+o*.16),'#1b1b1b')}}
+  x=x1+.02}};
+ row(16.02,58,-5.6,-1);row(16.02,58,5.6,1);row(-58,-16.02,-5.6,-1)}
 // azotea de enfrente (punto de vista 1)
 house(1,5.6,22,4.2,'#ece3d2',false,false,{rail:'tron',arch:false});
 const RH=4.23;
@@ -371,7 +378,7 @@ S.cyl(-31,12.6,15.5,4.1,2.4,'#c9b9a0',16);S.box(-35.6,14.9,11.2,-26.4,15.2,19.8,
 // atrio: postes de madera
 for(let z=6.4;z<25.6;z+=1.9)S.cyl(-5.6,0,z,.1,.95,'#5a4330',8,.08);for(let x=-15.2;x<-6;x+=1.9)S.cyl(x,0,6.1,.1,.95,'#5a4330',8,.08);
 // manzanas del fondo
-for(let x=-66;x<66;x+=10)for(let z=-70;z<76;z+=10){if(Math.abs(x)<20)continue;if(x<-14&&z>-2&&z<40)continue;if(rnd()<.18)continue;const h=3.6+rnd()*1.4+(rnd()<.1?3:0),w=6+rnd()*3,d=6+rnd()*3;const col=WALLS[Math.floor(rnd()*WALLS.length)];S.box(x,0,z,x+w,h,z+d,col);S.box(x,h,z,x+w,h+.6,z+.2,hex(col,.08));S.box(x,h,z+d-.2,x+w,h+.6,z+d,hex(col,.08))}
+for(let x=-66;x<66;x+=10)for(let z=-70;z<76;z+=10){if(Math.abs(x)<20)continue;if(x<-14&&z>-2&&z<40)continue;if(rnd()<.18)continue;const h=3.6+rnd()*1.4+(rnd()<.1?3:0),w=6+rnd()*3,d=6+rnd()*3;const col=WALLS[Math.floor(rnd()*WALLS.length)];if(z<5.7&&z+d>-5.7)continue;S.box(x,0,z,x+w,h,z+d,col);S.box(x,h,z,x+w,h+.6,z+.2,hex(col,.08));S.box(x,h,z+d-.2,x+w,h+.6,z+d,hex(col,.08))}
 for(const[x,z,h,d]of[[34,-62,16,4],[-46,-66,14,5],[52,40,12,4],[-62,52,13,4]]){S.box(x-2,0,z-2,x+2,h,z+2,'#d8cbb0');S.sph(x,h,z,d*.6,'#a9a08e',10,.9)}
 // barricada norte en Defensa, con cañón apuntando a la torre
 for(let r=0;r<2;r++)for(let x=-4.9+r*.3;x<4.9;x+=.95){if(x>-.4&&x<1.8&&r)continue;S.box(x,r*.58,-15.95,x+.88,r*.58+.56,-15.25,r?'#6a4528':'#5a3a22');S.box(x+.42,r*.58+.56,-15.95,x+.46,r*.58+.58,-15.25,'#c9b48a')}
@@ -653,9 +660,29 @@ const TGT_V=()=>{const c=BES.filter(b=>b.role==='shoot');return c[Math.floor(rnd
 // munición junto a los vecinos
 const PROPS=(()=>{const g=new G(),R=()=>rnd();
  const pile=(x,y,z,n,r)=>{for(let i=0;i<n;i++){const a=R()*6.28,d=R()*r,h=(1-d/r)*r*.9;g.sph(x+Math.cos(a)*d,y+.06+h*R(),z+Math.sin(a)*d,.07+R()*.06,['#8c857c','#7a736a','#9a9186','#6e675f'][i%4],6,.8)}};
+ const bricks2=(x,y,z)=>{for(let i=0;i<10;i++){const a=i%2,b=Math.floor(i/2)%2,c=Math.floor(i/4);g.box(x+a*.28,y+c*.1,z+b*.15,x+a*.28+.26,y+c*.1+.09,z+b*.15+.13,i%3?'#a4573a':'#b4643f')}};
  const botija=(x,y,z)=>{g.sph(x,y+.3,z,.2,'#a65d3a',10,1.35);g.cyl(x,y+.56,z,.065,.13,'#8f4e30',8);g.box(x-.03,y+.68,z-.03,x+.03,y+.84,z+.03,'#e9e2d0')};
  const granadas=(x,y,z)=>{g.cyl(x,y,z,.22,.18,'#7a5a34',10);for(const[a,b]of[[-.08,-.06],[.08,-.05],[0,.08],[-.05,.05],[.06,.07]])g.sph(x+a,y+.21,z+b,.075,'#262626',8)};
  for(const v of BES){if(v.y<1)continue;const side=v.x>0?1:-1;pile(v.x+side*.3,v.y,v.z+.6,6,.26);if(R()<.4)botija(v.x+side*1.1,v.y,v.z-.8);else if(R()<.4)granadas(v.x+side*.9,v.y,v.z-.7);if(v.top)for(let i=0;i<4;i++)g.sph(v.px+(R()-.5)*.1,v.top+.06,v.z-.4+i*.26,.07+R()*.04,'#8c857c',6,.8)}
+ // calles que no quedan vacías: carretas, barriles, cajones, leña, ladrillos y lo que quedó tirado
+ const barril=(x,y,z,h=.75)=>{g.cyl(x,y,z,.3,h,'#7a5434',12,.27);for(const k of[.12,h-.16])g.cyl(x,y+k,z,.315,.05,'#3a3a3a',12)};
+ const cajon=(x,y,z,w=.7,h=.5,d=.5)=>{g.bx(x,y,z,w,h,d,'#8a6a44');g.bx(x,y+h-.04,z,w+.03,.05,d+.03,'#6b4a2e')};
+ const lena=(x,y,z)=>{for(let i=0;i<9;i++){const r=Math.floor(i/3),k=i%3;g.cyl(x-.5,y+.08+r*.15,z-.2+k*.16+r*.08,.075,1,'#7a5a3a',7,undefined,'x')}};
+ const bolsas=(x,y,z,n)=>{for(let i=0;i<n;i++)g.sph(x+(i%3)*.42-.42,y+.18+Math.floor(i/3)*.26,z+(R()-.5)*.1,.24,['#cdbb94','#bfae88','#d6c6a2'][i%3],8,.7)};
+ const carreta=(x,z,rot)=>{// caja sobre dos ruedas grandes; las varas apuntan hacia donde mira (rot 0: hacia -z)
+  const c=Math.cos(rot),sn=Math.sin(rot),P=(dx,dz)=>[x+dx*c+dz*sn,z-dx*sn+dz*c];
+  for(let k=-1.3;k<=1.31;k+=.26){const[a,b]=P(0,k);g.bx(a,.95,b,1.5,.07,.24,'#8a6640')}
+  for(const sx of[-.74,.74])for(const k of[-1.2,0,1.2]){const[a,b]=P(sx,k);g.bx(a,1.0,b,.07,.55,.07,'#6b4a2e')}
+  for(const sx of[-.74,.74]){const[a,b]=P(sx,0);g.bx(a,1.45,b,.06,.06,2.7,'#6b4a2e')}
+  for(const sx of[-.92,.92]){const[a,b]=P(sx,0);if(Math.abs(sn)<.5){g.cyl(a-.06,.82,b,.82,.12,'#6e5034',18,undefined,'x');g.cyl(a-.1,.82,b,.13,.2,'#3a2a1c',8,undefined,'x')}else{g.cyl(a,.82,b-.06,.82,.12,'#6e5034',18,undefined,'z');g.cyl(a,.82,b-.1,.13,.2,'#3a2a1c',8,undefined,'z')}}
+  for(const sx of[-.35,.35]){for(let k=1.3;k<=4.1;k+=.4){const[a,b]=P(sx,-k);g.bx(a,.9-k*.06,b,.09,.08,.42,'#5e4128')}}};
+ // norte de la calle Defensa
+ carreta(-3.3,-38,0);barril(3.6,0,-31.5);barril(3.1,0,-32.3,.6);cajon(3.7,0,-34);cajon(3.7,.5,-34,.5,.4,.4);lena(-3.6,0,-46);bricks2(3.2,0,-44);bolsas(3.4,0,-52,5);barril(-3.7,0,-56);cajon(-3.6,0,-58,.9,.6,.6);pile(2.8,0,-40,9,.4);
+ // sur de la calle Defensa
+ carreta(3.2,54,Math.PI);barril(-3.6,0,47);barril(-3.6,0,48,.6);cajon(-3.5,0,50,.8,.55,.55);bolsas(-3.3,0,58,6);lena(3.6,0,64);pile(-2.6,0,62,8,.35);barril(3.7,0,46.5);
+ // calle Belgrano, hacia el este y hacia el oeste
+ cajon(21,0,-3.6);cajon(21.8,0,-3.6,.6,.45,.45);barril(26,0,3.7);barril(26.7,0,3.6,.6);bolsas(33,0,-3.4,6);lena(40,0,3.4);pile(30,0,1.5,7,.3);
+ cajon(-22,0,3.6);barril(-27,0,-3.7);bolsas(-33,0,3.4,5);pile(-38,0,-2,8,.35);
  // cajones de cartuchos junto a la barricada
  g.box(-1.6,0,-18.2,-.8,.45,-17.6,'#6b4a2e');g.box(2.6,0,-18.4,3.3,.45,-17.8,'#6b4a2e');
  return g.mesh()})();
@@ -811,7 +838,14 @@ function reloadPose(t,seed){const r=Math.max(0,Math.sin(t*5.5+seed));return{...i
 function lookPose(t,seed){return{...idlePose(t,seed),aR:.25,eR:.5,hx:-.45+Math.sin(t*.8+seed)*.15,hy:Math.sin(t*.6+seed)*.9}}
 function aimUpPose(t,seed,q){const p=aimPose(t,seed,q);p.aR=2.2-q*.15;p.aL=-1.6;p.hx=.5;p.lean=-.14;return p}
 function faceTo(a,t){return Math.atan2(-(t.x-a.x),-(t.z-a.z))}
+// vecinos y milicianos lejos del combate: miran hacia el convento, conversan o esperan
+const AMB=[{m:'w1',x:-3.4,z:-50,f:Math.PI,k:'look'},{m:'g2',x:-2.7,z:-51.2,f:2.6,k:'talk'},{m:'c2',x:3.4,z:-42,f:Math.PI,k:'look'},{m:'w4',x:3.3,z:-60,f:3.4,k:'idle'},{m:'pat2',x:-1.2,z:-33,f:Math.PI,k:'look'},{m:'cm2',x:1.4,z:-34.4,f:3.0,k:'talk'},
+ {m:'w3',x:-3.3,z:52,f:0,k:'look'},{m:'g3',x:-2.5,z:53.1,f:-.6,k:'talk'},{m:'c0',x:2.2,z:61,f:.2,k:'idle'},{m:'w5',x:-3.4,z:66,f:0,k:'look'},
+ {m:'pat3',x:23,z:-2.6,f:Math.PI/2,k:'look'},{m:'pat',x:24.2,z:-1.4,f:1.4,k:'idle'},{m:'g4',x:35,z:3,f:Math.PI/2,k:'talk'},{m:'w0',x:-26,z:2.8,f:-Math.PI/2,k:'look'},{m:'c3',x:-30,z:-3,f:-1.3,k:'idle'}];
+const ANM=[{kind:'ox',col:'#6e4a30',x:-3.0,z:-42.9,f:0},{kind:'ox',col:'#8a6a4a',x:-3.75,z:-42.9,f:0},{kind:'ox',col:'#5e3e28',x:3.5,z:58.9,f:Math.PI},{kind:'horse',col:'#5a3a24',x:3.9,z:-27,f:Math.PI/2,saddle:'#3a2a1c'}],AMESHD={};
 function dynDraw(t){const c=CYC,end=c>=CEASE;drawM(PROPS,M.id());
+ for(const a of AMB){const sd=a.x*3+a.z;let p=idlePose(t*.7,sd);if(a.k==='look')p={...p,hx:-.15,hy:Math.sin(t*.25+sd)*.35};else if(a.k==='talk')p={...p,aR:.6+Math.sin(t*2+sd)*.25,eR:.9,hy:Math.sin(t*.6+sd)*.4};drawRig(MESH[a.m],a.x,0,a.z,a.f,{...p,id:a})}
+ for(const a of ANM){const k=a.kind+a.col;AMESHD[k]=AMESHD[k]||animal({kind:a.kind,col:a.col,saddle:a.saddle,bridle:a.kind==='horse'?1:0,mane:a.kind==='horse'?hex(a.col,-.35):undefined});drawAnimal(AMESHD[k],a.x,0,a.z,a.f,{t,seed:a.x+a.z,graze:a.kind==='horse'})}
  for(const a of BRIT){let p,face=a.face;const q=a.fireT>0?a.fireT/.35:0;
   if(a.role==='down'){p={fall:1,lean:-.1,aL:-.4,eL:.5,aR:.3,eR:.4,sL:.9,sR:.7,lL:-.2,kL:.6,lR:.15,kR:.3,hy:.6,hx:-.2};drawRig(MESH[a.m],a.x,0,a.z,a.ph,{...p,sc:a.sc,tint:a.tint,id:a});continue}
   if(a.role==='officer'){p=end?{...idlePose(t,3),aR:.2,eR:.3,aL:.2,hx:.25,hy:Math.sin(t*.4)*.3}:{...idlePose(t,9),aR:1.9+Math.sin(t*2.2)*.25,eR:.05,aL:.6,eL:1.2,hy:Math.sin(t*.8)*.7,hx:.05};drawRig(MESH.off,a.x,0,a.z,face,{...p,id:a,mouth:end?0:.55+.45*Math.sin(t*8)});continue}
@@ -927,8 +961,8 @@ const QZ={
  torre:{q:'¿Por qué la torre de Santo Domingo fue un buen refugio para los británicos?',o:['Era lo más alto de la zona: desde ahí dominaban las calles y los muros gruesos los protegían','Guardaba la pólvora del virreinato: podían resistir semanas sin salir del convento','Estaba unida al Fuerte por un túnel: podían recibir refuerzos sin ser vistos'],c:0},
  pendon:{q:'¿Por qué estaba en Santo Domingo el pendón del Regimiento 71?',o:['Porque los británicos lo habían dejado en el convento al ocuparlo en 1807','Porque había sido tomado en la Reconquista de 1806 y se guardaba allí como trofeo','Porque había sido capturado en la toma de Montevideo y enviado a la iglesia como ofrenda'],c:1},
  craufurd:{q:'¿Qué buscaba Craufurd al ocupar el convento?',o:['Esperar barcos por el río para atacar el Fuerte desde la costa','Hacerse fuerte y seguir después hacia San Francisco, más cerca de la Plaza Mayor','Liberar a los prisioneros británicos de 1806 que estaban presos en el convento'],c:1},
- iglesia:{q:'¿Por qué sirve el grabado de Vidal (c. 1820) para reconstruir la iglesia de 1807?',o:['Porque Vidal presenció el combate y lo dibujó ese mismo día desde la plaza','Porque se hizo pocos años después y muestra la fachada antes de las reformas posteriores','Porque es una fotografía de la época, coloreada después por el autor'],c:1},
- canon:{q:'Hoy la torre muestra marcas redondas de impactos. ¿Por qué una ciudad conserva esas huellas?',o:['Porque las balas quedaron incrustadas y nunca se pudieron sacar de los muros','Porque Gran Bretaña lo exigió en el acuerdo de rendición de 1807','Para recordar la defensa de 1807 y transmitir esa memoria a quienes pasan'],c:2},
+ iglesia:{q:'El grabado de Vidal se hizo pocos años después de 1807. Para quien estudia historia, ¿qué es?',o:['Una fuente secundaria: un texto escrito hoy por historiadores a partir de otros documentos','Una fuente primaria: un testimonio producido en la época, que sirve como prueba','Una reconstrucción hecha en computadora a partir de fotos actuales'],c:1},
+ canon:{q:'Los defensores rodearon el convento, cortaron las salidas y lo atacaron hasta que los británicos se rindieron. ¿Cómo se llama esa forma de combate?',o:['Una emboscada: atacar por sorpresa a un enemigo que avanza sin saberlo','Una carga: lanzarse en masa contra la línea enemiga para romperla','Un sitio o cerco: rodear una posición para obligar a rendirse a quien está adentro'],c:2},
  patricios:{q:'¿Quiénes rodearon el convento y obligaron a rendirse a Craufurd?',o:['Tropas veteranas llegadas desde España para reforzar la ciudad','Soldados británicos que se habían pasado al bando porteño','Milicias de vecinos, como los Patricios, organizadas después de la Reconquista de 1806'],c:2},
  guzman:{q:'Más de 2.000 esclavizados pelearon en 1807. ¿Qué obtuvieron algunos de los que se destacaron?',o:['Un salario fijo: el Cabildo los contrató como soldados profesionales','La libertad para todos: el rey abolió la esclavitud en el Río de la Plata como premio','La libertad: el Cabildo sorteó y pagó la manumisión de algunos de ellos'],c:2},
  rendicion:{q:'¿Qué consecuencia tuvo la rendición de Craufurd en Santo Domingo?',o:['Whitelocke perdió a muchas de sus mejores tropas y días después firmó la capitulación','Los británicos se retiraron a Montevideo y siguieron atacando Buenos Aires hasta 1808','Craufurd quedó como gobernador de Montevideo a cambio de entregar el convento'],c:0}};
