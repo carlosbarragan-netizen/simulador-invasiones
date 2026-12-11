@@ -721,7 +721,12 @@ $('infox').addEventListener('click',()=>$('info').hidden=true);
 const dir=(yaw,pitch)=>[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
 function viewMat(){return M.mul(M.mul(M.rx(-cam.pitch),M.ry(-cam.yaw)),M.tr(-cam.x,-cam.y,-cam.z))}
 let PROJ=M.id(),VIEW=M.id();
-function hitTest(o,d){let best=null,bd=1e9;for(const it of TXT){const p=it.p,cx=p[0]-o[0],cy=p[1]-o[1],cz=p[2]-o[2],t=cx*d[0]+cy*d[1]+cz*d[2];if(t<0)continue;const dx=cx-d[0]*t,dy=cy-d[1]*t,dz=cz-d[2]*t,r=.55+t*.012;if(dx*dx+dy*dy+dz*dz<r*r&&t<bd){bd=t;best=it}}return best}
+// cada pregunta pertenece a un espacio: 0 terraza, 1 barricada, 2 azotea oeste, 3 calle
+const HZ={olla:[0],ladrillos:[0],vecinos:[0],martina:[2,3],zanja:[1],patricios:[1],fusil:[3,2],pendon:[1],guzman:[1]};
+function zoneAt(p){let b=0,bd=1e9;VPS.forEach((v,i)=>{const d=Math.hypot(v.x-p[0],v.z-p[2])+Math.abs(v.fy+1.6-p[1])*3;if(d<bd){bd=d;b=i}});return b}
+function hotVis(it,p){const z=HZ[it.id];return!z||z.includes(zoneAt(p))}
+function pullTo(p,c,k){const dx=c[0]-p[0],dy=c[1]-p[1],dz=c[2]-p[2],l=Math.hypot(dx,dy,dz)||1,m=Math.min(k,l*.5)/l;return[p[0]+dx*m,p[1]+dy*m,p[2]+dz*m]}
+function hitTest(o,d){let best=null,bd=1e9;for(const it of TXT){if(!hotVis(it,o))continue;const p=it.p,cx=p[0]-o[0],cy=p[1]-o[1],cz=p[2]-o[2],t=cx*d[0]+cy*d[1]+cz*d[2];if(t<0)continue;const dx=cx-d[0]*t,dy=cy-d[1]*t,dz=cz-d[2]*t,r=.55+t*.012;if(dx*dx+dy*dy+dz*dz<r*r&&t<bd){bd=t;best=it}}return best}
 function scrRay(sx,sy){const r=cv.getBoundingClientRect(),nx=(sx-r.left)/r.width*2-1,ny=-((sy-r.top)/r.height*2-1);const IV=M.inv(M.mul(PROJ,VIEW));const a=M.tp(IV,nx,ny,-1),b=M.tp(IV,nx,ny,1);const o=[a[0]/a[3],a[1]/a[3],a[2]/a[3]],e=[b[0]/b[3],b[1]/b[3],b[2]/b[3]];let d=[e[0]-o[0],e[1]-o[1],e[2]-o[2]];const l=Math.hypot(...d);return[o,d.map(v=>v/l)]}
 function pickScreen(sx,sy){const[o,d]=scrRay(sx,sy);const g=goHit(o,d);if(g>=0){goTo(g);return}const it=hitTest(o,d);if(it)openInfo(it)}
 const SOLO_RES={},LASTRES={};
@@ -910,7 +915,7 @@ function render(P,V,camP,t,ctrl){RIGCAM=camP;if(HQ){shadowPass(t);gl.activeTextu
  // marcadores de objetos (sin niebla, por encima)
  gl.uniform1f(TEX.u.uFogOn,0);gl.disable(gl.DEPTH_TEST);
  if(!window.NOMARK){const ob=refObst(TXT,camP,d=>.6+d*.02);for(const q of [[0,7.6,-34],[0,7.6,36]]){const hd=Math.max(.5,Math.hypot(q[0]-camP[0],q[2]-camP[2]));ob.push([Math.atan2(q[0]-camP[0],q[2]-camP[2]),Math.atan2(q[1]-camP[1],hd),Math.atan2(1.8,hd),Math.atan2(.75,hd)])}drawRefs(REFS.filter(r=>r.v.includes(vp)),camP,ob,V);gl.disable(gl.DEPTH_TEST)}
- const AQ=activeQ();if(!window.NOMARK)for(const it of TXT){const d=Math.hypot(it.p[0]-camP[0],it.p[2]-camP[2]);if(d>55)continue;const s=.6+d*.02,pul=1+Math.sin(t*4)*.12;const st=markState(it.id),tx=st==='q'?T_QM:st==='ok'?T_OK:st==='ko'?T_KO:st==='seen'?T_SEEN:T_RING,sz=st==='q'?s*(1.05+Math.sin(t*6)*.1):st==='new'?s*pul:s*.85;const lockd=AQ&&AQ!==it.id&&QZ[it.id]&&(st==='new'||st==='seen');bill(tx,it.p[0],it.p[1],it.p[2],sz*.78*(lockd?.85:1),[1,1,1,(lockd?.3:st==='seen'?.8:1)*cfade(it.p,camP,V,.55)],camP)}
+ const AQ=activeQ();gl.enable(gl.DEPTH_TEST);gl.depthMask(false);if(!window.NOMARK)for(const it of TXT){if(!hotVis(it,camP))continue;const d=Math.hypot(it.p[0]-camP[0],it.p[2]-camP[2]);if(d>55)continue;const pp=pullTo(it.p,camP,.45);const s=.6+d*.02,pul=1+Math.sin(t*4)*.12;const st=markState(it.id),tx=st==='q'?T_QM:st==='ok'?T_OK:st==='ko'?T_KO:st==='seen'?T_SEEN:T_RING,sz=st==='q'?s*(1.05+Math.sin(t*6)*.1):st==='new'?s*pul:s*.85;const lockd=AQ&&AQ!==it.id&&QZ[it.id]&&(st==='new'||st==='seen');bill(tx,pp[0],pp[1],pp[2],sz*.78*(lockd?.85:1),[1,1,1,(lockd?.3:st==='seen'?.8:1)*cfade(it.p,camP,V,.55)],camP)}gl.disable(gl.DEPTH_TEST);
  if(!window.NOMARK){gl.bindTexture(gl.TEXTURE_2D,T_NORTE);bill(T_NORTE,0,7.6,-34,2.3,[1,1,1,.9*cfade([0,7.6,-34],camP,V,.2)],camP,.9);bill(T_SUR,0,7.6,36,2.3,[1,1,1,.9*cfade([0,7.6,36],camP,V,.2)],camP,.9)}
  if(!window.NOMARK)VPS.forEach((v,i)=>{if(!showGo(i))return;gl.bindTexture(gl.TEXTURE_2D,T_TELE);gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.tr(v.x,v.fy+.03,v.z),M.rx(-Math.PI/2)),M.sc(1.4,1.4,1)));gl.uniform4fv(TEX.u.uK,[1,1,1,.8+Math.sin(t*3)*.1]);gl.drawArrays(gl.TRIANGLES,0,6);});if(!window.NOMARK){const lk=goLocked();for(const S of GOL){const k=GOHOV===S.i?1.25:1;bill(T_GO[S.i],S.x,S.y,S.z,S.w*k,[1,1,1,lk?.3:GOHOV===S.i?1:.5],camP,S.h*k)}}
  drawAvatarNames(camP);grpDrawVR(camP);vrUIDraw();
@@ -1184,7 +1189,7 @@ function menuToggle(){if(MENU_ON)menuClose();else menuOpen()}
 let MENUT=0;
 function vrUIUpdate(){if(!HEADM)return;P_HUD.M=M.mul(HEADM,M.mul(M.mul(M.tr(.2075,.19,-.72),M.ry(-.3)),M.sc(.375,.067,1)));pUp(P_HUD,drawHUD);
  if(MENU_ON){const n=performance.now();if(n-MENUT>500){MENUT=n;P_MENU.dirty=1}pUp(P_MENU,drawMenu)}}
-window.__vr={get qp(){return qpanel},get AQ(){return activeQ()},P_HUD,P_MENU,get GOL(){return GOL},get XRM(){return XRM},get MENU_ON(){return MENU_ON},get vp(){return vp},get CAMF(){return CAMF},floorAt,menuToggle,get headPos(){return headPos},KEYS,setPad:v=>{PADV=v},qc:()=>{drawQC();return QC.toDataURL()},menuPNG:()=>P_MENU.c.toDataURL()};
+window.__vr={TXT,get cam(){return cam},hotVis,zoneAt,get qp(){return qpanel},get AQ(){return activeQ()},P_HUD,P_MENU,get GOL(){return GOL},get XRM(){return XRM},get MENU_ON(){return MENU_ON},get vp(){return vp},get CAMF(){return CAMF},floorAt,menuToggle,get headPos(){return headPos},KEYS,setPad:v=>{PADV=v},qc:()=>{drawQC();return QC.toDataURL()},menuPNG:()=>P_MENU.c.toDataURL()};
 function vrUIDraw(){if(!xrSession||!HEADM)return;if(MENU_ON)pDraw(P_MENU);pDraw(P_HUD)}
 // qué toca el rayo de un control (para resaltar y para el gatillo)
 function vrPick(o,d){const h=pHit(P_HUD,o,d);if(h)return{k:'hud',h};if(MENU_ON){const m=pHit(P_MENU,o,d);if(m)return{k:'menu',h:m}}const q=grpRayHit(o,d);if(q)return{k:'quiz',p:q};const g=goHitS(o,d);if(g)return{k:'go',i:g.i,p:[o[0]+d[0]*g.t,o[1]+d[1]*g.t,o[2]+d[2]*g.t]};const it=hitTest(o,d);if(it){const t=(it.p[0]-o[0])*d[0]+(it.p[1]-o[1])*d[1]+(it.p[2]-o[2])*d[2];return{k:'item',it,p:[o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t]}}return null}
