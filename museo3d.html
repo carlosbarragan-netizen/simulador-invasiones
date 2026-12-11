@@ -768,7 +768,62 @@ const T_MAP={};for(const y of[1806,1807])T_MAP[y]=texFrom(cnv(MAPW,MAPH,(g,W,H)=
 // atril: dos postes, pies y varillas arriba y abajo
 const EASEL=mk(g=>{for(const x of[-1.02,1.02]){g.box(x-.04,0,-.04,x+.04,2.38,.04,'#4a3424');g.box(x-.05,0,-.32,x+.05,.06,.32,'#3a2716')}
  g.rod([-1.08,2.2,.02],[1.08,2.2,.02],.035,'#6e4a2e',12);g.rod([-1.08,.86,.04],[1.08,.86,.04],.045,'#6e4a2e',12);for(const x of[-1.12,1.12])for(const y of[2.2,.86])g.sph(x,y,.03,.055,'#b08a3c',10)});
-function canvDraw(P,V,o){gl.useProgram(CVP.p);gl.uniformMatrix4fv(CVP.u.uP,false,P);gl.uniformMatrix4fv(CVP.u.uV,false,V);gl.uniformMatrix4fv(CVP.u.uM,false,M.mul(BASE,M.mul(M.tr(0,1.53,.03),M.sc(1.95,1.3,1))));gl.uniform1i(CVP.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T_MAP[o.canv]);gl.bindVertexArray(CVP.vao);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,CVP.n);gl.bindVertexArray(null);gl.useProgram(LIT.p)}
+function canvDraw(P,V,o){gl.useProgram(CVP.p);gl.uniformMatrix4fv(CVP.u.uP,false,P);gl.uniformMatrix4fv(CVP.u.uV,false,V);gl.uniformMatrix4fv(CVP.u.uM,false,M.mul(BASE,M.mul(M.tr(0,1.53,.03),M.sc(1.95,1.3,1))));gl.uniform1i(CVP.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TOUR&&TOUR.yr===o.canv?T_DYN:T_MAP[o.canv]);gl.bindVertexArray(CVP.vao);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,CVP.n);gl.bindVertexArray(null);gl.useProgram(LIT.p)}
+
+/* ---------- recorrido guiado por los mapas: como cuando se explica un cuadro, primero el conjunto, después cada detalle y al final todo otra vez ---------- */
+const MF=mkProj(-58.75,-54.45,-34.05,-35.6,560,135,900,755),MD=mkProj(-58.68,-57.82,-34.36,-34.92,40,135,500,755);
+// símbolos de los viejos planos de batalla: bloques de tropa y espadas cruzadas
+function troop(g,P,col,ang=0){const[x,y]=P;g.save();g.translate(x,y);g.rotate(ang);g.fillStyle=col;g.strokeStyle='#1d1a17';g.lineWidth=2.5;g.fillRect(-17,-8,34,16);g.strokeRect(-17,-8,34,16);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.beginPath();g.moveTo(-17,-8);g.lineTo(17,8);g.moveTo(17,-8);g.lineTo(-17,8);g.stroke();g.restore()}
+function swords(g,P,s=1){const[x,y]=P;g.save();g.translate(x,y);g.scale(s,s);for(const sd of[-1,1]){g.save();g.rotate(sd*Math.PI/4);g.fillStyle='#1d1a17';g.fillRect(-2.5,-24,5,34);g.fillStyle='#f4e9cd';g.fillRect(-1.2,-22,2.4,30);g.fillStyle='#1d1a17';g.fillRect(-9,8,18,4);g.fillRect(-2.5,12,5,9);g.restore()}g.restore()}
+const TOURS={
+ 1806:[{a:'all',t:'La primera invasión, de un vistazo',x:'Primero mirá el mapa entero: el río, la ciudad y los caminos en rojo (británicos) y en azul (Liniers).'},
+  {p:MF,a:[-56.4,-34.95],b:[-54.45,-35.6],t:'Llega la flota británica',x:'En junio de 1806, la flota de Popham entra al Río de la Plata desde el Atlántico. Venía de tomar Ciudad del Cabo.'},
+  {p:MD,a:[-58.42,-34.62],b:[-57.95,-34.8],t:'Desembarco en Quilmes · 25 de junio',x:'Beresford baja a tierra con unos 1.600 hombres. Los barcos grandes no podían acercarse: llegaban en botes.'},
+  {p:MD,a:[-58.5,-34.54],b:[-58.24,-34.7],t:'Ocupan Buenos Aires · 27 de junio',x:'Los británicos cruzan el Riachuelo y entran a la ciudad. El virrey Sobremonte se retira hacia el interior.'},
+  {p:MF,a:[-58.0,-34.3],b:[-56.0,-35.0],t:'Liniers se organiza en Montevideo',x:'En julio, Liniers reúne tropas en Montevideo y marcha por tierra hasta Colonia, frente a Buenos Aires.'},
+  {p:MD,a:[-58.65,-34.36],b:[-57.95,-34.5],t:'Cruce y desembarco en Las Conchas · 4 de agosto',x:'Liniers cruza el río y baja en Las Conchas, al norte de la ciudad, lejos de los británicos.'},
+  {p:MD,a:[-58.55,-34.48],b:[-58.3,-34.64],t:'La Reconquista · 12 de agosto',x:'Entra por el Retiro, avanza hasta la Plaza Mayor y Beresford se rinde. Las banderas tomadas se guardan en Santo Domingo.'},
+  {a:'all',t:'Todo el recorrido',x:'Ahora mirá otra vez el mapa entero: de dónde vinieron, por dónde entraron y por dónde llegó la Reconquista.'}],
+ 1807:[{a:'all',t:'La segunda invasión, de un vistazo',x:'Primero mirá el mapa entero: esta vez los británicos llegan con más tropas y empiezan por la Banda Oriental.'},
+  {p:MF,a:[-55.4,-34.75],b:[-54.45,-35.3],t:'Toman Maldonado · octubre de 1806',x:'Los primeros refuerzos ocupan Maldonado, en la entrada del río, como base para seguir.'},
+  {p:MF,a:[-56.7,-34.75],b:[-55.7,-35.08],t:'Asedio y toma de Montevideo · 3 de febrero de 1807',x:'Auchmuty sitia Montevideo y la toma por asalto. La ciudad queda como base de la nueva expedición.'},
+  {p:MF,a:[-58.1,-34.75],b:[-56.1,-35.2],t:'Whitelocke cruza el río · junio de 1807',x:'Con cerca de 8.000 hombres, Whitelocke cruza desde Montevideo hacia la costa de Buenos Aires.'},
+  {p:MD,a:[-58.2,-34.7],b:[-57.82,-34.92],t:'Desembarco en la Ensenada de Barragán · 28 de junio',x:'Bajan lejos de la ciudad y avanzan por tierra, entre bañados y arroyos crecidos.'},
+  {p:MD,a:[-58.52,-34.57],b:[-58.28,-34.7],t:'Paso Chico y Miserere · 2 de julio',x:'Cruzan el Riachuelo por el Paso Chico y derrotan a Liniers en los Corrales de Miserere. La ciudad se prepara casa por casa.'},
+  {p:MD,a:[-58.5,-34.54],b:[-58.3,-34.66],t:'El ataque del 5 de julio y la capitulación',x:'Las columnas entran por calles paralelas y quedan atrapadas entre azoteas y barricadas. El 7 de julio Whitelocke capitula.'},
+  {a:'all',t:'Todo el recorrido',x:'Ahora mirá otra vez el mapa entero: de Maldonado a Montevideo, de Montevideo a la Ensenada y de ahí a la ciudad.'}]};
+// los símbolos se agregan al mapa de base
+function mapSymbols(g,yr){const RED='#b3261e',BLUE='#1f4e8c';
+ if(yr===1806){troop(g,MD([-58.25,-34.72]),RED,-.6);troop(g,MD([-58.56,-34.43]),BLUE,.9);troop(g,MF([-56.21,-34.905]),BLUE,.5);swords(g,MD([-58.37,-34.585]),1.1)}
+ else{troop(g,MF([-54.95,-34.93]),RED,0);swords(g,MF([-56.21,-34.905]),1);troop(g,MD([-57.93,-34.84]),RED,-.6);swords(g,MD([-58.42,-34.607]),.95);swords(g,MD([-58.38,-34.595]),.8)}}
+const MAPBASE={},TDYN={},DYN=document.createElement('canvas');DYN.width=1200;DYN.height=800;const dg=DYN.getContext('2d');
+for(const y of[1806,1807]){MAPBASE[y]=cnv(MAPW,MAPH,(g,W,H)=>{drawInvMap(g,W,H,y);mapSymbols(g,y)});T_MAP[y]=texFrom(MAPBASE[y])}
+const T_DYN=gl.createTexture();
+let TOUR=null;// {yr,i,t0,play,from,to}
+const STEPT=8;
+function stepRect(st){if(st.a==='all')return[0,0,MAPW,MAPH];const a=st.p(st.a),b=st.p(st.b);return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])]}
+function viewFor(r){if(r[2]>=MAPW-1)return[0,0,MAPW,MAPH];let w=r[2]*1.7,h=r[3]*1.7;if(w/h<1.5)w=h*1.5;else h=w/1.5;w=Math.min(MAPW,Math.max(w,MAPW*.32));h=w/1.5;const cx=r[0]+r[2]/2,cy=r[1]+r[3]/2;return[Math.max(0,Math.min(MAPW-w,cx-w/2)),Math.max(0,Math.min(MAPH-h,cy-h/2)),w,h]}
+function tourGo(yr,i,play){const L=TOURS[yr];i=(i+L.length)%L.length;const from=TOUR&&TOUR.yr===yr?tourView():[0,0,MAPW,MAPH];TOUR={yr,i,t0:performance.now(),play:play??(TOUR?TOUR.play:true),from,to:viewFor(stepRect(L[i]))};tourUI();if(typeof VRH!=='undefined')VRH.MEN.dirty=1}
+function tourStop(){TOUR=null;tourUI()}
+function tourView(){if(!TOUR)return[0,0,MAPW,MAPH];const k=Math.min(1,(performance.now()-TOUR.t0)/1400),e=k*k*(3-2*k);return TOUR.from.map((v,j)=>v+(TOUR.to[j]-v)*e)}
+let TLAST=0;
+function tourTick(){if(!TOUR)return;const o=OBJS[cur];if(mode!=='obj'||o.canv!==TOUR.yr){TOUR=null;tourUI();return}const n=performance.now();if(TOUR.play&&n-TOUR.t0>STEPT*1000){if(TOUR.i>=TOURS[TOUR.yr].length-1){TOUR.play=false;tourUI();VRH.MEN.dirty=1}else{tourGo(TOUR.yr,TOUR.i+1);return}}
+ if(n-TLAST<33)return;TLAST=n;const W=DYN.width,H=DYN.height,v=tourView(),L=TOURS[TOUR.yr],st=L[TOUR.i],sx=W/v[2],sy=H/v[3];
+ dg.drawImage(MAPBASE[TOUR.yr],v[0],v[1],v[2],v[3],0,0,W,H);
+ if(st.a!=='all'){const r=stepRect(st),x=(r[0]-v[0])*sx,y=(r[1]-v[1])*sy,w=r[2]*sx,h=r[3]*sy,k=Math.min(1,(n-TOUR.t0)/1400),pul=.5+.5*Math.sin(n/260);
+  // todo lo demás se apaga; lo que importa brilla
+  dg.save();dg.fillStyle=`rgba(20,14,6,${.5*k})`;dg.beginPath();dg.rect(0,0,W,H);dg.rect(x+w,y,-w,h);dg.fill('evenodd');dg.restore();
+  dg.save();dg.globalCompositeOperation='lighter';dg.fillStyle=`rgba(255,210,90,${.07+.05*pul})`;dg.fillRect(x,y,w,h);dg.restore();
+  dg.save();dg.shadowColor='rgba(255,200,60,.95)';dg.shadowBlur=18+14*pul;dg.strokeStyle=`rgba(255,214,90,${.75+.25*pul})`;dg.lineWidth=5;dg.strokeRect(x,y,w,h);dg.restore()}
+ // rótulo del paso
+ dg.save();dg.fillStyle='rgba(22,17,11,.86)';dg.fillRect(0,H-130,W,130);dg.fillStyle='#f2b630';dg.font='bold 34px Georgia,serif';dg.fillText((TOUR.i+1)+' / '+L.length+' · '+st.t,26,H-86);
+ dg.fillStyle='#f4efe6';dg.font='25px sans-serif';const ws=st.x.split(' ');let line='',yy=H-50;for(const w of ws){const t=line?line+' '+w:w;if(dg.measureText(t).width>W-52&&line){dg.fillText(line,26,yy);yy+=28;line=w}else line=t}dg.fillText(line,26,yy);
+ // barra de tiempo del paso
+ if(TOUR.play){dg.fillStyle='rgba(242,182,48,.85)';dg.fillRect(0,H-130,W*Math.min(1,(n-TOUR.t0)/(STEPT*1000)),4)}dg.restore();
+ gl.bindTexture(gl.TEXTURE_2D,T_DYN);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,DYN);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}
+function tourUI(){const b=document.getElementById('tplay');if(!b)return;const on=TOUR&&TOUR.yr===OBJS[cur].canv;b.textContent=!on?'▶ Recorrer el mapa':TOUR.play?'❚❚ Pausa':'▶ Seguir';document.getElementById('tstop').hidden=!on;const c=document.getElementById('tcap');if(c)c.textContent=on?(TOUR.i+1)+' de '+TOURS[TOUR.yr].length+': '+TOURS[TOUR.yr][TOUR.i].t:'Paso a paso, como cuando se explica un cuadro: primero el conjunto, después cada parte y al final todo otra vez.'}
+function tourToggle(){const yr=OBJS[cur].canv;if(!yr)return;if(!TOUR||TOUR.yr!==yr){objRot=0;if(!xrSession){yaw=0;pitch=.05;dist=Math.min(dist,3.3);auto=false;idle=-999}tourGo(yr,0,true)}else{TOUR.play=!TOUR.play;if(TOUR.play)TOUR.t0=performance.now()-1400;tourUI()}}
+function tourStep(d){const yr=OBJS[cur].canv;if(!yr)return;if(!TOUR||TOUR.yr!==yr){objRot=0;tourGo(yr,d>0?0:TOURS[yr].length-1,false)}else tourGo(yr,TOUR.i+d,false)}
 
 const OBJS=[
  {id:'canon',n:'Cañón',ped:.5,ty:.95,d:3.2,draw(t){drawM(CANNON.carr,M.tr(0,.5,0));drawM(CANNON.barrel,M.mul(M.mul(M.tr(0,1.27,-.05),M.rx(-Math.PI/2+.06)),M.tr(0,-.55,0)));drawM(LINSTOCK,M.id())},
@@ -866,9 +921,10 @@ let mode='obj',cur=0,yaw=.5,pitch=.18,dist=3,auto=true,idle=0,objRot=0,mapRot=0,
 const MAPC={tx:-4,ty:0,tz:-.5,d:24,pitch:.85};
 const items=$('items'),info=$('info');
 function renderItems(){if(mode==='obj'){items.innerHTML=OBJS.map((o,i)=>`<button data-i="${i}" aria-current="${i===cur}">${o.n}</button>`).join('');items.hidden=false}else{items.innerHTML=Object.keys(ROUTES).sort().reverse().map(k=>`<button data-r="${k}" aria-current="${k===ROUTE}">${k==='1807'?'5 de julio de 1807':'1806: ocupación y Reconquista'}</button>`).join('')}}
-function renderInfo(){if(mode==='obj'){const o=OBJS[cur];info.innerHTML=`<p class="kick">Pieza ${cur+1} de ${OBJS.length}</p><h2>${o.h}</h2>${o.p}<h3>Para mirar de cerca</h3><ul>${o.l.map(x=>`<li>${x}</li>`).join('')}</ul><p class="src">${o.s}</p>`}
+function renderInfo(){setTimeout(()=>{try{tourUI()}catch(e){}},0);if(mode==='obj'){const o=OBJS[cur];info.innerHTML=`<p class="kick">Pieza ${cur+1} de ${OBJS.length}</p><h2>${o.h}</h2>${o.canv?'<div class="tour"><div class="tbtns"><button id="tprev" aria-label="Paso anterior">◀</button><button id="tplay">▶ Recorrer el mapa</button><button id="tnext" aria-label="Paso siguiente">▶</button><button id="tstop" hidden>✕ Ver entero</button></div><p id="tcap"></p></div>':''}${o.p}<h3>Para mirar de cerca</h3><ul>${o.l.map(x=>`<li>${x}</li>`).join('')}</ul><p class="src">${o.s}</p>`}
  else{const R=ROUTES[ROUTE];info.innerHTML=`<p class="kick">Maqueta de la ciudad</p><h2>${R.t}</h2>`+(ROUTE==='1807'?'<p>El 5 de julio, Whitelocke dividió su ejército en columnas que entraron desde el oeste por calles paralelas, tratando de llegar al río. Quedaron atrapadas entre azoteas, barricadas y cañones. Los recorridos siguen el plano que dibujaron los propios británicos: cada línea termina donde la columna llegó, resistió o se rindió.</p>':'<p>El 25 de junio Beresford desembarcó en Quilmes y el 27 entró a la ciudad. En agosto, Liniers cruzó desde Montevideo, desembarcó en Las Conchas, entró por el Retiro y el 12 de agosto recuperó la Plaza Mayor.</p>')+`<div class="legend"><span><i style="background:#db2a2e"></i>Tropas británicas</span><span><i style="background:#4585eb"></i>${ROUTE==='1807'?'Defensores':'Tropas de Liniers'}</span></div><h3>Para mirar</h3><ul><li>La ciudad era una cuadrícula de manzanas iguales, como un tablero.</li><li>Casi todas las casas tenían un solo piso, con patio en el medio.</li><li>La barranca y el río: el Fuerte estaba sobre la orilla.</li><li>Las quintas con árboles en las afueras.</li></ul><p class="src">Reconstrucción aproximada. Recorridos de 1807 según el plano manuscrito británico «[Plan of Buenos Aires]» (1808), Courtesy of the John Carter Brown Library (CC BY 4.0); las calles exactas de cada columna son aproximadas.</p>`}}
 function setMode(m){mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));if(m==='obj'){const o=OBJS[cur];dist=o.d;pitch=.18;yaw=.5}else{dist=MAPC.d;pitch=MAPC.pitch;yaw=.35}renderItems();renderInfo();$('lbls').innerHTML=''}
+info.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tplay')tourToggle();else if(b.id==='tprev')tourStep(-1);else if(b.id==='tnext')tourStep(1);else if(b.id==='tstop')tourStop()});
 items.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i!==undefined){cur=+b.dataset.i;objRot=0;dist=OBJS[cur].d;pitch=.18}else ROUTE=b.dataset.r;renderItems();renderInfo()});
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 window.addEventListener('keydown',e=>{if(mode==='obj'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.tagName!=='BUTTON'){cur=(cur+(e.key==='ArrowRight'?1:OBJS.length-1))%OBJS.length;objRot=0;dist=OBJS[cur].d;renderItems();renderInfo()}});
@@ -890,7 +946,7 @@ const QUEST2D=/OculusBrowser|Quest|Pacific/i.test(navigator.userAgent);
 function padSpin(dt,srcs){const spin=ax=>{if(Math.abs(ax)<.2)return;auto=false;idle=0;if(mode==='obj')objRot+=ax*1.6*dt;else mapRot+=ax*1.2*dt};
  try{if(srcs){for(const src of srcs){const gp=src.gamepad;if(gp&&src.handedness==='right'&&gp.axes.length>=4)spin(gp.axes[2])}return}
   for(const gp of navigator.getGamepads?navigator.getGamepads():[]){if(!gp||!gp.axes||gp.axes.length<4)continue;const id=(gp.id||'')+' '+(gp.hand||'');if(gp.mapping!=='standard'&&!/right/i.test(id))continue;spin(gp.axes[2]);const ay=gp.axes[3];if(Math.abs(ay)>.25)dist=clampD(dist*(1+ay*.9*dt))}}catch(e){}}
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;idle+=dt;padSpin(dt);if(idle>5)auto=true;if(auto&&mode==='obj'&&!OBJS[cur].canv)objRot+=dt*.35;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;idle+=dt;padSpin(dt);tourTick();if(idle>5)auto=true;if(auto&&mode==='obj'&&!OBJS[cur].canv)objRot+=dt*.35;
  const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const narrow=cv.clientWidth<760,ty=mode==='obj'?OBJS[cur].ty:0,tx=mode==='obj'?0:MAPC.tx,tz=mode==='obj'?0:MAPC.tz;
@@ -926,7 +982,7 @@ precision mediump float;in vec2 v;uniform sampler2D T;out vec4 o;void main(){o=t
  function inv(m){const o=idm();const sx=Math.hypot(m[0],m[1],m[2]),sy=Math.hypot(m[4],m[5],m[6]),sz=Math.hypot(m[8],m[9],m[10]);const S=[sx,sy,sz];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[j*4+i]=m[i*4+j]/(S[i]*S[i]);for(let i=0;i<3;i++)o[12+i]=-(o[i]*m[12]+o[4+i]*m[13]+o[8+i]*m[14]);return o}
  const tp=(m,x,y,z,w)=>[m[0]*x+m[4]*y+m[8]*z+m[12]*w,m[1]*x+m[5]*y+m[9]*z+m[13]*w,m[2]*x+m[6]*y+m[10]*z+m[14]*w];
  function mkP(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;return{c,g:c.getContext('2d'),tex:null,W,H,B:[],hov:-1,cur:null,dirty:1,M:null}}
- const HUD=mkP(560,150),MEN=mkP(1024,620);let open=false,items=()=>[],head=null,hf=[0,0,-1],hp=[0,0,0],bPrev={};
+ const HUD=mkP(560,150),MEN=mkP(1024,800);let open=false,items=()=>[],head=null,hf=[0,0,-1],hp=[0,0,0],bPrev={};
  function rr(g,r,k){g.beginPath();g.roundRect?g.roundRect(r[0],r[1],r[2],r[3],k):g.rect(r[0],r[1],r[2],r[3])}
  function btn(P,r,label,fn,o={}){const g=P.g,i=P.B.length,hv=P.hov===i;P.B.push({r,fn});g.fillStyle=o.sel?'#e8c46a':o.red?(hv?'#e0484e':'#c0353b'):o.blue?(hv?'#3a78b0':'#2b5d8a'):hv?'rgba(127,196,255,.38)':'rgba(255,255,255,.14)';rr(g,r,18);g.fill();if(hv){g.strokeStyle='#7fc4ff';g.lineWidth=6;g.stroke()}
   g.fillStyle=o.sel?'#1a1a1a':'#fff';let f=o.fs||34;g.font='bold '+f+'px sans-serif';while(g.measureText(label).width>r[2]-28&&f>14){f-=2;g.font='bold '+f+'px sans-serif'}g.textAlign='center';g.textBaseline='middle';g.fillText(label,r[0]+r[2]/2,r[1]+r[3]/2+2);g.textAlign='left';g.textBaseline='alphabetic'}
@@ -957,8 +1013,8 @@ precision mediump float;in vec2 v;uniform sampler2D T;out vec4 o;void main(){o=t
  function select(ev,ref){const p=ev.frame.getPose(ev.inputSource.targetRaySpace,ref);if(!p)return false;const q=p.transform.matrix,o=[q[12],q[13],q[14]],d=[-q[8],-q[9],-q[10]];const a=hit(HUD,o,d);if(a){const B=HUD.B[a.b];if(B)B.fn();return true}if(open){const b=hit(MEN,o,d);if(b){const B=MEN.B[b.b];if(B){B.fn();MEN.dirty=1}}else close();return true}return false}
  function reset(){open=false;head=null;HUD.M=null}
  return{frame,draw,select,reset,setItems:f=>{items=f},get open(){return open},HUD,MEN}})();
-const musRot=()=>{if(mode==='obj')objRot+=Math.PI/4;else mapRot+=Math.PI/4},musNext=()=>{if(mode==='obj'){cur=(cur+1)%OBJS.length;renderItems();renderInfo()}else{ROUTE=ROUTE==='1807'?'1806':'1807';renderItems();renderInfo()}};
-window.VRH=VRH;VRH.setItems(()=>[{t:'Ver'},[{l:'Objetos',sel:mode==='obj',fn:()=>setMode('obj')},{l:'Maqueta 1807',sel:mode==='map',fn:()=>setMode('map')}],[{l:'↻ Girar',fn:musRot},{l:mode==='obj'?'Siguiente objeto ▶':'Cambiar recorrido',fn:musNext},{l:SHOWPINS?'Referencias: sí':'Referencias: no',fn:()=>$('pinb').click()}]]);
+const musRot=()=>{if(mode==='obj'&&OBJS[cur].canv){tourStep(1);return}if(mode==='obj')objRot+=Math.PI/4;else mapRot+=Math.PI/4},musNext=()=>{if(mode==='obj'){cur=(cur+1)%OBJS.length;renderItems();renderInfo()}else{ROUTE=ROUTE==='1807'?'1806':'1807';renderItems();renderInfo()}};
+window.VRH=VRH;VRH.setItems(()=>[...(mode==='obj'&&OBJS[cur].canv?[{t:'Recorrer el mapa paso a paso'},[{l:'◀ Anterior',fn:()=>tourStep(-1)},{l:TOUR&&TOUR.yr===OBJS[cur].canv?(TOUR.play?'❚❚ Pausa':'▶ Seguir'):'▶ Recorrer',fn:tourToggle},{l:'Siguiente ▶',fn:()=>tourStep(1)}]]:[]),{t:'Ver'},[{l:'Objetos',sel:mode==='obj',fn:()=>setMode('obj')},{l:'Maqueta 1807',sel:mode==='map',fn:()=>setMode('map')}],[{l:'↻ Girar',fn:musRot},{l:mode==='obj'?'Siguiente objeto ▶':'Cambiar recorrido',fn:musNext},{l:SHOWPINS?'Referencias: sí':'Referencias: no',fn:()=>$('pinb').click()}]]);
 /* ---------- realidad virtual y mixta ---------- */
 let xrSession=null,xrRef=null,xrMode=null,anchor=null;
 if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){xrMode='immersive-vr';$('xrb').hidden=false;$('xrb').textContent='Ver en realidad virtual'}else return navigator.xr.isSessionSupported('immersive-ar').then(v=>{if(v){xrMode='immersive-ar';$('xrb').hidden=false;$('xrb').textContent='Ver sobre la mesa (realidad mixta)'}})}).catch(()=>{})}
@@ -969,11 +1025,11 @@ $('xrb').addEventListener('click',async()=>{if(xrSession){xrSession.end();return
   s.addEventListener('squeeze',()=>{if(!VRH.open)musNext()});
   s.addEventListener('end',()=>{VRH.reset();xrSession=null;$('xrb').textContent=xrMode==='immersive-ar'?'Ver sobre la mesa (realidad mixta)':'Ver en realidad virtual';requestAnimationFrame(frame)});
   s.requestAnimationFrame(xrFrame)}catch(e){$('err').hidden=false;$('err').textContent='No se pudo abrir la realidad virtual desde esta página. Probá abrirla directamente en el navegador del visor.';setTimeout(()=>$('err').hidden=true,6000)}});
-function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;padSpin(dt,s.inputSources);if(mode==='obj'&&!OBJS[cur].canv)objRot+=dt*(PINS[OBJS[cur].id]?.1:.25);
+function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;padSpin(dt,s.inputSources);tourTick();if(mode==='obj'&&!OBJS[cur].canv)objRot+=dt*(PINS[OBJS[cur].id]?.1:.25);
  const pose=fr.getViewerPose(xrRef);if(!pose)return;VRH.frame(s,fr,xrRef,pose);const hm=pose.transform.matrix;
  if(!anchor){const f=[-hm[8],0,-hm[10]],l=Math.hypot(f[0],f[2])||1;anchor={x:hm[12]+f[0]/l*.75,y:Math.max(.5,hm[13]-.55),z:hm[14]+f[2]/l*.75,yaw:Math.atan2(f[0]/l,f[2]/l)}}
  const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);const ar=xrMode==='immersive-ar';gl.clearColor(0,0,0,ar?0:1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const sc=mode==='obj'?(OBJS[cur].id==='gb'||OBJS[cur].id==='pat'||OBJS[cur].id==='bandera'||OBJS[cur].canv?.28:.35):.035;const yoff=mode==='obj'?-(OBJS[cur].ped)*sc:0;
+ const sc=mode==='obj'?(OBJS[cur].canv?.42:OBJS[cur].id==='gb'||OBJS[cur].id==='pat'||OBJS[cur].id==='bandera'?.28:.35):.035;const yoff=mode==='obj'?-(OBJS[cur].ped)*sc:0;
  for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);BASE=M.mul(M.mul(M.tr(anchor.x,anchor.y+yoff,anchor.z),M.ry(anchor.yaw+Math.PI)),M.mul(M.sc(sc,sc,sc),mode==='map'?M.tr(-MAPC.tx,.9,-MAPC.tz):M.id()));const root=BASE;
   gl.enable(gl.DEPTH_TEST);gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,v.projectionMatrix);gl.uniformMatrix4fv(LIT.u.uV,false,v.transform.inverse.matrix);gl.uniform3fv(LIT.u.uSun,SUN);gl.uniform3fv(LIT.u.uCam,[hm[12],hm[13],hm[14]]);gl.uniform1f(LIT.u.uFn,1e4);gl.uniform1f(LIT.u.uFf,2e4);gl.uniform1f(LIT.u.uFlash,0);setTint(null);
   if(mode==='obj'){const o=OBJS[cur];if(!ar)drawM(ROOM,M.id());BASE=M.mul(root,M.ry(objRot));drawM(o.pm,M.id());o.draw(tAcc);if(o.flag)flagDraw(v.projectionMatrix,v.transform.inverse.matrix,M.tr(.03,2.02,0),tAcc);if(o.canv)canvDraw(v.projectionMatrix,v.transform.inverse.matrix,o);drawPins3D(M.mul(v.projectionMatrix,v.transform.inverse.matrix),BASE,[hm[12],hm[13],hm[14]],1)}else{BASE=M.mul(root,M.ry(mapRot));drawM(CITY,M.id());drawRoutes(tAcc)}BASE=root;VRH.draw(v.projectionMatrix,v.transform.inverse.matrix)}}
@@ -984,7 +1040,8 @@ window.__m={setMode,sel:i=>{cur=i;objRot=0;dist=OBJS[i].d;renderItems();renderIn
 }
 </script>
 <a id="homeL" class="homeL" href="index.html" hidden aria-label="Volver al inicio de la aplicación">⌂ Inicio</a>
-<style>.homeL{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;background:rgba(22,19,16,.82);color:#f4efe6!important;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 11px;font:700 13px "Atkinson Hyperlegible",system-ui,sans-serif;text-decoration:none;min-height:30px;width:fit-content}.homeL:hover,.homeL:focus-visible{background:#2b5d8a}.homeL[hidden]{display:none}.homeL.fx{position:fixed;left:10px;top:10px;z-index:60;margin:0}.homeL+h1,.homeL+*{margin-top:0}</style>
+<style>.tour{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:rgba(242,182,48,.12);border:1px solid rgba(242,182,48,.45)}.tbtns{display:flex;gap:6px;flex-wrap:wrap}.tbtns button{font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:7px 12px;background:#f2b630;color:#1d1a17;cursor:pointer;min-height:36px}.tbtns button#tstop{background:rgba(255,255,255,.15);color:inherit}#tcap{margin:8px 0 0;font-size:14px;line-height:1.4}
+.homeL{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;background:rgba(22,19,16,.82);color:#f4efe6!important;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 11px;font:700 13px "Atkinson Hyperlegible",system-ui,sans-serif;text-decoration:none;min-height:30px;width:fit-content}.homeL:hover,.homeL:focus-visible{background:#2b5d8a}.homeL[hidden]{display:none}.homeL.fx{position:fixed;left:10px;top:10px;z-index:60;margin:0}.homeL+h1,.homeL+*{margin-top:0}</style>
 <script>try{const el=document.getElementById('homeL');if(window.top===window.self&&!/embed/.test(location.hash)){const h=document.querySelector('#title,.brand,.top');if(h){h.prepend(el);el.insertAdjacentHTML('afterend','<br>')}else el.classList.add('fx');el.hidden=false}}catch(e){}</script>
 </body>
 </html>
