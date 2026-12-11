@@ -732,7 +732,7 @@ function pickScreen(sx,sy){const[o,d]=scrRay(sx,sy);const g=goHit(o,d);if(g>=0){
 const SOLO_RES={},LASTRES={};
 function myRes(id){if(!QZ[id])return null;if(!NET.on)return id in SOLO_RES?SOLO_RES[id]:null;const st=markState(id);if(st==='ok')return true;if(st==='ko')return false;return id in LASTRES?LASTRES[id]:null}
 function infoHTML(it){const Z=QZ[it.id],r=myRes(it.id);let h=it.b;if(Z&&r!==null)h='<p class="ans '+(r?'ok':'ko')+'"><b>'+(r?'¡Respondiste bien!':'No era esa.')+'</b> La respuesta correcta es: '+esc(Z.o[Z.c])+'.</p>'+h;return h}
-function openInfo0(it){found.add(it.id);$('cnt').textContent=NET.on?Object.keys(NET.S.found).length||found.size:found.size;$('hint').style.opacity=0;if(QZ[it.id]&&myRes(it.id)===null)return false;$('itag').textContent=TAGS[it.tag];$('itag').dataset.k=it.tag;$('it').textContent=it.t;$('ib').innerHTML=infoHTML(it)+(found.size===TXT.length?'<p class="src"><b>¡Descubriste todo!</b> Ahora pensá: ¿por qué un ejército tan grande no pudo con una ciudad defendida por sus vecinos?</p>':'');$('info').hidden=false;showPanel(it);return true}
+function openInfo0(it){if(!$('quiz').hidden&&QOPEN&&QOPEN.t!==it.id){toast('Primero terminá la pregunta abierta: «'+qTitle(QOPEN.t)+'».','#e0a526');return false}found.add(it.id);$('cnt').textContent=NET.on?Object.keys(NET.S.found).length||found.size:found.size;$('hint').style.opacity=0;if(QZ[it.id]&&myRes(it.id)===null)return false;$('itag').textContent=TAGS[it.tag];$('itag').dataset.k=it.tag;$('it').textContent=it.t;$('ib').innerHTML=infoHTML(it)+(found.size===TXT.length?'<p class="src"><b>¡Descubriste todo!</b> Ahora pensá: ¿por qué un ejército tan grande no pudo con una ciudad defendida por sus vecinos?</p>':'');$('info').hidden=false;showPanel(it);return true}
 
 /* ---------- panel en el mundo (para RV) ---------- */
 const PC=document.createElement('canvas');PC.width=1024;PC.height=640;const pg=PC.getContext('2d');const T_PANEL=gl.createTexture();let panel=null;
@@ -992,10 +992,10 @@ function hostRecv(from,d){const S=NET.S;if(!d)return;if(LOCAL&&d.id)from=d.id;
   if(S.mode!=='libre'&&QZ[d.t]&&!S.done[d.t]&&!S.q)S.q=qNew(d.t);
   publish();return}
  if(d.k==='ans'){const q=S.q;
-  if(S.mode==='libre'){const key=d.t+'|'+from;if(S.done[key])return;S.done[key]=1;const ok=QZ[d.t].c===d.o;S.res[key]=ok;m.score+=ok?1:0;S.bar=Math.max(0,Math.min(100,S.bar+(ok?6:-6)));toAll({k:'res',to:from,ok,t:d.t,by:m.name,o:d.o});checkOver();publish();return}
+  if(S.mode==='libre'){const key=d.t+'|'+from;if(S.done[key])return;S.done[key]=1;const ok=QZ[d.t].c===d.o;S.res[key]=ok;m.score+=ok?1:0;S.bar=Math.max(0,Math.min(100,S.bar+(ok?6:-6)));toAll({k:'res',to:from,ok,t:d.t,by:m.name,o:d.o});toAll({k:'toast',ex:from,m:m.name+' respondió «'+qTitle(d.t)+'»: '+(ok?'✓ correcto':'✗ incorrecto'),c:m.color});checkOver();publish();return}
   if(!q||q.t!==d.t)return;
   if(S.mode==='equipo'){const ch=q.team!==null&&q.team!==d.o;q.team=d.o;q.by=from;q.until=Date.now()+10000;toAll({k:'toast',m:(ch?m.name+' corrigió: «':m.name+' eligió: «')+QZ[d.t].o[d.o]+'»',c:m.color});publish();return}
-  const first=!Object.keys(q.ans).length;q.ans[from]=d.o;if(first||!q.until)q.until=Date.now()+10000;if(Object.keys(q.ans).length>=Object.keys(S.members).length)q.until=Math.min(q.until,Date.now()+600);publish();return}
+  const first=!Object.keys(q.ans).length,had=from in q.ans;q.ans[from]=d.o;if(first||!q.until)q.until=Date.now()+10000;if(Object.keys(q.ans).length>=Object.keys(S.members).length)q.until=Math.min(q.until,Date.now()+600);if(!had)toAll({k:'toast',ex:from,m:m.name+' ya respondió ('+Object.keys(q.ans).length+' de '+Object.keys(S.members).length+')',c:m.color});publish();return}
  // borrar la respuesta elegida
  if(d.k==='clear'){const q=S.q;if(!q||q.t!==d.t)return;if(S.mode==='equipo'){if(q.team===null)return;q.team=null;q.by=null;q.until=0;toAll({k:'toast',m:m.name+' borró la respuesta del equipo',c:m.color})}else{delete q.ans[from];if(!Object.keys(q.ans).length)q.until=0}publish();return}
  // confirmar ya, sin esperar el tiempo
@@ -1004,7 +1004,7 @@ function hostRestart(){const S=NET.S;S.found={};S.done={};S.res={};S.q=null;S.ba
 function hostTick(){const S=NET.S;if(S.restartAt&&Date.now()>=S.restartAt){hostRestart();return}const q=S.q;if(!q||!q.until||Date.now()<q.until)return;const Z=QZ[q.t];let pick=null,who=null;
  if(S.mode==='equipo'){pick=q.team;who=q.by}else{const cnt=[0,0,0];for(const k in q.ans)cnt[q.ans[k]]++;const mx=Math.max(...cnt);pick=mx>0?cnt.indexOf(mx):null;for(const k in q.ans)if(q.ans[k]===Z.c&&S.members[k])S.members[k].score++}
  if(pick===null){toAll({k:'toast',m:'Nadie respondió a tiempo: la columna avanza'});S.bar=Math.max(0,S.bar-5);S.res[q.t]=false}
- else{const ok=pick===Z.c;S.res[q.t]=ok;S.bar=Math.max(0,Math.min(100,S.bar+(ok?10:-10)));if(S.mode==='equipo'&&who&&S.members[who])S.members[who].score+=ok?1:0;toAll({k:'res',ok,t:q.t,o:pick,by:who&&S.members[who]?S.members[who].name:'El equipo',team:1})}
+ else{const ok=pick===Z.c;S.res[q.t]=ok;S.bar=Math.max(0,Math.min(100,S.bar+(ok?10:-10)));if(S.mode==='equipo'&&who&&S.members[who])S.members[who].score+=ok?1:0;toAll({k:'res',ok,t:q.t,o:pick,by:who&&S.members[who]?S.members[who].name:'El equipo',team:1});toAll({k:'toast',m:'Respuesta del grupo en «'+qTitle(q.t)+'»: '+(ok?'✓ correcta':'✗ incorrecta'),c:ok?'#3fae5a':'#d0453b'})}
  S.done[q.t]=1;S.q=null;
  const nx=Object.keys(S.found).find(t=>QZ[t]&&!S.done[t]);if(nx)S.q=qNew(nx);
  checkOver();publish()}
@@ -1016,7 +1016,7 @@ function clientRecv(d){if(!d)return;
  if(d.k==='st'){const prevSeq=NET.S.seq||0;NET.S=d.S;NET.S.res=NET.S.res||{};if((d.S.seq||0)!==prevSeq&&!NET.host&&NET.joinedVP)doRestart();if(!NET.host){const dt=d.t-tAcc;if(dt>.6)grpSeek(d.t);else if(dt<-1.2)tHold=-dt}if(paused!==!!d.S.paused){paused=!!d.S.paused;$('pause').setAttribute('aria-pressed',paused);$('pause').textContent=paused?'Seguir':'Pausa'}grpUI();syncQuiz();if(!NET.joinedVP&&NET.S.members[NET.id]){NET.joinedVP=1;setVP0(NET.S.mode==='guiado'?NET.S.vp:vp)}return}
  if(d.k==='pose'){if(d.id!==NET.id)NET.poses[d.id]={p:d.p,t:performance.now()};return}
  if(d.k==='goVP'){if(d.i!==vp){setVP0(d.i);panel=null;toast((d.by||'')+' llevó al grupo a «'+VPN[d.i]+'»')}return}
- if(d.k==='toast'){toast(d.m,d.c);return}
+ if(d.k==='toast'){if(d.ex&&d.ex===NET.id)return;toast(d.m,d.c);return}
  if(d.k==='open'){const it=TXT.find(x=>x.id===d.t);if(it)openInfo0(it);return}
  if(d.k==='res'){if(d.to&&d.to!==NET.id)return;const Z=QZ[d.t];showResult(d.ok,Z,d);return}
  if(d.k==='over'){showOver(d.r,d.bar);return}
@@ -1049,7 +1049,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ---------- preguntas de equipo ---------- */
 let QHIDE=null;// pregunta que el visor cerró con la cruz (sigue pendiente)
 function syncQuiz(){const S=NET.S,q=S.q;if(S.mode==='libre')return;if(q){if(QHIDE===q.t)return;if(!QOPEN||QOPEN.t!==q.t){QOPEN={t:q.t};quizShow(q.t)}quizState()}else if(QOPEN&&!QLOCAL&&QOPEN.t!=='_over'&&$('qres').hidden){quizHide()}}
-function quizShow(t){setTimeout(updQChip,0);const Z=QZ[t],it=TXT.find(x=>x.id===t);QHIDE=null;$('qt').textContent='';NET.qs=null;$('qq').textContent=Z.q;$('qtag').textContent='Desafío · '+(it?it.t:'');$('qo').innerHTML=Z.o.map((o,i)=>`<button data-o="${i}">${'ABC'[i]}. ${esc(o)}</button>`).join('');
+function quizShow(t){setTimeout(updQChip,0);$('info').hidden=true;panel=null;const Z=QZ[t],it=TXT.find(x=>x.id===t);QHIDE=null;$('qt').textContent='';NET.qs=null;$('qq').textContent=Z.q;$('qtag').textContent='Desafío · '+(it?it.t:'');$('qo').innerHTML=Z.o.map((o,i)=>`<button data-o="${i}">${'ABC'[i]}. ${esc(o)}</button>`).join('');
  $('qo').querySelectorAll('button').forEach(b=>b.onclick=()=>answer(+b.dataset.o));$('qres').hidden=true;$('qacts').hidden=false;$('quiz').hidden=false;qpDirty=1;if(xrSession)placeQuiz()}
 function quizHide(){$('quiz').hidden=true;QOPEN=null;QLOCAL=null;qpanel=null;updQChip()}
 let QCHIPK='';function updQChip(){const t=activeQ(),show=!!t&&$('quiz').hidden,k=show?t:'';if(k===QCHIPK)return;QCHIPK=k;$('qchip').hidden=!show||!!xrSession;if(show)$('qchipt').textContent='Pregunta pendiente: «'+qTitle(t)+'»';P_HUD.dirty=1}
@@ -1168,7 +1168,7 @@ function pUp(P,draw){if(!P.dirty)return;P.dirty=0;P.B=[];P.g.clearRect(0,0,P.W,P
 function pDraw(P){if(!P.M)return;gl.bindTexture(gl.TEXTURE_2D,P.tex);gl.uniformMatrix4fv(TEX.u.uM,false,P.M);gl.uniform4fv(TEX.u.uK,[1,1,1,1]);gl.drawArrays(gl.TRIANGLES,0,6)}
 function pHit(P,o,d){if(!P.M)return null;const I=M.inv(P.M),lo=M.tp(I,o[0],o[1],o[2],1),ld=M.tp(I,d[0],d[1],d[2],0);if(Math.abs(ld[2])<1e-6)return null;const t=-lo[2]/ld[2];if(t<=0)return null;const lx=lo[0]+ld[0]*t,ly=lo[1]+ld[1]*t;if(Math.abs(lx)>.5||Math.abs(ly)>.5)return null;
  const px=(lx+.5)*P.W,py=(.5-ly)*P.H;let b=-1;P.B.forEach((B,i)=>{const r=B.r;if(px>r[0]&&px<r[0]+r[2]&&py>r[1]&&py<r[1]+r[3])b=i});return{t,b,p:[o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t]}}
-const P_HUD=mkP(840,150),P_MENU=mkP(1024,1010);
+const P_HUD=mkP(840,150),P_MENU=mkP(1024,1010),P_RST=mkP(900,260),P_TST=mkP(1000,150);const drawTSTc=function(P,m,c){const g=P.g,W=P.W,H=P.H;g.fillStyle='rgba(20,24,30,.92)';g.beginPath();g.roundRect?g.roundRect(4,4,W-8,H-8,24):g.rect(4,4,W-8,H-8);g.fill();g.fillStyle=c||'#e8c46a';g.fillRect(4,22,14,H-44);g.fillStyle='#fff';g.textBaseline='middle';let f=40;g.font='bold '+f+'px sans-serif';const words=m.split(' ');let lines;const wrap=()=>{lines=[];let l='';for(const w of words){const t=l?l+' '+w:w;if(g.measureText(t).width>W-80&&l){lines.push(l);l=w}else l=t}lines.push(l)};wrap();while(lines.length>2&&f>22){f-=2;g.font='bold '+f+'px sans-serif';wrap()}lines=lines.slice(0,2);lines.forEach((l,i)=>g.fillText(l,40,H/2+(i-(lines.length-1)/2)*f*1.15));g.textBaseline='alphabetic'};let tstK=null;const drawRSTc=function(P,txt,n){const g=P.g,W=P.W,H=P.H;g.fillStyle='rgba(20,24,30,.94)';g.beginPath();g.roundRect?g.roundRect(6,6,W-12,H-12,30):g.rect(6,6,W-12,H-12);g.fill();g.strokeStyle='#ff7a5c';g.lineWidth=8;g.stroke();g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';let f=46;g.font='bold '+f+'px sans-serif';while(g.measureText(txt).width>W-80&&f>20){f-=2;g.font='bold '+f+'px sans-serif'}g.fillText(txt,W/2,H*.32);g.fillStyle='#ff7a5c';g.font='bold 96px sans-serif';g.fillText(n+' s',W/2,H*.68);g.textAlign='left';g.textBaseline='alphabetic'};let rstN=-1;
 function drawHUD(P){const aq=activeQ();if(aq&&$('quiz').hidden)pBtn(P,[8,10,262,130],'?  Pregunta',quizReopen,{sel:1,fs:40});pBtn(P,[290,10,262,130],'☰  Menú',menuToggle,{sel:MENU_ON,blue:1,fs:40});pBtn(P,[572,10,262,130],'✕  Salir',()=>{xrSession&&xrSession.end&&xrSession.end()},{red:1,fs:40})}
 function drawMenu(P){const g=P.g,W=P.W,H=P.H;g.fillStyle='rgba(20,24,30,.96)';rbox(g,[6,6,W-12,H-12],34);g.fill();g.strokeStyle='#e8c46a';g.lineWidth=5;g.stroke();
  g.fillStyle='#e8c46a';g.font='bold 48px Georgia,serif';g.fillText('Menú',48,82);pBtn(P,[920,24,80,80],'✕',menuClose,{fs:40});
@@ -1188,9 +1188,12 @@ function menuClose(){MENU_ON=false;P_HUD.dirty=1}
 function menuToggle(){if(MENU_ON)menuClose();else menuOpen()}
 let MENUT=0;
 function vrUIUpdate(){if(!HEADM)return;P_HUD.M=M.mul(HEADM,M.mul(M.mul(M.tr(.2075,.19,-.72),M.ry(-.3)),M.sc(.375,.067,1)));pUp(P_HUD,drawHUD);
+ // aviso de reinicio: siempre de frente, delante de la vista, para todos
+ {const tn=performance.now(),lt=TOASTS.length?TOASTS[TOASTS.length-1]:null;if(lt&&tn-lt.t<4500){P_TST.M=M.mul(HEADM,M.mul(M.tr(0,-.24,-.85),M.sc(.56,.56*150/1000,1)));if(tstK!==lt){tstK=lt;P_TST.dirty=1}pUp(P_TST,P=>drawTSTc(P,lt.m,lt.c))}else P_TST.M=null}
+ {const at=NET.on&&NET.S.restartAt;if(at){const n=Math.max(0,Math.ceil((at-Date.now())/1000));P_RST.M=M.mul(HEADM,M.mul(M.tr(0,-.03,-.85),M.sc(.5,.5*260/900,1)));if(n!==rstN){rstN=n;P_RST.dirty=1}pUp(P_RST,P=>drawRSTc(P,'El escenario se reinicia en',n))}else{P_RST.M=null;rstN=-1}}
  if(MENU_ON){const n=performance.now();if(n-MENUT>500){MENUT=n;P_MENU.dirty=1}pUp(P_MENU,drawMenu)}}
-window.__vr={TXT,get cam(){return cam},hotVis,zoneAt,get qp(){return qpanel},get AQ(){return activeQ()},P_HUD,P_MENU,get GOL(){return GOL},get XRM(){return XRM},get MENU_ON(){return MENU_ON},get vp(){return vp},get CAMF(){return CAMF},floorAt,menuToggle,get headPos(){return headPos},KEYS,setPad:v=>{PADV=v},qc:()=>{drawQC();return QC.toDataURL()},menuPNG:()=>P_MENU.c.toDataURL()};
-function vrUIDraw(){if(!xrSession||!HEADM)return;if(MENU_ON)pDraw(P_MENU);pDraw(P_HUD)}
+window.__vr={TXT,P_RST,P_TST,get cam(){return cam},hotVis,zoneAt,get qp(){return qpanel},get AQ(){return activeQ()},P_HUD,P_MENU,get GOL(){return GOL},get XRM(){return XRM},get MENU_ON(){return MENU_ON},get vp(){return vp},get CAMF(){return CAMF},floorAt,menuToggle,get headPos(){return headPos},KEYS,setPad:v=>{PADV=v},qc:()=>{drawQC();return QC.toDataURL()},menuPNG:()=>P_MENU.c.toDataURL()};
+function vrUIDraw(){if(!xrSession||!HEADM)return;if(MENU_ON)pDraw(P_MENU);pDraw(P_HUD);pDraw(P_TST);pDraw(P_RST)}
 // qué toca el rayo de un control (para resaltar y para el gatillo)
 function vrPick(o,d){const h=pHit(P_HUD,o,d);if(h)return{k:'hud',h};if(MENU_ON){const m=pHit(P_MENU,o,d);if(m)return{k:'menu',h:m}}const q=grpRayHit(o,d);if(q)return{k:'quiz',p:q};const g=goHitS(o,d);if(g)return{k:'go',i:g.i,p:[o[0]+d[0]*g.t,o[1]+d[1]*g.t,o[2]+d[2]*g.t]};const it=hitTest(o,d);if(it){const t=(it.p[0]-o[0])*d[0]+(it.p[1]-o[1])*d[1]+(it.p[2]-o[2])*d[2];return{k:'item',it,p:[o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t]}}return null}
 let xrSession=null,baseRef=null,xrRef=null;
