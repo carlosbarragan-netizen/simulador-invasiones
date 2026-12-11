@@ -1187,12 +1187,12 @@ function sndTick(dt,t){if(!sndReady())return;const k=xrSession||mode==='tour'?cu
  if(c<SQ.drill&&(k===3||k===4||(Y1806&&k===1)))for(let i=0;i<4;i++)setTimeout(()=>sndDrum(.3,i===0,.6),i*180);SQ.drill=c}
 let sndLast=performance.now();
 let last=performance.now(),T0=performance.now();
-// en el navegador del visor (sin realidad virtual): el gatillo no arrastra la vista; la palanca derecha gira de a 30° y mira arriba o abajo
-const QUEST2D=/OculusBrowser|Quest|Pacific/i.test(navigator.userAgent),GPS={};
+// en el navegador del visor (sin realidad virtual): el gatillo no arrastra la vista; la palanca derecha gira en forma continua y mira arriba o abajo
+const turnRate=(x,mx)=>{const a=Math.abs(x);if(a<.12)return 0;const k=Math.min(1,(a-.12)/.83);return Math.sign(x)*mx*k*k*(1.6-.6*k)};const QUEST2D=/OculusBrowser|Quest|Pacific/i.test(navigator.userAgent),GPS={};
 function turnBy(a){if(mode==='walk')yaw+=a;else{stopAuto();const d=sub(cam.e,cam.g),r=Math.hypot(d[0],d[1]);const b=Math.atan2(d[1],d[0])+a;cam.e=[cam.g[0]+Math.cos(b)*r,cam.g[1]+Math.sin(b)*r,cam.e[2]];anim=1}}
 function padLook(dt){try{for(const gp of navigator.getGamepads?navigator.getGamepads():[]){if(!gp||!gp.axes)continue;const id=(gp.id||'')+' '+(gp.hand||''),st=GPS[gp.index]=GPS[gp.index]||{};let ax,ay;
   if(gp.mapping!=='standard'&&gp.axes.length>=4){if(!/right/i.test(id))continue;ax=gp.axes[2];ay=gp.axes[3]}else if(gp.axes.length>=4){ax=gp.axes[2];ay=gp.axes[3]}else continue;
-  if(Math.abs(ax)>.7){if(!st.snap){st.snap=true;turnBy(ax>0?-Math.PI/6:Math.PI/6)}}else if(Math.abs(ax)<.3)st.snap=false;
+  {const d=-turnRate(ax,2.2)*dt;if(d)turnBy(d)}
   if(mode==='walk'&&Math.abs(ay)>.25)pitch=Math.max(-1.2,Math.min(1.2,pitch-ay*1.4*dt))}}catch(e){}}
 function frame(now){if(xrSession)return;const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);padLook(dt);sndTick(dt,(now-T0)/1000);
  const w=cv.clientWidth*devicePixelRatio|0,h=cv.clientHeight*devicePixelRatio|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
@@ -1274,8 +1274,8 @@ $('bXR').onclick=async()=>{sndInit();if(xrSession){xrSession.end();return}
   s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;vrGo(vrI+1)});s.addEventListener('squeeze',()=>{if(!VRH.open)vrGo(vrI-1)});
   s.addEventListener('end',()=>{VRH.reset();xrSession=null;panelInfo=null;$('bXR').textContent='Entrar en realidad virtual';last=performance.now();go(cur);requestAnimationFrame(frame)});
   $('bXR').textContent='Salir de realidad virtual';s.requestAnimationFrame(xrFrame)}catch(err){alert('No se pudo abrir la realidad virtual: '+err.message)}};
-function xrFrame(t,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);{const n=performance.now();sndTick(Math.min(.1,(n-sndLast)/1000),(n-T0)/1000);sndLast=n}
- for(const src of s.inputSources){const gp=src.gamepad;if(!gp||gp.axes.length<4||src.handedness!=='right')continue;const ax=gp.axes[2];if(Math.abs(ax)>.7&&!snapLock){xrYaw+=ax>0?-Math.PI/6:Math.PI/6;snapLock=true}if(Math.abs(ax)<.3&&src.handedness==='right')snapLock=false}
+function xrFrame(t,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const xdt=Math.min(.05,Math.max(0,(t-(xrFrame.lt||t))/1000));xrFrame.lt=t;{const n=performance.now();sndTick(Math.min(.1,(n-sndLast)/1000),(n-T0)/1000);sndLast=n}
+ for(const src of s.inputSources){const gp=src.gamepad;if(!gp||gp.axes.length<4||src.handedness!=='right')continue;xrYaw-=turnRate(gp.axes[2],1.9)*xdt}
  {let ab=false;for(const src of s.inputSources){const gp=src.gamepad;if(gp&&gp.buttons[4]&&gp.buttons[4].pressed)ab=true}if(ab&&!abPrev)panelHide=!panelHide;abPrev=ab}
  const st=STOPS[cur],fl=st.e[2]-1.65,wp=P3(st.e[0],st.e[1],fl),rot=xrYaw-Math.PI/2,q=[0,Math.sin(rot/2),0,Math.cos(rot/2)];
  xrRef=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:wp[0],y:wp[1],z:wp[2]},{x:q[0],y:q[1],z:q[2],w:q[3]}).inverse);

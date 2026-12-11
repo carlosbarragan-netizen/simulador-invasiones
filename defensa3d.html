@@ -675,17 +675,17 @@ function walk(px,pz,py,dx,dz){for(const[ax,az]of[[dx,dz],[dx,0],[0,dz]]){if(!ax&
 function validSpot(x,z,fy){if(floorAt(x,z,fy)!==null)return[x,z];for(let r=.4;r<=4;r+=.4)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(floorAt(X,Z,fy)!==null)return[X,Z]}return[x,z]}
 let CAMF=VPS[0].fy;function curFloor(){return xrSession?XRM.fy:CAMF}
 window.__cam=(x,z,yaw,pitch,y)=>{cam={x,y:y??1.55,z,yaw,pitch}};window.__pause=()=>{paused=true};
-const XRM={dx:0,dz:0,turn:0,snap:false,fy:0,ox:0,oz:0};
+const turnRate=(x,mx)=>{const a=Math.abs(x);if(a<.12)return 0;const k=Math.min(1,(a-.12)/.83);return Math.sign(x)*mx*k*k*(1.6-.6*k)};const XRM={dx:0,dz:0,turn:0,snap:false,fy:0,ox:0,oz:0};
 function xrSetRef(){if(!(xrSession&&baseRef&&xrSession.end))return;const v0=VPS[vp],y=v0.yaw+XRM.turn,q=y/2;xrRef=baseRef.getOffsetReferenceSpace(new XRRigidTransform({x:XRM.ox+XRM.dx,y:XRM.fy,z:XRM.oz+XRM.dz},{x:0,y:Math.sin(q),z:0,w:Math.cos(q)}).inverse)}
 function setVP0(i){vp=i;XRM.dx=0;XRM.dz=0;XRM.turn=0;const v0=VPS[i],so=slotOff(v0),sp=validSpot(v0.x+so[0],v0.z+so[1],v0.fy),v={...v0,x:sp[0],z:sp[1]};XRM.ox=v.x;XRM.oz=v.z;XRM.fy=v0.fy;CAMF=v0.fy;GOANC=null;cam={x:v.x,y:v.fy+1.6,z:v.z,yaw:v.yaw,pitch:v.pitch};document.querySelectorAll('[data-vp]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vp===i));xrSetRef()}
 const XRB={};
-// palanca izquierda: caminar (botón lateral = correr) · palanca derecha: girar de a 30° sobre uno mismo · B/Y: menú
+// palanca izquierda: caminar (botón lateral = correr) · palanca derecha: girar en forma continua (más rápido cuanto más se inclina) · B/Y: menú
 function xrSticks(s,dt){let mx=0,my=0,tx=0,run=false,menu=false;for(const src of s.inputSources){const gp=src.gamepad;if(!gp)continue;const ax=gp.axes.length>=4?gp.axes[2]:gp.axes[0]||0,ay=gp.axes.length>=4?gp.axes[3]:gp.axes[1]||0;
   if(src.handedness==='left'){mx=Math.abs(ax)>.15?ax:0;my=Math.abs(ay)>.15?ay:0}else if(src.handedness==='right')tx=ax;
   if(gp.buttons[1]&&gp.buttons[1].pressed)run=true;const k=src.handedness+'b',bp=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bp&&!XRB[k])menu=true;XRB[k]=bp}
  if(menu)menuToggle();
  if(mx||my){const f=[headFwd[0],headFwd[2]],l=Math.hypot(...f)||1,fx=f[0]/l,fz=f[1]/l,sp=(run?5.2:1.6)*dt,dx=(fx*-my+-fz*mx)*sp,dz=(fz*-my+fx*mx)*sp;const w=walk(headPos[0],headPos[2],XRM.fy,dx,dz);if(w){XRM.dx+=w[0];XRM.dz+=w[1];XRM.fy=w[2];xrSetRef()}}
- if(Math.abs(tx)>.7){if(!XRM.snap){XRM.snap=true;const v0=VPS[vp],y0=v0.yaw+XRM.turn,d=tx>0?-Math.PI/6:Math.PI/6,y1=y0+d,Ox=XRM.ox+XRM.dx,Oz=XRM.oz+XRM.dz,hx=headPos[0]-Ox,hz=headPos[2]-Oz,c=Math.cos(d),sn=Math.sin(d),nx=hx*c+hz*sn,nz=-hx*sn+hz*c;XRM.dx+=hx-nx;XRM.dz+=hz-nz;XRM.turn+=d;xrSetRef()}}else if(Math.abs(tx)<.3)XRM.snap=false}
+ {const d=-turnRate(tx,1.9)*dt;if(d){const v0=VPS[vp],y0=v0.yaw+XRM.turn,y1=y0+d,Ox=XRM.ox+XRM.dx,Oz=XRM.oz+XRM.dz,hx=headPos[0]-Ox,hz=headPos[2]-Oz,c=Math.cos(d),sn=Math.sin(d),nx=hx*c+hz*sn,nz=-hx*sn+hz*c;XRM.dx+=hx-nx;XRM.dz+=hz-nz;XRM.turn+=d;xrSetRef()}}}
 // en la computadora: W A S D / flechas, palanca en pantalla o un joystick; Mayúsculas para correr
 const KEYS={};let PADV=[0,0];
 // en el navegador del visor (sin realidad virtual) el gatillo solo elige: no arrastra la vista
@@ -693,9 +693,9 @@ const QUEST2D=/OculusBrowser|Quest|Pacific/i.test(navigator.userAgent);const GPS
 function deskMove(dt){if(xrSession)return;let f=0,r=0,turn=0,run=!!KEYS.Shift;if(KEYS.w||KEYS.ArrowUp)f+=1;if(KEYS.s||KEYS.ArrowDown)f-=1;if(KEYS.d)r+=1;if(KEYS.a)r-=1;if(KEYS.ArrowLeft||KEYS.q)turn+=1;if(KEYS.ArrowRight||KEYS.e)turn-=1;
  f+=-PADV[1];r+=PADV[0];if(Math.hypot(...PADV)>.92)run=true;
  try{for(const gp of navigator.getGamepads?navigator.getGamepads():[]){if(!gp||!gp.axes||gp.axes.length<2)continue;const dz=v=>Math.abs(v)>.18?v:0,id=(gp.id||'')+' '+(gp.hand||''),st=GPS[gp.index]=GPS[gp.index]||{snap:false};
-  if(gp.mapping!=='standard'&&gp.axes.length>=4){// controles del visor: palanca izquierda camina, derecha gira de a 30° (y mira arriba o abajo), agarre corre
-   const ax=gp.axes[2],ay=gp.axes[3];if(/right/i.test(id)){if(Math.abs(ax)>.7){if(!st.snap){st.snap=true;cam.yaw+=ax>0?-Math.PI/6:Math.PI/6}}else if(Math.abs(ax)<.3)st.snap=false;if(Math.abs(ay)>.25)cam.pitch=Math.max(-1.2,Math.min(1.1,cam.pitch-ay*1.4*dt))}else{r+=dz(ax);f-=dz(ay)}if(gp.buttons[1]&&gp.buttons[1].pressed)run=true}
-  else{r+=dz(gp.axes[0]);f-=dz(gp.axes[1]);if(gp.axes.length>=4){turn-=dz(gp.axes[2]);if(Math.abs(gp.axes[3])>.25)cam.pitch=Math.max(-1.2,Math.min(1.1,cam.pitch-gp.axes[3]*1.4*dt))}if(gp.buttons.some((b,i)=>i>=4&&i<8&&b.pressed))run=true}}}catch(e){}
+  if(gp.mapping!=='standard'&&gp.axes.length>=4){// controles del visor: palanca izquierda camina, derecha gira en forma continua (y mira arriba o abajo), agarre corre
+   const ax=gp.axes[2],ay=gp.axes[3];if(/right/i.test(id)){cam.yaw-=turnRate(ax,2.2)*dt;if(Math.abs(ay)>.25)cam.pitch=Math.max(-1.2,Math.min(1.1,cam.pitch-ay*1.4*dt))}else{r+=dz(ax);f-=dz(ay)}if(gp.buttons[1]&&gp.buttons[1].pressed)run=true}
+  else{r+=dz(gp.axes[0]);f-=dz(gp.axes[1]);if(gp.axes.length>=4){turn-=turnRate(gp.axes[2],1)*1.22;if(Math.abs(gp.axes[3])>.25)cam.pitch=Math.max(-1.2,Math.min(1.1,cam.pitch-gp.axes[3]*1.4*dt))}if(gp.buttons.some((b,i)=>i>=4&&i<8&&b.pressed))run=true}}}catch(e){}
  if(turn)cam.yaw+=turn*1.8*dt;
  if(f||r){const L=Math.hypot(f,r);if(L>1){f/=L;r/=L}const sp=(run?5.2:1.8)*dt,sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),dx=(-sy*f+cy*r)*sp,dz=(-cy*f-sy*r)*sp;const w=walk(cam.x,cam.z,CAMF,dx,dz);if(w){cam.x+=w[0];cam.z+=w[1];CAMF=w[2];$('hint').style.opacity=0}}
  cam.y+=(CAMF+1.6-cam.y)*Math.min(1,dt*10)}
