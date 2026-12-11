@@ -874,7 +874,7 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',(
 window.addEventListener('keydown',e=>{if(mode==='obj'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.tagName!=='BUTTON'){cur=(cur+(e.key==='ArrowRight'?1:OBJS.length-1))%OBJS.length;objRot=0;dist=OBJS[cur].d;renderItems();renderInfo()}});
 const cv=$('gl');const pts=new Map();let pinch0=0,dist0=0;
 cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);cv.classList.add('drag');auto=false;idle=0;$('hint').style.opacity=0;if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);dist0=dist}});
-cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0)dist=clampD(dist0*pinch0/d);return}yaw-=dx*.006;pitch=Math.max(-.2,Math.min(1.35,pitch+dy*.005))});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||QUEST2D)return;const p=pts.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0)dist=clampD(dist0*pinch0/d);return}yaw-=dx*.006;pitch=Math.max(-.2,Math.min(1.35,pitch+dy*.005))});
 const up=e=>{pts.delete(e.pointerId);if(!pts.size)cv.classList.remove('drag');pinch0=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=clampD(dist*(1+Math.sign(e.deltaY)*.1));auto=false;idle=0},{passive:false});
 function clampD(d){return mode==='obj'?Math.max(.8,Math.min(8,d)):Math.max(4,Math.min(45,d))}
@@ -885,7 +885,12 @@ function scene(P,V,camP,t,ar){gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
  const root=BASE;
  if(mode==='obj'){const o=OBJS[cur];if(!ar)drawM(ROOM,M.id());BASE=M.mul(root,M.ry(objRot));drawM(o.pm,M.id());o.draw(t);if(o.flag)flagDraw(P,V,M.tr(.03,1.9+.12,0),t);if(o.canv)canvDraw(P,V,o);BASE=root}
  else{BASE=M.mul(root,M.ry(mapRot));drawM(CITY,M.id());drawRoutes(t);BASE=root}}
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;idle+=dt;if(idle>5)auto=true;if(auto&&mode==='obj'&&!OBJS[cur].canv)objRot+=dt*.35;
+// palanca derecha: gira la pieza o la maqueta (en el visor y en su navegador); el gatillo no arrastra
+const QUEST2D=/OculusBrowser|Quest|Pacific/i.test(navigator.userAgent);
+function padSpin(dt,srcs){const spin=ax=>{if(Math.abs(ax)<.2)return;auto=false;idle=0;if(mode==='obj')objRot+=ax*1.6*dt;else mapRot+=ax*1.2*dt};
+ try{if(srcs){for(const src of srcs){const gp=src.gamepad;if(gp&&src.handedness==='right'&&gp.axes.length>=4)spin(gp.axes[2])}return}
+  for(const gp of navigator.getGamepads?navigator.getGamepads():[]){if(!gp||!gp.axes||gp.axes.length<4)continue;const id=(gp.id||'')+' '+(gp.hand||'');if(gp.mapping!=='standard'&&!/right/i.test(id))continue;spin(gp.axes[2]);const ay=gp.axes[3];if(Math.abs(ay)>.25)dist=clampD(dist*(1+ay*.9*dt))}}catch(e){}}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;idle+=dt;padSpin(dt);if(idle>5)auto=true;if(auto&&mode==='obj'&&!OBJS[cur].canv)objRot+=dt*.35;
  const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const narrow=cv.clientWidth<760,ty=mode==='obj'?OBJS[cur].ty:0,tx=mode==='obj'?0:MAPC.tx,tz=mode==='obj'?0:MAPC.tz;
@@ -964,7 +969,7 @@ $('xrb').addEventListener('click',async()=>{if(xrSession){xrSession.end();return
   s.addEventListener('squeeze',()=>{if(!VRH.open)musNext()});
   s.addEventListener('end',()=>{VRH.reset();xrSession=null;$('xrb').textContent=xrMode==='immersive-ar'?'Ver sobre la mesa (realidad mixta)':'Ver en realidad virtual';requestAnimationFrame(frame)});
   s.requestAnimationFrame(xrFrame)}catch(e){$('err').hidden=false;$('err').textContent='No se pudo abrir la realidad virtual desde esta página. Probá abrirla directamente en el navegador del visor.';setTimeout(()=>$('err').hidden=true,6000)}});
-function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;if(mode==='obj'&&!OBJS[cur].canv)objRot+=dt*(PINS[OBJS[cur].id]?.1:.25);
+function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;padSpin(dt,s.inputSources);if(mode==='obj'&&!OBJS[cur].canv)objRot+=dt*(PINS[OBJS[cur].id]?.1:.25);
  const pose=fr.getViewerPose(xrRef);if(!pose)return;VRH.frame(s,fr,xrRef,pose);const hm=pose.transform.matrix;
  if(!anchor){const f=[-hm[8],0,-hm[10]],l=Math.hypot(f[0],f[2])||1;anchor={x:hm[12]+f[0]/l*.75,y:Math.max(.5,hm[13]-.55),z:hm[14]+f[2]/l*.75,yaw:Math.atan2(f[0]/l,f[2]/l)}}
  const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);const ar=xrMode==='immersive-ar';gl.clearColor(0,0,0,ar?0:1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
