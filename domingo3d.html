@@ -856,7 +856,8 @@ function dynDraw(t){const c=CYC,end=c>=CEASE;drawM(PROPS,M.id());
    else{p=lookPose(t,a.ph);if(kn)Object.assign(p,KNEEL)}}
   drawRig(MESH[a.m],a.x,a.y,a.z,face,{...p,sc:a.sc,tint:a.tint,id:a,mouth:q>0?.45:0})}
  for(const v of BES){let p,face=v.face??(v.x>0?Math.PI/2:-Math.PI/2);const q=v.fireT>0?v.fireT/.35:0;
-  if(end){const w=Math.sin(t*6+v.ph);p={...idlePose(t,v.ph),aR:-2.6+w*.3,eR:.3,aL:v.m[0]==='w'?.3:-2.2+w*.3,eL:.4,hx:-.3,mouth:w>.2?.7:.2};face=faceTo(v,{x:FX-2.5,z:23.5})}
+  if(end){// festejo: brazos hacia adelante y arriba; algunos levantan el fusil empuñado
+   const w=Math.sin(t*6+v.ph),gun=GUNM.includes(v.m)&&Math.floor(v.ph*10)%2===0;p=gun?{...idlePose(t,v.ph),aR:2.55+w*.3,eR:.15,aL:.5+Math.max(0,w)*.4,eL:1.1,hx:-.35,mouth:w>.2?.7:.2}:{...idlePose(t,v.ph),aR:2.35+w*.3,eR:.35,aL:2.25-w*.3,eL:.35,hx:-.3,mouth:w>.2?.7:.2};face=faceTo(v,{x:FX-2.5,z:23.5})}
   else if(v.role==='shoot'){const tg=v.aimAt||{x:FX-2.5,y:19,z:23.5};const kn=v.st==='kneel';if(v.act==='aim'||q>0){p={...aimPose(t,v.ph,q),...shotBase(v)};if(kn)Object.assign(p,{lL:1.5,kL:1.5,lR:-.12,kR:1.55});face=aimAt(v,v.x,v.y,v.z,p,[tg.x,tg.y+1.2,tg.z]);p.aR-=q*.12}else if(v.act==='reload'){p={...reloadP(t,v.ph*2,Math.min(1,Math.max(0,1-v.actT/(v.rdur||6))),kn),...(kn?KNEEL:{})};face=sface(v,faceTo(v,tg))}else{p={...lookPose(t,v.ph),hx:-.5};face=faceTo(v,tg);if(kn)Object.assign(p,KNEEL)}}
   else if(v.role==='pass'){const w=Math.max(0,Math.sin(t*1.6+v.ph*2));p={...idlePose(t,v.ph*3.1),...KNEEL,aL:-.4-w*.5,eL:.9,aR:-.3-w*.5,eR:.8,lean:.3,hx:.25}}
   else if(v.role==='crew'){const k=CAN.t<1.2?1:0;p=k?{...idlePose(t,v.ph),aR:-1.3,eR:.2,hx:-.2,lean:.1}:{...idlePose(t,v.ph),aR:.6,eR:1.4,aL:.6,eL:1.4,lean:.35,hx:.3};face=Math.PI-.55}
