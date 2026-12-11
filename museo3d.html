@@ -389,7 +389,7 @@ function flagDraw(P,V,model,t){gl.useProgram(FLAGP.p);gl.uniformMatrix4fv(FLAGP.
 const mk=f=>{const g=new G();f(g);return g.mesh()};
 
 /* ---------- sala ---------- */
-const ROOM=mk(g=>{const R=9;for(let i=0;i<48;i++){const a0=i/48*Math.PI*2,a1=(i+1)/48*Math.PI*2;for(let r=0;r<R;r+=.75){const k=Math.max(0,1-r/R),c0=hex('#3a2c20',-.45+k*.55),c1=hex('#3a2c20',-.45+Math.max(0,1-(r+.75)/R)*.55);const P=(a,rr)=>[Math.cos(a)*rr,0,Math.sin(a)*rr];g.v(...P(a0,r),0,1,0,c0);g.v(...P(a1,r+.75),0,1,0,c1);g.v(...P(a1,r),0,1,0,c0);g.v(...P(a0,r),0,1,0,c0);g.v(...P(a0,r+.75),0,1,0,c1);g.v(...P(a1,r+.75),0,1,0,c1)}}});
+const ROOM=mk(g=>{const R=9;for(let i=0;i<48;i++){const a0=i/48*Math.PI*2,a1=(i+1)/48*Math.PI*2;for(let r=0;r<R;r+=.75){const k=Math.max(0,1-r/R),k1=Math.max(0,1-(r+.75)/R),c0=hex('#3a2c20',-1+k*k*.95),c1=hex('#3a2c20',-1+k1*k1*.95);const P=(a,rr)=>[Math.cos(a)*rr,0,Math.sin(a)*rr];g.v(...P(a0,r),0,1,0,c0);g.v(...P(a1,r+.75),0,1,0,c1);g.v(...P(a1,r),0,1,0,c0);g.v(...P(a0,r),0,1,0,c0);g.v(...P(a0,r+.75),0,1,0,c1);g.v(...P(a1,r+.75),0,1,0,c1)}}});
 function pedestal(h,r){return mk(g=>{g.lathe(0,0,0,[[0,r*1.15,r*1.15],[.06,r*1.15,r*1.15],[.08,r,r],[h-.06,r*.95,r*.95],[h-.04,r*1.08,r*1.08],[h,r*1.08,r*1.08]],(y)=>y>h-.05||y<.07?'#cfc6b6':'#e4ddd0',32)})}
 
 /* ---------- objetos ---------- */
@@ -666,6 +666,110 @@ const SHIP=mk(g=>{
  g.box(-.16,-.1,-.82,.16,-.06,.82,'#3a2716');g.box(-.165,-.065,-.825,.165,-.06,.825,'#5a3d26');
 });;
 
+/* ---------- lienzos con los mapas de las dos invasiones ---------- */
+// proyección simple: longitud y latitud del Río de la Plata a píxeles del lienzo
+const MAPW=1500,MAPH=1000;
+// proyección: una caja de longitud y latitud dentro de un rectángulo del lienzo
+function mkProj(lon0,lon1,lat0,lat1,x,y,w,h){return p=>[x+(p[0]-lon0)/(lon1-lon0)*w,y+(lat0-p[1])/(lat0-lat1)*h]}
+const SUR=[[-59.3,-33.95],[-59.05,-34.02],[-58.85,-34.18],[-58.68,-34.33],[-58.56,-34.42],[-58.5,-34.48],[-58.43,-34.54],[-58.38,-34.585],[-58.35,-34.62],[-58.3,-34.665],[-58.24,-34.71],[-58.1,-34.77],[-57.93,-34.84],[-57.78,-34.94],[-57.55,-35.06],[-57.35,-35.2],[-57.2,-35.36],[-57.12,-35.7]];
+const NORTE=[[-58.45,-33.6],[-58.42,-33.95],[-58.3,-34.1],[-58.1,-34.25],[-57.9,-34.4],[-57.84,-34.475],[-57.6,-34.44],[-57.3,-34.47],[-57.0,-34.55],[-56.7,-34.7],[-56.42,-34.82],[-56.21,-34.905],[-55.95,-34.85],[-55.6,-34.79],[-55.25,-34.82],[-54.95,-34.91],[-54.3,-34.97]];
+const DELTA=[[-59.3,-33.6],[-58.45,-33.6],[-58.42,-33.95],[-58.6,-34.1],[-58.75,-34.2],[-58.85,-34.18],[-59.05,-34.02],[-59.3,-33.95]];
+const RIACH=[[-58.6,-34.7],[-58.5,-34.68],[-58.42,-34.66],[-58.37,-34.645],[-58.35,-34.632]];
+const MPL={ba:[-58.38,-34.6,'Buenos Aires'],qui:[-58.25,-34.72,'Quilmes'],ens:[-57.93,-34.84,'Ensenada de Barragán'],con:[-58.56,-34.42,'Las Conchas'],col:[-57.84,-34.47,'Colonia'],mvd:[-56.21,-34.905,'Montevideo'],mal:[-54.95,-34.91,'Maldonado'],ret:[-58.375,-34.592,'Retiro'],mis:[-58.41,-34.607,'Miserere'],pch:[-58.375,-34.645,'Paso Chico']};
+const RED='#b3261e',BLUE='#1f4e8c';
+function arrowLine(g,F,pts,col,w,dash,arrow=true){const P=pts.map(F);g.save();g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.setLineDash(dash||[]);g.beginPath();g.moveTo(...P[0]);
+ for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;i===P.length-1?g.quadraticCurveTo(a[0],a[1],b[0],b[1]):g.quadraticCurveTo(a[0],a[1],mx,my)}g.stroke();g.setLineDash([]);
+ if(arrow){const a=P[P.length-2],b=P[P.length-1],an=Math.atan2(b[1]-a[1],b[0]-a[0]),L=w*3.2+6;g.fillStyle=col;g.beginPath();g.moveTo(b[0]+Math.cos(an)*L*.4,b[1]+Math.sin(an)*L*.4);g.lineTo(b[0]-Math.cos(an-.5)*L,b[1]-Math.sin(an-.5)*L);g.lineTo(b[0]-Math.cos(an+.5)*L,b[1]-Math.sin(an+.5)*L);g.closePath();g.fill()}g.restore()}
+function mtag(g,F,lonlat,t,col,dx=0,dy=0,al='left',fs=25){const[x,y]=F(lonlat);g.save();g.font='bold '+fs+'px Georgia,serif';g.textAlign=al;const w=g.measureText(t).width,X=al==='left'?x+dx:al==='right'?x+dx-w:x+dx-w/2;g.fillStyle='rgba(244,233,205,.9)';g.fillRect(X-6,y+dy-fs*.85,w+12,fs*1.2);g.fillStyle=col;g.fillText(t,x+dx,y+dy);g.restore()}
+// tierra, agua y costas dentro de un recorte
+function base(g,F,x,y,w,h,big){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#e6d6a8';g.fillRect(x,y,w,h);
+ const water=()=>{g.beginPath();g.moveTo(...F(SUR[0]));for(const p of SUR)g.lineTo(...F(p));g.lineTo(...F([-54.3,-35.7]));g.lineTo(...F([-54.3,-34.97]));for(let i=NORTE.length-1;i>=0;i--)g.lineTo(...F(NORTE[i]));g.closePath()};
+ water();g.fillStyle='#b5c5bb';g.fill();g.save();water();g.clip();g.strokeStyle='rgba(60,90,90,.16)';g.lineWidth=2;for(let yy=y;yy<y+h;yy+=15){g.beginPath();for(let xx=x;xx<x+w;xx+=20)g.lineTo(xx,yy+Math.sin(xx*.03+yy)*3);g.stroke()}g.restore();
+ g.fillStyle='#d2c18a';g.beginPath();g.moveTo(...F(DELTA[0]));for(const p of DELTA)g.lineTo(...F(p));g.closePath();g.fill();
+ for(const C of[SUR,NORTE]){g.strokeStyle='#5b4526';g.lineWidth=3.5;g.beginPath();g.moveTo(...F(C[0]));for(const p of C)g.lineTo(...F(p));g.stroke()}
+ if(!big){g.strokeStyle='#6f8f8c';g.lineWidth=5;g.beginPath();g.moveTo(...F(RIACH[0]));for(const p of RIACH)g.lineTo(...F(p));g.stroke();
+  const[cx,cy]=F([-58.38,-34.6]);g.fillStyle='rgba(90,60,30,.35)';g.fillRect(cx-58,cy-30,52,56);g.strokeStyle='rgba(60,40,20,.6)';g.lineWidth=1;for(let i=0;i<=6;i++){g.beginPath();g.moveTo(cx-58+i*8.7,cy-30);g.lineTo(cx-58+i*8.7,cy+26);g.stroke();g.beginPath();g.moveTo(cx-58,cy-30+i*9.3);g.lineTo(cx-6,cy-30+i*9.3);g.stroke()}}
+ g.restore()}
+function city(g,F,k,fs,off){const[lo,la,n]=MPL[k];const[x,y]=F([lo,la]);g.fillStyle='#2a1d12';g.beginPath();g.arc(x,y,fs>24?8:6,0,7);g.fill();g.font=(k==='ba'||k==='mvd'?'bold ':'')+fs+'px Georgia,serif';g.textAlign=off[2]||'left';g.fillStyle='#2a1d12';g.fillText(n,x+off[0],y+off[1]);g.textAlign='left'}
+function drawInvMap(g,W,H,yr){
+ g.fillStyle='#ead9b0';g.fillRect(0,0,W,H);
+ for(let i=0;i<900;i++){g.fillStyle=`rgba(120,90,40,${Math.random()*.05})`;g.fillRect(Math.random()*W,Math.random()*H,2+Math.random()*6,1+Math.random()*3)}
+ // mapa general (derecha) y detalle de los alrededores de la ciudad (izquierda)
+ const GX=560,GY=135,GW=W-GX-40,GH=H-GY-110,F=mkProj(-58.75,-54.45,-34.05,-35.6,GX,GY,GW,GH);
+ const DX=40,DY=135,DW=500,DH=H-DY-110,D=mkProj(-58.68,-57.82,-34.36,-34.92,DX,DY,DW,DH);
+ base(g,F,GX,GY,GW,GH,true);base(g,D,DX,DY,DW,DH,false);
+ g.save();g.beginPath();g.rect(GX,GY,GW,GH);g.clip();
+ g.fillStyle='rgba(60,80,80,.55)';g.font='italic 38px Georgia,serif';g.textAlign='center';g.fillText('Río de la Plata',...F([-56.9,-34.98]));g.font='italic 28px Georgia,serif';g.fillText('Océano Atlántico',...F([-55.1,-35.35]));g.fillStyle='rgba(90,70,30,.6)';g.font='italic 24px Georgia,serif';g.fillText('Banda Oriental',...F([-56.3,-34.3]));g.fillText('Campaña de Buenos Aires',...F([-57.9,-35.35]));g.textAlign='left';
+ // recuadro del detalle sobre el mapa general
+ {const a=F([-58.68,-34.36]),b=F([-57.82,-34.92]);g.strokeStyle='#2a1d12';g.lineWidth=2;g.setLineDash([8,6]);g.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);g.setLineDash([])}
+ city(g,F,'ba',27,[14,34]);city(g,F,'col',24,[12,-12]);city(g,F,'mvd',27,[0,-20,'center']);city(g,F,'mal',24,[0,-16,'center']);
+ if(yr===1806){
+  arrowLine(g,F,[[-54.5,-35.5],[-55.6,-35.28],[-56.8,-35.1],[-57.6,-34.95],[-58.05,-34.8]],RED,7,[18,12]);
+  arrowLine(g,F,[[-56.21,-34.905],[-56.8,-34.66],[-57.4,-34.49],[-57.82,-34.47]],BLUE,7);
+  arrowLine(g,F,[[-57.86,-34.46],[-58.2,-34.38],[-58.5,-34.4]],BLUE,7,[18,12]);
+  mtag(g,F,[-55.7,-35.42],'Flota de Popham, desde Ciudad del Cabo',RED,0,0,'center');
+  mtag(g,F,[-57.1,-34.58],'jul: Liniers va por tierra a Colonia',BLUE,0,-12,'center',23);
+ }else{
+  arrowLine(g,F,[[-54.5,-35.25],[-54.9,-35.05],[-54.96,-34.94]],RED,6,[16,10]);
+  arrowLine(g,F,[[-55.2,-34.93],[-55.8,-34.97],[-56.15,-34.94]],RED,7,[16,10]);
+  arrowLine(g,F,[[-56.25,-34.94],[-56.9,-35.02],[-57.5,-34.98],[-57.85,-34.88]],RED,7,[18,12]);
+  mtag(g,F,[-54.95,-35.1],'oct 1806: Maldonado',RED,0,26,'center',23);
+  mtag(g,F,[-56.21,-34.905],'3 feb 1807: toman Montevideo',RED,0,74,'center',23);
+  mtag(g,F,[-57.1,-35.03],'jun: Whitelocke cruza el río',RED,0,44,'center',23);
+ }
+ g.restore();
+ // detalle
+ g.save();g.beginPath();g.rect(DX,DY,DW,DH);g.clip();
+ g.fillStyle='rgba(60,80,80,.5)';g.font='italic 26px Georgia,serif';g.fillText('Río de la Plata',...D([-58.15,-34.55]));
+ city(g,D,'ba',26,[-14,-40,'right']);city(g,D,'qui',22,[12,22]);city(g,D,'ens',22,[-8,30,'right']);city(g,D,'con',22,[12,-10]);
+ if(yr===1806){
+  arrowLine(g,D,[[-57.95,-34.66],[-58.12,-34.7],[-58.22,-34.71]],RED,6,[14,10]);
+  arrowLine(g,D,[[-58.25,-34.72],[-58.33,-34.69],[-58.37,-34.65],[-58.385,-34.61]],RED,8);
+  arrowLine(g,D,[[-58.0,-34.4],[-58.3,-34.37],[-58.53,-34.41]],BLUE,6,[14,10]);
+  arrowLine(g,D,[[-58.56,-34.43],[-58.5,-34.5],[-58.43,-34.555],[-58.39,-34.59]],BLUE,8);
+  mtag(g,D,[-58.25,-34.72],'25 jun: desembarco',RED,10,58,'left',21);
+  mtag(g,D,[-58.37,-34.65],'27 jun: ocupan la ciudad',RED,16,10,'left',21);
+  mtag(g,D,[-58.55,-34.42],'4 ago: desembarco',BLUE,24,30,'left',21);
+  mtag(g,D,[-58.38,-34.6],'12 ago: Reconquista',BLUE,26,-30,'left',21);
+ }else{
+  arrowLine(g,D,[[-57.93,-34.84],[-58.1,-34.79],[-58.25,-34.72],[-58.35,-34.67],[-58.38,-34.648]],RED,8);
+  arrowLine(g,D,[[-58.38,-34.645],[-58.43,-34.63],[-58.44,-34.612]],RED,8);
+  for(const dz of[-.03,-.015,0,.015])arrowLine(g,D,[[-58.47,-34.6+dz],[-58.42,-34.6+dz],[-58.39,-34.6+dz]],RED,3.5);
+  arrowLine(g,D,[[-58.38,-34.6],[-58.41,-34.62]],BLUE,6);
+  mtag(g,D,[-57.93,-34.84],'28 jun: desembarco',RED,-14,-18,'right',21);
+  mtag(g,D,[-58.37,-34.648],'Paso Chico',RED,14,34,'left',21);
+  mtag(g,D,[-58.44,-34.612],'2 jul: Miserere',BLUE,-70,62,'left',21);
+  mtag(g,D,[-58.38,-34.6],'5 jul: columnas',RED,30,-40,'left',21);
+  mtag(g,D,[-58.38,-34.6],'7 jul: capitulación',RED,30,-4,'left',21);
+ }
+ g.restore();
+ for(const[x,y,w,h]of[[GX,GY,GW,GH],[DX,DY,DW,DH]]){g.strokeStyle='#5b4526';g.lineWidth=4;g.strokeRect(x,y,w,h)}
+ g.fillStyle='#2a1d12';g.font='bold 22px Georgia,serif';g.fillStyle='rgba(244,233,205,.95)';g.fillRect(DX+8,DY+8,286,34);g.fillStyle='#2a1d12';g.fillText('Alrededores de la ciudad',DX+18,DY+33);
+ // cartela, referencias, escala y norte
+ g.fillStyle='rgba(244,233,205,.95)';g.strokeStyle='#5b4526';g.lineWidth=4;g.fillRect(40,30,W-80,88);g.strokeRect(40,30,W-80,88);g.strokeRect(48,38,W-96,72);
+ g.fillStyle='#2a1d12';g.font='bold 46px Georgia,serif';g.textAlign='center';g.fillText(yr===1806?'Primera invasión inglesa · 1806':'Segunda invasión inglesa · 1806-1807',W/2,90);
+ g.font='bold 24px sans-serif';g.textAlign='left';g.fillStyle=RED;g.fillRect(50,H-72,40,10);g.fillText('Tropas británicas',102,H-58);g.fillStyle=BLUE;g.fillRect(340,H-72,40,10);g.fillText(yr===1806?'Liniers y la Reconquista':'Defensores (Liniers)',392,H-58);
+ g.fillStyle='#5b4526';g.font='20px sans-serif';g.fillText('Línea cortada: por agua · línea llena: por tierra',50,H-26);
+ const k50=F([-58.75+50/91.5,-34])[0]-F([-58.75,-34])[0];g.strokeStyle='#2a1d12';g.lineWidth=4;g.beginPath();g.moveTo(W-360,H-62);g.lineTo(W-360+k50,H-62);g.stroke();g.fillStyle='#2a1d12';g.fillText('50 km',W-360,H-30);
+ const cx=W-90,cy=H-62;g.save();g.translate(cx,cy);g.fillStyle='#5b4526';for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.beginPath();g.moveTo(0,-30);g.lineTo(7,0);g.lineTo(-7,0);g.closePath();g.fill()}g.restore();g.font='bold 22px Georgia,serif';g.fillStyle='#2a1d12';g.fillText('N',cx-8,cy-34);
+ g.strokeStyle='#5b4526';g.lineWidth=6;g.strokeRect(10,10,W-20,H-20)}
+const CVP=(()=>{const vs=`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec2 uv;uniform mat4 uP,uV,uM;out vec2 v;void main(){v=uv;gl_Position=uP*uV*uM*vec4(p,1.);}`;
+ const fs=`#version 300 es
+precision mediump float;in vec2 v;uniform sampler2D uT;out vec4 o;void main(){vec4 c=texture(uT,v);if(!gl_FrontFacing)c=vec4(.82,.74,.56,1.);float sh=.9+.1*sin(v.x*18.85);o=vec4(c.rgb*sh,1.);}`;
+ const mk=(t,src)=>{const h=gl.createShader(t);gl.shaderSource(h,src);gl.compileShader(h);return h};const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,vs));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
+ const u={};for(const k of['uP','uV','uM','uT'])u[k]=gl.getUniformLocation(p,k);
+ // tela con una ondulación suave, de -0.5 a 0.5
+ const d=[],NX=30,NY=12,z=x=>.018*Math.sin((x+.5)*Math.PI*3);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x0=i/NX-.5,x1=(i+1)/NX-.5,y0=.5-j/NY,y1=.5-(j+1)/NY,u0=i/NX,u1=(i+1)/NX,v0=j/NY,v1=(j+1)/NY;
+  const P=(x,y,uu,vv)=>d.push(x,y,z(x),uu,vv);P(x0,y0,u0,v0);P(x0,y1,u0,v1);P(x1,y1,u1,v1);P(x0,y0,u0,v0);P(x1,y1,u1,v1);P(x1,y0,u1,v0)}
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null);
+ return{p,u,vao,n:d.length/5}})();
+const T_MAP={};for(const y of[1806,1807])T_MAP[y]=texFrom(cnv(MAPW,MAPH,(g,W,H)=>drawInvMap(g,W,H,y)));
+// atril: dos postes, pies y varillas arriba y abajo
+const EASEL=mk(g=>{for(const x of[-1.02,1.02]){g.box(x-.04,0,-.04,x+.04,2.38,.04,'#4a3424');g.box(x-.05,0,-.32,x+.05,.06,.32,'#3a2716')}
+ g.rod([-1.08,2.2,.02],[1.08,2.2,.02],.035,'#6e4a2e',12);g.rod([-1.08,.86,.04],[1.08,.86,.04],.045,'#6e4a2e',12);for(const x of[-1.12,1.12])for(const y of[2.2,.86])g.sph(x,y,.03,.055,'#b08a3c',10)});
+function canvDraw(P,V,o){gl.useProgram(CVP.p);gl.uniformMatrix4fv(CVP.u.uP,false,P);gl.uniformMatrix4fv(CVP.u.uV,false,V);gl.uniformMatrix4fv(CVP.u.uM,false,M.mul(BASE,M.mul(M.tr(0,1.53,.03),M.sc(1.95,1.3,1))));gl.uniform1i(CVP.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T_MAP[o.canv]);gl.bindVertexArray(CVP.vao);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,CVP.n);gl.bindVertexArray(null);gl.useProgram(LIT.p)}
+
 const OBJS=[
  {id:'canon',n:'Cañón',ped:.5,ty:.95,d:3.2,draw(t){drawM(CANNON.carr,M.tr(0,.5,0));drawM(CANNON.barrel,M.mul(M.mul(M.tr(0,1.27,-.05),M.rx(-Math.PI/2+.06)),M.tr(0,-.55,0)));drawM(LINSTOCK,M.id())},
   h:'Cañón de bronce sobre cureña',p:'<p>Los cañones disparaban balas de hierro macizo o «metralla»: latas llenas de balitas que se abrían al salir, como una escopeta gigante. Hacían falta varios artilleros para cargarlo, apuntarlo y moverlo.</p><p>En 1807 los defensores pusieron cañones en las esquinas y detrás de las barricadas. Al entrar por el Retiro, la columna de Auchmuty informó que tomó <b>32 cañones</b>, munición y 600 prisioneros.</p>',l:['El fogón (u oído): el agujerito de arriba, cerca de la culata. Se llenaba de pólvora fina y se le acercaba la mecha encendida para disparar.','El botafuego: la vara con horquilla que sostenía la mecha, una cuerda que ardía despacio.','El caño de bronce, con anillos de refuerzo, el escudo grabado y el «botón» de atrás.','Los delfines: las dos asas de arriba, para levantar el caño con cuerdas.','Los muñones y la cuña de madera que sube o baja la puntería.','Las gualderas escalonadas de la cureña y las ruedas de 12 rayos con llanta de hierro.'],s:'Informe de Whitelocke, London Gazette, 1807. Partes del caño según el esquema de artillería de bronce del Naval History and Heritage Command (EE. UU.). Modelo aproximado.'},
@@ -680,9 +784,13 @@ const OBJS=[
  {id:'bandera',n:'Bandera del regimiento',ped:.12,ty:1.9,d:5.4,draw(t){drawM(POLE,M.tr(0,.12,0))},flag:1,
   h:'Bandera de un regimiento británico',p:'<p>Cada regimiento británico llevaba dos banderas: la del rey, con la Unión, y la del propio regimiento. Marchaban en el centro de la formación y perderlas era una gran deshonra.</p><p>Después de la Reconquista, Liniers entregó en Santo Domingo dos banderas del Regimiento 71 y dos de marina, como ofrenda a la Virgen del Rosario. Todavía se conservan ahí.</p>',l:['La cruz de la Unión: roja, blanca y azul.','El número del regimiento en el centro, en números romanos: LXXI es 71.','La punta de lanza dorada en lo alto del asta.'],s:'Placa de la Basílica de Santo Domingo (foto del docente). El diseño del centro es una reconstrucción aproximada.'},
  {id:'barco',n:'Navío de 64 cañones',ped:.95,ty:2.0,d:6.4,draw(t){drawM(SHIP,M.tr(0,1.12,0))},
-  h:'Navío británico de 64 cañones',p:'<p>El HMS <i>Diadem</i>, un navío de este tipo, fue el buque insignia de Popham en 1806: tenía unos 49 metros de eslora y llevaba más de 60 cañones en dos baterías.</p><p>Los barcos grandes no podían acercarse a la costa del Río de la Plata, tan poco profundo: los soldados desembarcaban en botes, en Quilmes en 1806 y en la Ensenada de Barragán en 1807.</p>',l:['Las dos filas de portas: abajo los cañones más pesados (24 libras), arriba los de 18.','Los tres mástiles con sus cofas, velas cuadradas y obenques con flechastes para trepar.','La popa con dos galerías de ventanas: la cámara del capitán y del comodoro.','El bauprés con los foques, el mascarón de proa y las anclas en los gatos.','Los botes sobre la cubierta: con ellos desembarcaban las tropas.'],s:'Modelo aproximado basado en los planos del <i>Diadem</i> (1782) del National Maritime Museum de Greenwich y en la pintura de Thomas Whitcombe (1806).'}];
+  h:'Navío británico de 64 cañones',p:'<p>El HMS <i>Diadem</i>, un navío de este tipo, fue el buque insignia de Popham en 1806: tenía unos 49 metros de eslora y llevaba más de 60 cañones en dos baterías.</p><p>Los barcos grandes no podían acercarse a la costa del Río de la Plata, tan poco profundo: los soldados desembarcaban en botes, en Quilmes en 1806 y en la Ensenada de Barragán en 1807.</p>',l:['Las dos filas de portas: abajo los cañones más pesados (24 libras), arriba los de 18.','Los tres mástiles con sus cofas, velas cuadradas y obenques con flechastes para trepar.','La popa con dos galerías de ventanas: la cámara del capitán y del comodoro.','El bauprés con los foques, el mascarón de proa y las anclas en los gatos.','Los botes sobre la cubierta: con ellos desembarcaban las tropas.'],s:'Modelo aproximado basado en los planos del <i>Diadem</i> (1782) del National Maritime Museum de Greenwich y en la pintura de Thomas Whitcombe (1806).'},
+ {id:'mapa1806',n:'Mapa de 1806',ped:.02,ty:1.5,d:3.9,canv:1806,draw(t){drawM(EASEL,M.id())},
+  h:'Mapa de la primera invasión (1806)',p:'<p>En junio de 1806, la flota del comodoro Popham, que venía de tomar Ciudad del Cabo, entró al Río de la Plata. Beresford desembarcó en Quilmes el 25 de junio con unos 1.600 hombres y el 27 ocupó Buenos Aires. El virrey Sobremonte se retiró hacia el interior.</p><p>Liniers organizó la Reconquista desde Montevideo: fue por tierra hasta Colonia, cruzó el río, desembarcó en Las Conchas el 4 de agosto, entró por el Retiro y el 12 de agosto obligó a Beresford a rendirse.</p>',l:['La línea roja cortada: la flota británica, que llegó por mar desde el Atlántico; la llena, la marcha de Quilmes a la ciudad.','La línea azul: el camino de Liniers, de Montevideo a Colonia, el cruce a Las Conchas y la entrada por el Retiro.','El río es muy ancho pero poco profundo: los barcos grandes quedaban lejos y las tropas bajaban en botes.'],s:'Mapa esquemático: costas y recorridos aproximados.'},
+ {id:'mapa1807',n:'Mapa de 1807',ped:.02,ty:1.5,d:3.9,canv:1807,draw(t){drawM(EASEL,M.id())},
+  h:'Mapa de la segunda invasión (1806-1807)',p:'<p>Después de la Reconquista llegaron refuerzos británicos. En octubre de 1806 tomaron Maldonado y el 3 de febrero de 1807, tras un duro asedio, Auchmuty ocupó Montevideo, que fue la base de la nueva expedición.</p><p>El 28 de junio de 1807, Whitelocke desembarcó en la Ensenada de Barragán con cerca de 8.000 hombres. Cruzó el Riachuelo por el Paso Chico y el 2 de julio derrotó a Liniers en los Corrales de Miserere. El 5 de julio sus columnas entraron a la ciudad y quedaron atrapadas; el 7 firmó la capitulación.</p>',l:['La línea roja cortada: los movimientos por agua, de Maldonado a Montevideo y de Montevideo a la Ensenada.','La línea roja llena: la marcha por tierra hasta el Paso Chico y Miserere.','Las flechas finas sobre la ciudad: las columnas del 5 de julio, que entraron por calles paralelas hacia el río.'],s:'Mapa esquemático: costas y recorridos aproximados.'}];
 const STAND=mk(g=>{for(const z of[-.45,.45]){g.box(-.03,0,z-.03,.03,.12,z+.03,'#4a3424');g.box(-.05,.1,z-.05,-.02,.17,z+.05,'#4a3424');g.box(.02,.1,z-.05,.05,.17,z+.05,'#4a3424')}});
-OBJS.forEach(o=>o.pm=pedestal(o.ped,o.id==='barco'?.75:o.id==='gb'||o.id==='pat'||o.id==='bandera'?.5:.55));
+OBJS.forEach(o=>o.pm=pedestal(o.ped,o.id==='barco'?.75:o.canv?1.25:o.id==='gb'||o.id==='pat'||o.id==='bandera'?.5:.55));
 /* ---------- maqueta de la ciudad (unidades: cuadras) ---------- */
 const CX=z=>z<-3?.9+.6*(z+3):z>3?.9+.35*(z-3):.9;
 const GH=.12;
@@ -773,13 +881,13 @@ function clampD(d){return mode==='obj'?Math.max(.8,Math.min(8,d)):Math.max(4,Mat
 
 /* ---------- dibujo ---------- */
 const SUN=(()=>{const v=[.4,.8,.45],l=Math.hypot(...v);return v.map(x=>x/l)})();
-function scene(P,V,camP,t,ar){gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,P);gl.uniformMatrix4fv(LIT.u.uV,false,V);gl.uniform3fv(LIT.u.uSun,SUN);gl.uniform3fv(LIT.u.uCam,camP);gl.uniform3fv(LIT.u.uFog,[.09,.075,.06]);gl.uniform1f(LIT.u.uFn,1e4);gl.uniform1f(LIT.u.uFf,2e4);gl.uniform1f(LIT.u.uFlash,0);setTint(null);
+function scene(P,V,camP,t,ar){gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,P);gl.uniformMatrix4fv(LIT.u.uV,false,V);gl.uniform3fv(LIT.u.uSun,SUN);gl.uniform3fv(LIT.u.uCam,camP);gl.uniform3fv(LIT.u.uFog,[0,0,0]);gl.uniform1f(LIT.u.uFn,1e4);gl.uniform1f(LIT.u.uFf,2e4);gl.uniform1f(LIT.u.uFlash,0);setTint(null);
  const root=BASE;
- if(mode==='obj'){const o=OBJS[cur];if(!ar)drawM(ROOM,M.id());BASE=M.mul(root,M.ry(objRot));drawM(o.pm,M.id());o.draw(t);if(o.flag)flagDraw(P,V,M.tr(.03,1.9+.12,0),t);BASE=root}
+ if(mode==='obj'){const o=OBJS[cur];if(!ar)drawM(ROOM,M.id());BASE=M.mul(root,M.ry(objRot));drawM(o.pm,M.id());o.draw(t);if(o.flag)flagDraw(P,V,M.tr(.03,1.9+.12,0),t);if(o.canv)canvDraw(P,V,o);BASE=root}
  else{BASE=M.mul(root,M.ry(mapRot));drawM(CITY,M.id());drawRoutes(t);BASE=root}}
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;idle+=dt;if(idle>5)auto=true;if(auto&&mode==='obj')objRot+=dt*.35;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;idle+=dt;if(idle>5)auto=true;if(auto&&mode==='obj'&&!OBJS[cur].canv)objRot+=dt*.35;
  const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.clearColor(.09,.075,.06,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const narrow=cv.clientWidth<760,ty=mode==='obj'?OBJS[cur].ty:0,tx=mode==='obj'?0:MAPC.tx,tz=mode==='obj'?0:MAPC.tz;
  const cp=[tx+Math.sin(yaw)*Math.cos(pitch)*dist,ty+Math.sin(pitch)*dist,tz+Math.cos(yaw)*Math.cos(pitch)*dist];
  const V=M.mul(M.mul(M.rx(pitch),M.ry(-yaw)),M.tr(-cp[0],-cp[1],-cp[2]));
@@ -848,7 +956,7 @@ const musRot=()=>{if(mode==='obj')objRot+=Math.PI/4;else mapRot+=Math.PI/4},musN
 window.VRH=VRH;VRH.setItems(()=>[{t:'Ver'},[{l:'Objetos',sel:mode==='obj',fn:()=>setMode('obj')},{l:'Maqueta 1807',sel:mode==='map',fn:()=>setMode('map')}],[{l:'↻ Girar',fn:musRot},{l:mode==='obj'?'Siguiente objeto ▶':'Cambiar recorrido',fn:musNext},{l:SHOWPINS?'Referencias: sí':'Referencias: no',fn:()=>$('pinb').click()}]]);
 /* ---------- realidad virtual y mixta ---------- */
 let xrSession=null,xrRef=null,xrMode=null,anchor=null;
-if(navigator.xr){navigator.xr.isSessionSupported('immersive-ar').then(ok=>{if(ok){xrMode='immersive-ar';$('xrb').hidden=false;$('xrb').textContent='Ver sobre la mesa (realidad mixta)'}else return navigator.xr.isSessionSupported('immersive-vr').then(v=>{if(v){xrMode='immersive-vr';$('xrb').hidden=false;$('xrb').textContent='Ver en realidad virtual'}})}).catch(()=>{})}
+if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){xrMode='immersive-vr';$('xrb').hidden=false;$('xrb').textContent='Ver en realidad virtual'}else return navigator.xr.isSessionSupported('immersive-ar').then(v=>{if(v){xrMode='immersive-ar';$('xrb').hidden=false;$('xrb').textContent='Ver sobre la mesa (realidad mixta)'}})}).catch(()=>{})}
 $('xrb').addEventListener('click',async()=>{if(xrSession){xrSession.end();return}
  try{const s=await navigator.xr.requestSession(xrMode,{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl,{alpha:true})});try{xrRef=await s.requestReferenceSpace('local-floor')}catch(e){xrRef=await s.requestReferenceSpace('local')}
   anchor=null;$('xrb').textContent='Salir';$('lbls').innerHTML='';
@@ -856,14 +964,14 @@ $('xrb').addEventListener('click',async()=>{if(xrSession){xrSession.end();return
   s.addEventListener('squeeze',()=>{if(!VRH.open)musNext()});
   s.addEventListener('end',()=>{VRH.reset();xrSession=null;$('xrb').textContent=xrMode==='immersive-ar'?'Ver sobre la mesa (realidad mixta)':'Ver en realidad virtual';requestAnimationFrame(frame)});
   s.requestAnimationFrame(xrFrame)}catch(e){$('err').hidden=false;$('err').textContent='No se pudo abrir la realidad virtual desde esta página. Probá abrirla directamente en el navegador del visor.';setTimeout(()=>$('err').hidden=true,6000)}});
-function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;if(mode==='obj')objRot+=dt*(PINS[OBJS[cur].id]?.1:.25);
+function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;if(mode==='obj'&&!OBJS[cur].canv)objRot+=dt*(PINS[OBJS[cur].id]?.1:.25);
  const pose=fr.getViewerPose(xrRef);if(!pose)return;VRH.frame(s,fr,xrRef,pose);const hm=pose.transform.matrix;
  if(!anchor){const f=[-hm[8],0,-hm[10]],l=Math.hypot(f[0],f[2])||1;anchor={x:hm[12]+f[0]/l*.75,y:Math.max(.5,hm[13]-.55),z:hm[14]+f[2]/l*.75,yaw:Math.atan2(f[0]/l,f[2]/l)}}
- const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);const ar=xrMode==='immersive-ar';gl.clearColor(.09,.075,.06,ar?0:1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const sc=mode==='obj'?(OBJS[cur].id==='gb'||OBJS[cur].id==='pat'||OBJS[cur].id==='bandera'?.28:.35):.035;const yoff=mode==='obj'?-(OBJS[cur].ped)*sc:0;
+ const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);const ar=xrMode==='immersive-ar';gl.clearColor(0,0,0,ar?0:1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const sc=mode==='obj'?(OBJS[cur].id==='gb'||OBJS[cur].id==='pat'||OBJS[cur].id==='bandera'||OBJS[cur].canv?.28:.35):.035;const yoff=mode==='obj'?-(OBJS[cur].ped)*sc:0;
  for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);BASE=M.mul(M.mul(M.tr(anchor.x,anchor.y+yoff,anchor.z),M.ry(anchor.yaw+Math.PI)),M.mul(M.sc(sc,sc,sc),mode==='map'?M.tr(-MAPC.tx,.9,-MAPC.tz):M.id()));const root=BASE;
   gl.enable(gl.DEPTH_TEST);gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,v.projectionMatrix);gl.uniformMatrix4fv(LIT.u.uV,false,v.transform.inverse.matrix);gl.uniform3fv(LIT.u.uSun,SUN);gl.uniform3fv(LIT.u.uCam,[hm[12],hm[13],hm[14]]);gl.uniform1f(LIT.u.uFn,1e4);gl.uniform1f(LIT.u.uFf,2e4);gl.uniform1f(LIT.u.uFlash,0);setTint(null);
-  if(mode==='obj'){const o=OBJS[cur];BASE=M.mul(root,M.ry(objRot));drawM(o.pm,M.id());o.draw(tAcc);if(o.flag)flagDraw(v.projectionMatrix,v.transform.inverse.matrix,M.tr(.03,2.02,0),tAcc);drawPins3D(M.mul(v.projectionMatrix,v.transform.inverse.matrix),BASE,[hm[12],hm[13],hm[14]],1)}else{BASE=M.mul(root,M.ry(mapRot));drawM(CITY,M.id());drawRoutes(tAcc)}BASE=root;VRH.draw(v.projectionMatrix,v.transform.inverse.matrix)}}
+  if(mode==='obj'){const o=OBJS[cur];if(!ar)drawM(ROOM,M.id());BASE=M.mul(root,M.ry(objRot));drawM(o.pm,M.id());o.draw(tAcc);if(o.flag)flagDraw(v.projectionMatrix,v.transform.inverse.matrix,M.tr(.03,2.02,0),tAcc);if(o.canv)canvDraw(v.projectionMatrix,v.transform.inverse.matrix,o);drawPins3D(M.mul(v.projectionMatrix,v.transform.inverse.matrix),BASE,[hm[12],hm[13],hm[14]],1)}else{BASE=M.mul(root,M.ry(mapRot));drawM(CITY,M.id());drawRoutes(tAcc)}BASE=root;VRH.draw(v.projectionMatrix,v.transform.inverse.matrix)}}
 $('pinb').addEventListener('click',()=>{SHOWPINS=!SHOWPINS;$('pinb').setAttribute('aria-pressed',SHOWPINS);$('pinb').textContent=SHOWPINS?'Referencias: sí':'Referencias: no'});
 setMode('obj');requestAnimationFrame(frame);
 window.__m={setMode,sel:i=>{cur=i;objRot=0;dist=OBJS[i].d;renderItems();renderInfo()},route:r=>{ROUTE=r;renderInfo()},cam:o=>{if(o.yaw!==undefined)yaw=o.yaw;if(o.pitch!==undefined)pitch=o.pitch;if(o.dist)dist=o.dist;auto=false;idle=-999}};
