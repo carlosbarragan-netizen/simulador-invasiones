@@ -440,7 +440,11 @@ const PINS={
  fusil:{k:.3,p:[[[-.255,1.165,.034],'Pie de gato con la piedra de chispa',[-.4,1,.8]],[[-.21,1.115,.036],'Cazoleta: el fuego pasa al caño por el oído',[.3,-.8,1]],[[.42,1.045,0],'Baqueta para cargar',[.2,-1,0]],[[1.2,1.11,.035],'Bayoneta triangular',[.3,1,0]]]},
  morrion:{k:.36,p:[[[0,1.2,.27],'Placa de bronce: corona y GR',[.5,-.2,1]],[[0,1.43,.26],'Escarapela negra',[-.8,.3,1]],[[0,1.6,.24],'Borla de lana de la compañía',[.9,.4,.4]]]},
  barco:{k:.5,p:[[[.345,1.37,.1],'Dos filas de portas con cañones',[1,-.3,.2]],[[0,1.6,1.22],'Popa: cámara del capitán',[.3,.4,1]],[[0,1.66,-.3],'Botes para desembarcar',[.5,1,0]],[[0,1.67,-1.28],'Mascarón de proa',[-.4,.3,-1]]]},
- bandera:{k:.45,p:[[[.78,2.55,0],'LXXI: Regimiento 71',[.4,-.5,1]]]}};
+ bandera:{k:.45,p:[[[.78,2.55,0],'LXXI: Regimiento 71',[.4,-.5,1]],[[0,3.12,0],'Punta de lanza dorada',[.6,.6,.6]],[[0,1.0,.03],'Asta de madera',[-1,0,.5]]]},
+ gb:{k:.4,p:[[[0,1.97,.12],'Morrión con placa de bronce',[.7,.5,.8]],[[0,1.42,.16],'Correajes blancos cruzados',[-.9,.2,1]],[[.14,1.5,.15],'Casaca roja con presillas blancas',[1,-.2,.8]]]},
+ pat:{k:.4,p:[[[0,1.97,.1],'Sombrero de copa con penacho',[.7,.5,.8]],[[.12,1.45,.16],'Casaca azul con solapas rojas',[1,-.1,.8]],[[-.18,1.05,.1],'Cartuchera y bayoneta',[-1,-.3,.6]]]},
+ mapa1806:{k:.35,p:[[[-.84,1.97,.06],'Detalle: alrededores de la ciudad',[-1,.4,.6]],[[.37,1.34,.06],'Línea cortada: la flota llega por agua',[1,.5,.6]],[[-.6,1.37,.06],'Bloque de tropa británica en Quilmes',[-1,-.4,.6]]]},
+ mapa1807:{k:.35,p:[[[-.84,1.97,.06],'Detalle: alrededores de la ciudad',[-1,.4,.6]],[[.445,1.46,.06],'Espadas cruzadas: combate en Montevideo',[1,.5,.6]],[[-.73,1.57,.06],'Espadas: Miserere y el 5 de julio',[-1,-.2,.6]]]}};
 const PINTEX={};
 function pinTex(t){if(PINTEX[t])return PINTEX[t];const W=560;const c=document.createElement('canvas').getContext('2d');c.font='700 40px "Atkinson Hyperlegible",Arial,sans-serif';const words=t.split(' ');const lines=[];let ln='';for(const w of words){const tt=ln?ln+' '+w:w;if(c.measureText(tt).width>W-60&&ln){lines.push(ln);ln=w}else ln=tt}lines.push(ln);
  const H=30+lines.length*48;const tex=texFrom(cnv(W,H,(g)=>{g.fillStyle='rgba(42,29,18,.92)';g.beginPath();g.roundRect?g.roundRect(0,0,W,H,22):g.rect(0,0,W,H);g.fill();g.fillStyle='#f6ecd6';g.beginPath();g.roundRect?g.roundRect(5,5,W-10,H-10,18):g.rect(5,5,W-10,H-10);g.fill();g.fillStyle='#d6aa4a';g.fillRect(5,5,14,H-10);
