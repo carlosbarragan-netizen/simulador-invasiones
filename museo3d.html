@@ -66,11 +66,29 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div class="brand"><h1>Museo 3D · Invasiones Inglesas</h1><p>Reconstrucciones aproximadas para mirar de cerca</p></div>
   <div class="seg" role="tablist"><button data-mode="obj" aria-pressed="true">Objetos</button><button data-mode="map" aria-pressed="false">Maqueta 1807</button></div>
   <button class="xr" id="pinb" aria-pressed="true">Referencias: sí</button>
+  <button class="xr grpb" id="gbtn">👥 Grupo</button>
   <button class="xr" id="xrb" hidden>Ver en el visor</button>
 </div>
 <div class="hint" id="hint">Arrastrá para girar · rueda o dos dedos para acercar</div>
 <nav class="items" id="items" aria-label="Piezas"></nav>
 <aside class="info" id="info" aria-live="polite"></aside>
+<div class="gdlg" id="gdlg" hidden role="dialog" aria-labelledby="gdlgh"><div class="card">
+ <h2 id="gdlgh">Museo en grupo</h2>
+ <p>Hasta 4 visores y una guía mirando las mismas piezas. La guía crea la sala y los demás se unen con el código.</p>
+ <label for="gname">Tu nombre</label><input id="gname" maxlength="14" autocomplete="off" placeholder="Por ejemplo: Ana">
+ <div class="row"><button id="ghost">Crear sala (guía)</button></div>
+ <label for="gcin">Código de la sala</label><input id="gcin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+ <div class="row"><button id="gjoin">Unirme</button><button class="sec" id="gcancel">Cancelar</button></div>
+ <div class="stat" id="gstat" aria-live="polite"></div>
+</div></div>
+<div class="gpan" id="gpan" hidden aria-live="polite">
+ <div>Sala <span class="code" id="gcode"></span></div>
+ <div>Modo: <b id="gmode"></b></div>
+ <div id="gmodes"><button data-m="guiado">Guiado</button><button data-m="equipo">Equipo</button><button data-m="libre">Libre</button></div>
+ <ul id="gmem"></ul>
+ <button id="greset">Reiniciar desafío</button>
+</div>
+<div class="grst" id="grst" hidden role="status">Las preguntas se reinician en <b id="grstn">5</b> s</div>
 <button class="mqchip" id="mqchip" hidden><span class="qd">?</span><span id="mqchipt"></span><b>Responder</b></button>
 <div class="err" id="err" hidden></div>
 <script>
@@ -925,8 +943,8 @@ let tintOn=false;function setTint(c){if(c){gl.uniform3fv(LIT.u.uTint,c);gl.unifo
 let mode='obj',cur=0,yaw=.5,pitch=.18,dist=3,auto=true,idle=0,objRot=0,mapRot=0,tAcc=0,last=performance.now();
 const MAPC={tx:-4,ty:0,tz:-.5,d:24,pitch:.85};
 const items=$('items'),info=$('info');
-function renderItems(){if(mode==='obj'){items.innerHTML=OBJS.map((o,i)=>{const st=QZM[o.id]?(o.id in MRES?(MRES[o.id]?'<span class="ms ok">✓</span>':'<span class="ms ko">✗</span>'):mqActive()===o.id?'<span class="ms q">?</span>':''):'';return`<button data-i="${i}" aria-current="${i===cur}">${st}${o.n}</button>`}).join('');items.hidden=false}else{items.innerHTML=Object.keys(ROUTES).sort().reverse().map(k=>`<button data-r="${k}" aria-current="${k===ROUTE}">${k==='1807'?'5 de julio de 1807':'1806: ocupación y Reconquista'}</button>`).join('')}}
-function renderInfo(){setTimeout(()=>{try{tourUI()}catch(e){}mqChip()},0);if(mode==='obj'){const o=OBJS[cur],mq=mqHTML(o);if(mq!==null&&!(o.id in MRES)){info.innerHTML=`<p class="kick">Pieza ${cur+1} de ${OBJS.length}</p><h2>${o.n}</h2>${mq}`;return}info.innerHTML=`<p class="kick">Pieza ${cur+1} de ${OBJS.length}</p><h2>${o.h}</h2>`+(mq||'')+`${o.canv?'<div class="tour"><div class="tbtns"><button id="tprev" aria-label="Paso anterior">◀</button><button id="tplay">▶ Recorrer el mapa</button><button id="tnext" aria-label="Paso siguiente">▶</button><button id="tstop" hidden>✕ Ver entero</button></div><p id="tcap"></p></div>':''}${o.p}<h3>Para mirar de cerca</h3><ul>${o.l.map(x=>`<li>${x}</li>`).join('')}</ul>${CTXM[o.id]?`<p><b>Contexto:</b> ${CTXM[o.id]}</p>`:''}<p class="src">${o.s}</p>`}
+function renderItems(){if(mode==='obj'){items.innerHTML=OBJS.map((o,i)=>{const st=QZM[o.id]?(hasRes(o.id)?(resOf(o.id)?'<span class="ms ok">✓</span>':'<span class="ms ko">✗</span>'):mqActive()===o.id?'<span class="ms q">?</span>':''):'';return`<button data-i="${i}" aria-current="${i===cur}">${st}${o.n}</button>`}).join('');items.hidden=false}else{items.innerHTML=Object.keys(ROUTES).sort().reverse().map(k=>`<button data-r="${k}" aria-current="${k===ROUTE}">${k==='1807'?'5 de julio de 1807':'1806: ocupación y Reconquista'}</button>`).join('')}}
+function renderInfo(){setTimeout(()=>{try{tourUI()}catch(e){}mqChip()},0);if(mode==='obj'){const o=OBJS[cur],mq=mqHTML(o);if(QZM[o.id]&&!hasRes(o.id)){info.innerHTML=`<p class="kick">Pieza ${cur+1} de ${OBJS.length}</p><h2>${o.n}</h2>${mq}`;return}info.innerHTML=`<p class="kick">Pieza ${cur+1} de ${OBJS.length}</p><h2>${o.h}</h2>`+(mq||'')+`${o.canv?'<div class="tour"><div class="tbtns"><button id="tprev" aria-label="Paso anterior">◀</button><button id="tplay">▶ Recorrer el mapa</button><button id="tnext" aria-label="Paso siguiente">▶</button><button id="tstop" hidden>✕ Ver entero</button></div><p id="tcap"></p></div>':''}${o.p}<h3>Para mirar de cerca</h3><ul>${o.l.map(x=>`<li>${x}</li>`).join('')}</ul>${CTXM[o.id]?`<p><b>Contexto:</b> ${CTXM[o.id]}</p>`:''}<p class="src">${o.s}</p>`}
  else{const R=ROUTES[ROUTE];info.innerHTML=`<p class="kick">Maqueta de la ciudad</p><h2>${R.t}</h2>`+(ROUTE==='1807'?'<p>El 5 de julio, Whitelocke dividió su ejército en columnas que entraron desde el oeste por calles paralelas, tratando de llegar al río. Quedaron atrapadas entre azoteas, barricadas y cañones. Los recorridos siguen el plano que dibujaron los propios británicos: cada línea termina donde la columna llegó, resistió o se rindió.</p>':'<p>El 25 de junio Beresford desembarcó en Quilmes y el 27 entró a la ciudad. En agosto, Liniers cruzó desde Montevideo, desembarcó en Las Conchas, entró por el Retiro y el 12 de agosto recuperó la Plaza Mayor.</p>')+`<div class="legend"><span><i style="background:#db2a2e"></i>Tropas británicas</span><span><i style="background:#4585eb"></i>${ROUTE==='1807'?'Defensores':'Tropas de Liniers'}</span></div><h3>Para mirar</h3><ul><li>La ciudad era una cuadrícula de manzanas iguales, como un tablero.</li><li>Casi todas las casas tenían un solo piso, con patio en el medio.</li><li>La barranca y el río: el Fuerte estaba sobre la orilla.</li><li>Las quintas con árboles en las afueras.</li></ul><p class="src">Reconstrucción aproximada. Recorridos de 1807 según el plano manuscrito británico «[Plan of Buenos Aires]» (1808), Courtesy of the John Carter Brown Library (CC BY 4.0); las calles exactas de cada columna son aproximadas.</p>`}}
 function setMode(m){mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));if(m==='obj'){const o=OBJS[cur];dist=o.d;pitch=.18;yaw=.5}else{dist=MAPC.d;pitch=MAPC.pitch;yaw=.35}renderItems();renderInfo();$('lbls').innerHTML=''}
 info.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mo!==undefined){mqPick(+b.dataset.mo);return}if(b.id==='mqclr'){mqClear();return}if(b.id==='mqok'){mqConfirm();return}if(b.id==='tplay')tourToggle();else if(b.id==='tprev')tourStep(-1);else if(b.id==='tnext')tourStep(1);else if(b.id==='tstop')tourStop()});
@@ -997,18 +1015,18 @@ precision mediump float;in vec2 v;uniform sampler2D T;out vec4 o;void main(){o=t
  function dHUD(P){if(typeof mqActive==='function'&&mqActive()&&!qOn)btn(P,[8,10,262,130],'?  Pregunta',()=>{mqGoActive()},{sel:1,fs:40});btn(P,[290,10,262,130],'☰  Menú',toggle,{sel:open,blue:!open,fs:40});btn(P,[572,10,262,130],'✕  Salir',exit,{red:1,fs:40})}
  const wrapL=(g,t,w)=>{const out=[];let l='';for(const wd of String(t).split(' ')){const x=l?l+' '+wd:wd;if(g.measureText(x).width>w&&l){out.push(l);l=wd}else l=x}if(l)out.push(l);return out};
  // cuadro de pregunta: todo con ajuste de línea, dentro del borde
- function dQP(P){const g=P.g,W=P.W,H=P.H,o=OBJS[cur],Z=QZM[o.id];g.fillStyle='rgba(20,24,30,.96)';rr(g,[6,6,W-12,H-12],34);g.fill();g.strokeStyle='#e8c46a';g.lineWidth=5;g.stroke();if(!Z)return;
+ function dQP(P){const g=P.g,W=P.W,H=P.H,qid=MQRES?MQRES.id:(mqActive()||OBJS[cur].id),o=objById(qid),Z=QZM[qid];g.fillStyle='rgba(20,24,30,.96)';rr(g,[6,6,W-12,H-12],34);g.fill();g.strokeStyle='#e8c46a';g.lineWidth=5;g.stroke();if(!Z)return;
   g.fillStyle='#e8c46a';g.font='bold 28px sans-serif';g.fillText(('Desafío · '+o.n).toUpperCase(),48,66);btn(P,[924,22,78,78],'✕',()=>quizOpen(false),{fs:38});
-  const res=MQRES&&MQRES.id===o.id?MQRES:null,pk=MQ&&MQ.id===o.id?MQ.pick:null;let k=1,L;
-  for(k of[1,.9,.8,.72,.64]){const qf=Math.round(40*k),of=Math.round(31*k),lh=Math.round(of*1.25);g.font='bold '+qf+'px Georgia,serif';const ql=wrapL(g,Z.q,900);let y=110+qf;const qy=y;y+=(ql.length-1)*Math.round(qf*1.2)+28;g.font=of+'px sans-serif';const ob=Z.o.map((t,i)=>{const ls=wrapL(g,'ABC'[i]+'. '+t,880);const h=Math.max(Math.round(80*k),ls.length*lh+28);const r={ls,r:[48,y,928,h]};y+=h+12;return r});const ay=y+6;L={k,qf,of,lh,ql,qy,ob,ay};if(ay+Math.round(86*k)<=H-40)break}
+  const res=MQRES&&MQRES.id===o.id?MQRES:null,pk=pickOf(qid);let k=1,L;
+  for(k of[1,.9,.8,.72,.64]){const qf=Math.round(40*k),of=Math.round(31*k),lh=Math.round(of*1.25);g.font='bold '+qf+'px Georgia,serif';const ql=wrapL(g,Z.q,900);let y=110+qf;const qy=y;y+=(ql.length-1)*Math.round(qf*1.2)+28;g.font=of+'px sans-serif';const ob=Z.o.map((t,i)=>{const ls=wrapL(g,'ABC'[i]+'. '+t,880);const h=Math.max(Math.round(80*k),ls.length*lh+28);const r={ls,r:[48,y,928,h]};y+=h+12;return r});const ay=y+6;L={k,qf,of,lh,ql,qy,ob,ay};if(ay+Math.round(86*k)<=H-110)break}
   g.fillStyle='#fff';g.font='bold '+L.qf+'px Georgia,serif';L.ql.forEach((l,i)=>g.fillText(l,48,L.qy+i*Math.round(L.qf*1.2)));
   L.ob.forEach((b,i)=>{const sel=res?i===Z.c:pk===i,hv=P.hov===P.B.length;P.B.push({r:b.r,fn:res?()=>{}:()=>mqPick(i)});g.fillStyle=res?(i===Z.c?'#3fa34d':'rgba(255,255,255,.08)'):sel?'#e8c46a':hv?'rgba(127,196,255,.38)':'rgba(255,255,255,.12)';rr(g,b.r,18);g.fill();g.fillStyle=sel&&!res?'#1a1a1a':'#fff';g.font=L.of+'px sans-serif';b.ls.forEach((l,j)=>g.fillText(l,b.r[0]+22,b.r[1]+14+L.of+j*L.lh))});
-  const ah=Math.round(86*L.k);if(res){g.fillStyle=res.ok?'#7fdc8a':'#ff8a7a';g.font='bold '+Math.round(34*L.k)+'px sans-serif';g.fillText(res.ok?'¡Bien! Enseguida se abre la ficha.':'No era esa. Enseguida se abre la ficha.',48,L.ay+ah*.6)}
-  else{btn(P,[48,L.ay,440,ah],'↺ Borrar respuesta',mqClear,{fs:Math.round(32*L.k)});btn(P,[508,L.ay,468,ah],'✔ Confirmar respuesta',mqConfirm,{fs:Math.round(32*L.k),sel:pk!==null})}}
+  const ah=Math.round(86*L.k);if(!res){g.fillStyle='rgba(244,239,230,.72)';g.font=Math.round(26*L.k)+'px sans-serif';wrapL(g,mqStatusText(qid),920).slice(0,2).forEach((l,i)=>g.fillText(l,48,L.ay+ah+40+i*32))}if(res){g.fillStyle=res.ok?'#7fdc8a':'#ff8a7a';g.font='bold '+Math.round(34*L.k)+'px sans-serif';g.fillText(res.ok?'¡Bien! Enseguida se abre la ficha.':'No era esa. Enseguida se abre la ficha.',48,L.ay+ah*.6)}
+  else{btn(P,[48,L.ay,440,ah],'↺ Borrar respuesta',mqClear,{fs:Math.round(32*L.k)});btn(P,[508,L.ay,468,ah],confirmLabel(),mqConfirm,{fs:Math.round(32*L.k),sel:canConfirm()})}}
  // ficha: la respuesta correcta y el contexto
  function dFP(P){const g=P.g,W=P.W,H=P.H,o=OBJS[cur],Z=QZM[o.id];g.fillStyle='rgba(24,20,17,.95)';rr(g,[6,6,W-12,H-12],34);g.fill();g.strokeStyle='rgba(232,196,106,.8)';g.lineWidth=4;g.stroke();btn(P,[924,22,78,78],'✕',()=>fichaOpen(false),{fs:38});
   g.fillStyle='#e8c46a';g.font='bold 44px Georgia,serif';let y=88;for(const l of wrapL(g,o.h,850)){g.fillText(l,48,y);y+=52}y+=6;
-  if(Z&&o.id in MRES){const ok=MRES[o.id];g.font='bold 28px sans-serif';const ls=wrapL(g,(ok?'¡Respondiste bien! ':'No era esa. ')+'Respuesta: '+Z.o[Z.c],900);const h=ls.length*36+24;g.fillStyle=ok?'rgba(63,163,77,.35)':'rgba(217,72,59,.35)';rr(g,[40,y-6,944,h],14);g.fill();g.fillStyle='#fff';ls.forEach((l,i)=>g.fillText(l,56,y+28+i*36));y+=h+18}
+  if(Z&&hasRes(o.id)){const ok=resOf(o.id);g.font='bold 28px sans-serif';const ls=wrapL(g,(ok?'¡Respondiste bien! ':'No era esa. ')+'Respuesta: '+Z.o[Z.c],900);const h=ls.length*36+24;g.fillStyle=ok?'rgba(63,163,77,.35)':'rgba(217,72,59,.35)';rr(g,[40,y-6,944,h],14);g.fill();g.fillStyle='#fff';ls.forEach((l,i)=>g.fillText(l,56,y+28+i*36));y+=h+18}
   g.fillStyle='#f4efe6';g.font='29px sans-serif';const txt=(o.p+(CTXM[o.id]?'<p>'+CTXM[o.id]+'</p>':'')).replace(/<\/p>/g,'\n').replace(/<[^>]+>/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
   for(const para of txt){for(const l of wrapL(g,para,920)){if(y>H-60)break;g.fillText(l,48,y+26);y+=37}y+=12}
   g.fillStyle='rgba(244,239,230,.55)';g.font='24px sans-serif';g.fillText('Gatillo sobre la ✕ para cerrar',48,H-28)}
@@ -1039,8 +1057,10 @@ precision mediump float;in vec2 v;uniform sampler2D T;out vec4 o;void main(){o=t
  // gatillo: true si tocó un botón o el menú (entonces la escena no hace su acción)
  function select(ev,ref){const p=ev.frame.getPose(ev.inputSource.targetRaySpace,ref);if(!p)return false;const q=p.transform.matrix,o=[q[12],q[13],q[14]],d=[-q[8],-q[9],-q[10]];const a=hit(HUD,o,d);if(a){const B=HUD.B[a.b];if(B)B.fn();return true}if(open){const b=hit(MEN,o,d);if(b){const B=MEN.B[b.b];if(B){B.fn();MEN.dirty=1}}else close();return true}for(const[Pn,on]of[[QP,qOn],[FP,fOn]]){if(!on)continue;const b=hit(Pn,o,d);if(b){const B=Pn.B[b.b];if(B){B.fn();Pn.dirty=1}return true}}if(fOn){fichaOpen(false);return true}return false}
  function reset(){open=false;qOn=false;fOn=false;head=null;HUD.M=null}
- return{frame,draw,select,reset,setItems:f=>{items=f},get open(){return open},HUD,MEN,QP,FP,quizOpen,fichaOpen,quizDirty:()=>{QP.dirty=1;FP.dirty=1;HUD.dirty=1},quizSync:()=>{if(!head)return;const o=OBJS[cur];if(QZM[o.id]&&!(o.id in MRES))quizOpen(true);else{qOn=false;HUD.dirty=1}},get qOn(){return qOn}}})();
-/* ---------- preguntas del Museo (según el instructivo: primero la pregunta, después la respuesta y la ficha) ---------- */
+ return{frame,draw,select,reset,setItems:f=>{items=f},get open(){return open},HUD,MEN,QP,FP,quizOpen,fichaOpen,quizDirty:()=>{QP.dirty=1;FP.dirty=1;HUD.dirty=1},quizSync:()=>{if(!head)return;const o=OBJS[cur],a=mqActive();if(a||(QZM[o.id]&&!hasRes(o.id))||MQRES){if(!qOn)quizOpen(true);QP.dirty=1}else{qOn=false;HUD.dirty=1}},get qOn(){return qOn}}})();
+/* ---------- preguntas del Museo + modo en grupo (adaptado del módulo de La Defensa) ----------
+   Guiado: la guía elige la pieza para todos y cierra la votación. Equipo: cada uno mira lo que quiere; la pregunta abierta es del grupo
+   y cualquiera puede elegir o corregir. Libre: cada uno con sus preguntas. Conexión: PeerJS; con ?net=local, BroadcastChannel. */
 const QZM={
  canon:{q:'¿Dónde pusieron los cañones los defensores en 1807?',o:['En las esquinas y detrás de las barricadas, apuntando a las calles','En las azoteas de las casas, apuntando a las calles desde arriba','En el Fuerte y en la barranca, apuntando al río y a los barcos'],c:0},
  fusil:{q:'¿Por qué la recarga lenta del fusil favorecía a los vecinos de las azoteas?',o:['Porque los vecinos tenían fusiles más modernos, que se recargaban más rápido','Porque mientras los británicos recargaban, los vecinos disparaban a cubierto','Porque mientras los británicos recargaban, los vecinos bajaban a pelear a la calle'],c:1},
@@ -1051,39 +1071,138 @@ const QZM={
  barco:{q:'¿Por qué las tropas británicas desembarcaban en botes?',o:['Porque el río era poco profundo y los barcos grandes no podían acercarse a la costa','Porque el río era muy correntoso y los barcos grandes no podían anclar cerca','Porque el puerto estaba cerrado y los barcos grandes no podían entrar al muelle'],c:0},
  mapa1806:{q:'¿Por dónde entró Liniers para la Reconquista?',o:['Desembarcó en Quilmes y entró a la ciudad por el Riachuelo','Desembarcó en Las Conchas y entró a la ciudad por el Retiro','Desembarcó en la Ensenada y entró a la ciudad por Miserere'],c:1},
  mapa1807:{q:'¿Qué ciudad usaron los británicos como base para la segunda invasión?',o:['Maldonado, ocupada en octubre de 1806','Colonia, ocupada en enero de 1807','Montevideo, tomada en febrero de 1807'],c:2}};
-// párrafo «Contexto» de cada ficha: contiene la respuesta
 const CTXM={fusil:'Un soldado entrenado disparaba unas tres veces por minuto. Mientras recargaba quedaba expuesto, y desde las azoteas los vecinos le disparaban a cubierto.',
  morrion:'GR significa Georgius Rex, «el rey Jorge» en latín: Jorge III reinaba en Gran Bretaña.',
  gb:'El rojo se veía de lejos: desde las azoteas, los defensores distinguían a los británicos con facilidad.'};
-const MRES={};let MQ=null,MQRES=null;// MQ: {id,pick}  ·  MQRES: {id,ok} mientras se muestra el resultado
-const mqActive=()=>MQ?MQ.id:null,objById=id=>OBJS.find(o=>o.id===id);
-function mqToast(m){let t=$('mtoast');if(!t){t=document.createElement('div');t.id='mtoast';t.className='mtoast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3600)}
-// elegir una pieza: si hay una pregunta sin responder en otra pieza, primero esa
-function selObj(i){const o=OBJS[i],a=mqActive();if(a&&a!==o.id&&QZM[o.id]&&!(o.id in MRES)){mqToast('Primero respondé la pregunta de «'+objById(a).n+'».');mqGoActive();return false}
- cur=i;objRot=0;dist=o.d;pitch=.18;if(QZM[o.id]&&!(o.id in MRES)&&!MQ)MQ={id:o.id,pick:null};renderItems();renderInfo();VRH.quizSync();return true}
-function mqGoActive(){const a=mqActive();if(!a)return;if(mode!=='obj')setMode('obj');const i=OBJS.findIndex(o=>o.id===a);if(i!==cur){cur=i;objRot=0;dist=OBJS[i].d;renderItems()}renderInfo();VRH.quizOpen(true);mqChip()}
-function mqPick(o){if(!MQ){const ob=OBJS[cur];if(QZM[ob.id]&&!(ob.id in MRES))MQ={id:ob.id,pick:null};else return}MQ.pick=o;renderInfo();VRH.quizDirty()}
-function mqClear(){if(!MQ)return;MQ.pick=null;renderInfo();VRH.quizDirty()}
-function mqConfirm(){if(!MQ||MQ.pick===null)return;const id=MQ.id,Z=QZM[id],ok=MQ.pick===Z.c;MRES[id]=ok;MQ=null;MQRES={id,ok,pick:Z.c};mqSnd(ok);renderItems();renderInfo();VRH.quizDirty();mqChip();
- setTimeout(()=>{if(MQRES&&MQRES.id===id){MQRES=null;renderInfo();VRH.quizOpen(false);VRH.fichaOpen(true)}},2600)}
-function mqSnd(ok){try{const C=window.__mctx||(window.__mctx=new (window.AudioContext||window.webkitAudioContext)()),t=C.currentTime+.01;(ok?[523,659,784]:[330,262]).forEach((f,i)=>{const o=C.createOscillator(),g=C.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.12);g.gain.exponentialRampToValueAtTime(.12,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.12+.3);o.connect(g).connect(C.destination);o.start(t+i*.12);o.stop(t+i*.12+.35)})}catch(e){}}
-function mqChip(){const a=mqActive(),c=$('mqchip');const show=!!a&&!xrSession&&(mode!=='obj'||OBJS[cur].id!==a);c.hidden=!show;if(show)$('mqchipt').textContent='Pregunta pendiente: «'+objById(a).n+'»';VRH.HUD.dirty=1}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-// la parte de la ficha que depende de la pregunta
-function mqHTML(o){const Z=QZM[o.id];if(!Z)return null;
- if(MQRES&&MQRES.id===o.id)return`<div class="mq"><p class="mqtag">Desafío</p><h3>${esc(Z.q)}</h3><div class="mqres ${MQRES.ok?'ok':'ko'}"><b>${MQRES.ok?'¡Bien!':'No era esa.'}</b> La respuesta es: ${esc(Z.o[Z.c])}.</div><p class="mqst">Enseguida se abre la ficha…</p></div>`;
- if(!(o.id in MRES)){const pk=MQ&&MQ.id===o.id?MQ.pick:null;return`<div class="mq"><p class="mqtag">Desafío · respondé para ver la ficha</p><h3>${esc(Z.q)}</h3><div class="mqo">${Z.o.map((t,i)=>`<button data-mo="${i}" aria-pressed="${pk===i}">${'ABC'[i]}. ${esc(t)}</button>`).join('')}</div><div class="mqacts"><button id="mqclr" ${pk===null?'disabled':''}>↺ Borrar respuesta</button><button id="mqok" ${pk===null?'disabled':''}>✔ Confirmar respuesta</button></div></div>`}
- const ok=MRES[o.id];return`<div class="mqans ${ok?'ok':'ko'}"><b>${ok?'¡Respondiste bien!':'No era esa.'}</b> La respuesta correcta es: ${esc(Z.o[Z.c])}.</div>`}
+const GCOL=['#e0a526','#2bb3a3','#d9487c','#7a6cf0','#5fb84a','#e06a2b'],MODES={guiado:'Guiado',equipo:'Equipo',libre:'Libre'};
+const NET={on:false,host:false,id:null,name:'',code:'',peer:null,conns:{},hconn:null,bc:null,joined:0,S:{mode:'guiado',members:{},cur:0,q:null,res:{},done:{},restartAt:0,seq:0}};
+const me=()=>NET.S.members[NET.id]||{},isGuide=()=>!!me().guide,rid=()=>Math.random().toString(36).slice(2,8);
+const teamMode=()=>NET.on&&NET.S.mode!=='libre';
+const MRES={};let MQ=null,MQRES=null;// MQ: pregunta local (sin grupo o en Libre) · MQRES: resultado que se está mostrando
+const objById=id=>OBJS.find(o=>o.id===id),objIx=id=>OBJS.findIndex(o=>o.id===id);
+// resultado de una pieza para este jugador: true, false o undefined
+function resOf(id){if(!NET.on)return MRES[id];const R=NET.S.res||{};return NET.S.mode==='libre'?R[id+'|'+NET.id]:R[id]}
+const hasRes=id=>resOf(id)!==undefined;
+function mqActive(){if(teamMode())return NET.S.q?NET.S.q.t:null;return MQ&&!MQ.sent?MQ.id:null}
+function pickOf(id){if(teamMode()){const q=NET.S.q;if(!q||q.t!==id)return null;return NET.S.mode==='equipo'?q.team:(q.ans[NET.id]??null)}return MQ&&MQ.id===id?MQ.pick:null}
 
-const musRot=()=>{if(mode==='obj'&&OBJS[cur].canv&&OBJS[cur].id in MRES){tourStep(1);return}if(mode==='obj')objRot+=Math.PI/4;else mapRot+=Math.PI/4},musNext=()=>{if(mode==='obj'){selObj((cur+1)%OBJS.length)}else{ROUTE=ROUTE==='1807'?'1806':'1807';renderItems();renderInfo()}};
-window.VRH=VRH;VRH.setItems(()=>[...(mode==='obj'&&OBJS[cur].canv?[{t:'Recorrer el mapa paso a paso'},[{l:'◀ Anterior',fn:()=>tourStep(-1)},{l:TOUR&&TOUR.yr===OBJS[cur].canv?(TOUR.play?'❚❚ Pausa':'▶ Seguir'):'▶ Recorrer',fn:tourToggle},{l:'Siguiente ▶',fn:()=>tourStep(1)}]]:[]),{t:'Ver'},[{l:'Objetos',sel:mode==='obj',fn:()=>setMode('obj')},{l:'Maqueta 1807',sel:mode==='map',fn:()=>setMode('map')}],[{l:'↻ Girar',fn:musRot},{l:mode==='obj'?'Siguiente objeto ▶':'Cambiar recorrido',fn:musNext},{l:SHOWPINS?'Referencias: sí':'Referencias: no',fn:()=>$('pinb').click()}]]);
+/* ---------- transporte ---------- */
+function loadPeer(){return new Promise((ok,ko)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>ok();s.onerror=()=>ko(new Error('nolib'));document.head.appendChild(s)})}
+const LOCAL=/[?&]net=local/.test(location.search);
+async function netStart(host,code,name){NET.host=host;NET.code=code;NET.name=name;NET.id=host?'g'+code:'m'+rid();
+ if(LOCAL){NET.bc=new BroadcastChannel('invmus-'+code);NET.bc.onmessage=e=>{const m=e.data;if(m.to!==NET.id||m.from===NET.id)return;if(NET.host)hostRecv(m.from,m.d);else clientRecv(m.d)};NET.on=true;if(host)hostInit();else bcSend('g'+code,{k:'join',name});return}
+ await loadPeer();
+ return new Promise((ok,ko)=>{const P=new window.Peer(host?'invasiones-mus-'+code:undefined,{debug:0});NET.peer=P;let opened=false;
+  P.on('open',()=>{opened=true;NET.on=true;if(host){hostInit();ok()}else{const c=P.connect('invasiones-mus-'+code,{reliable:true});NET.hconn=c;c.on('open',()=>{c.send({k:'join',name,id:NET.id});ok()});c.on('data',d=>clientRecv(d));c.on('close',()=>netLost());c.on('error',()=>netLost());setTimeout(()=>{if(!c.open)ko(new Error('nohost'))},9000)}});
+  P.on('connection',c=>{c.on('data',d=>{if(d&&d.k==='join'){c._mid=d.id||('m'+rid());NET.conns[c._mid]=c}hostRecv(c._mid,d)});c.on('close',()=>hostLeave(c._mid))});
+  P.on('error',e=>{if(!opened||e.type==='peer-unavailable')ko(e);else grpStatus('Problema de conexión: '+(e.type||''))});P.on('disconnected',()=>{try{P.reconnect()}catch(e){}})})}
+function bcSend(to,d){NET.bc.postMessage({from:NET.id,to,d})}
+function toHost(d){if(!NET.on)return;if(NET.host)hostRecv(NET.id,d);else if(LOCAL)bcSend('g'+NET.code,{...d,id:NET.id});else if(NET.hconn&&NET.hconn.open)NET.hconn.send(d)}
+function toAll(d){if(LOCAL){for(const id in NET.S.members)if(id!==NET.id)bcSend(id,d)}else for(const id in NET.conns){const c=NET.conns[id];if(c.open)c.send(d)}clientRecv(d)}
+function netLost(){grpStatus('Se perdió la conexión con la guía.');mqToast('Se perdió la conexión con la guía.');NET.on=false;grpUI();renderItems();renderInfo()}
+
+/* ---------- anfitriona (guía) ---------- */
+function hostInit(){const S=NET.S;S.members={};S.members[NET.id]={name:NET.name,color:GCOL[0],slot:0,guide:1,score:0,at:cur};S.cur=cur;NET.joined=1;setInterval(hostTick,250);publish()}
+function publish(){toAll({k:'st',S:NET.S})}
+function hostLeave(id){if(!id||!NET.S.members[id])return;const n=NET.S.members[id].name;delete NET.S.members[id];delete NET.conns[id];toAll({k:'toast',m:n+' salió de la sala'});publish()}
+const qNew=t=>({t,ans:{},team:null,by:null,until:0});
+function hostRecv(from,d){const S=NET.S;if(!d)return;if(LOCAL&&d.id)from=d.id;
+ if(d.k==='join'){if(Object.keys(S.members).length>=5&&!S.members[from]){if(LOCAL)bcSend(from,{k:'full'});else{const c=NET.conns[from];c&&c.send({k:'full'})}return}
+  const used=new Set(Object.values(S.members).map(m=>m.slot));let sl=1;while(used.has(sl))sl++;S.members[from]={name:(d.name||'Visor').slice(0,14),color:GCOL[sl%GCOL.length],slot:sl,guide:0,score:0,at:S.cur};
+  toAll({k:'toast',m:S.members[from].name+' se unió a la sala'});publish();return}
+ const m=S.members[from];if(!m)return;const nm=t=>(objById(t)||{}).n||'';
+ if(d.k==='at'){m.at=d.i;publish();return}
+ if(d.k==='cur'){if(S.mode!=='guiado'||!m.guide)return;S.cur=d.i;m.at=d.i;toAll({k:'goCur',i:d.i,by:m.name});publish();return}
+ if(d.k==='mode'&&m.guide){S.mode=d.m;toAll({k:'toast',m:'Modo '+MODES[d.m]});if(d.m==='guiado'&&typeof d.i==='number'){S.cur=d.i;toAll({k:'goCur',i:d.i,by:m.name})}publish();return}
+ if(d.k==='reset'&&m.guide){if(!S.restartAt){S.restartAt=Date.now()+5000;publish()}return}
+ if(d.k==='open'){if(S.mode==='libre'||!QZM[d.t]||S.done[d.t]||S.q)return;if(S.mode==='guiado'&&!m.guide)return;S.q=qNew(d.t);toAll({k:'toast',m:m.name+' abrió la pregunta de «'+nm(d.t)+'»',c:m.color});publish();return}
+ if(d.k==='ans'){const q=S.q;
+  if(S.mode==='libre'){const key=d.t+'|'+from;if(S.done[key]||!QZM[d.t])return;S.done[key]=1;const ok=QZM[d.t].c===d.o;S.res[key]=ok;m.score+=ok?1:0;toAll({k:'res',to:from,ok,t:d.t});publish();return}
+  if(!q||q.t!==d.t)return;
+  if(S.mode==='equipo'){const ch=q.team!==null&&q.team!==d.o;q.team=d.o;q.by=from;q.until=Date.now()+10000;toAll({k:'toast',m:(ch?m.name+' corrigió: «':m.name+' eligió: «')+QZM[d.t].o[d.o]+'»',c:m.color});publish();return}
+  const first=!Object.keys(q.ans).length;q.ans[from]=d.o;if(first||!q.until)q.until=Date.now()+10000;if(Object.keys(q.ans).length>=Object.keys(S.members).length)q.until=Math.min(q.until,Date.now()+600);publish();return}
+ if(d.k==='clear'){const q=S.q;if(!q||q.t!==d.t)return;if(S.mode==='equipo'){if(q.team===null)return;q.team=null;q.by=null;q.until=0;toAll({k:'toast',m:m.name+' borró la respuesta del equipo',c:m.color})}else{delete q.ans[from];if(!Object.keys(q.ans).length)q.until=0}publish();return}
+ if(d.k==='force'){const q=S.q;if(!q||q.t!==d.t)return;if(S.mode==='equipo'&&q.team===null)return;if(S.mode==='guiado'&&(!m.guide||!Object.keys(q.ans).length))return;q.until=Date.now();toAll({k:'toast',m:m.name+' confirmó la respuesta',c:m.color});hostTick()}}
+function hostTick(){const S=NET.S;if(S.restartAt&&Date.now()>=S.restartAt){S.res={};S.done={};S.q=null;S.restartAt=0;S.seq=(S.seq||0)+1;for(const k in S.members)S.members[k].score=0;toAll({k:'toast',m:'¡Empieza de nuevo! Todas las preguntas vuelven a estar abiertas.'});publish();return}
+ const q=S.q;if(!q||!q.until||Date.now()<q.until)return;const Z=QZM[q.t];let pick=null,who=null;
+ if(S.mode==='equipo'){pick=q.team;who=q.by}else{const cnt=[0,0,0];for(const k in q.ans)cnt[q.ans[k]]++;const mx=Math.max(...cnt);pick=mx>0?cnt.indexOf(mx):null;for(const k in q.ans)if(q.ans[k]===Z.c&&S.members[k])S.members[k].score++}
+ if(pick===null)return;const ok=pick===Z.c;S.res[q.t]=ok;if(S.mode==='equipo'&&who&&S.members[who])S.members[who].score+=ok?1:0;
+ S.done[q.t]=1;S.q=null;toAll({k:'res',ok,t:q.t});publish()}
+
+/* ---------- cada visor ---------- */
+function clientRecv(d){if(!d)return;
+ if(d.k==='st'){const prev=NET.S.seq||0;NET.S=d.S;NET.S.res=NET.S.res||{};if((d.S.seq||0)!==prev&&NET.joined){MQ=null;MQRES=null;for(const k in MRES)delete MRES[k];VRH.fichaOpen(false)}
+  if(!NET.joined&&NET.S.members[NET.id]){NET.joined=1;if(NET.S.mode==='guiado')setCur(NET.S.cur);else toHost({k:'at',i:cur})}
+  grpUI();const sig=JSON.stringify([NET.S.mode,NET.S.q,NET.S.res,NET.S.seq]);if(sig!==NET.sig){NET.sig=sig;renderItems();renderInfo();VRH.quizSync();VRH.quizDirty()}else mqStatus();mqChip();return}
+ if(d.k==='goCur'){if(d.i!==cur){setCur(d.i);mqToast((d.by||'La guía')+' llevó al grupo a «'+OBJS[d.i].n+'»')}return}
+ if(d.k==='toast'){mqToast(d.m,d.c);return}
+ if(d.k==='res'){if(d.to&&d.to!==NET.id)return;showRes(d.t,d.ok);return}
+ if(d.k==='full'){grpStatus('La sala ya tiene 4 visores y la guía.')}}
+function setCur(i){if(mode!=='obj')setMode('obj');cur=i;objRot=0;dist=OBJS[i].d;pitch=.18;renderItems();renderInfo();VRH.quizSync();mqChip();toHost({k:'at',i})}
+
+/* ---------- preguntas ---------- */
+let TO=null;function mqToast(m,c){let t=$('mtoast');if(!t){t=document.createElement('div');t.id='mtoast';t.className='mtoast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.style.borderLeftColor=c||'#e0a526';t.classList.add('on');clearTimeout(TO);TO=setTimeout(()=>t.classList.remove('on'),3800)}
+// elegir una pieza: si hay una pregunta abierta en otra pieza, primero esa
+function selObj(i){const o=OBJS[i],a=mqActive();
+ if(NET.on&&NET.S.mode==='guiado'&&!isGuide()){mqToast('En modo Guiado, la guía elige la pieza.');return false}
+ if(a&&a!==o.id&&QZM[o.id]&&!hasRes(o.id)){mqToast((teamMode()?'El grupo está respondiendo «':'Primero respondé la pregunta de «')+objById(a).n+'».');mqGoActive();return false}
+ cur=i;objRot=0;dist=o.d;pitch=.18;
+ if(NET.on){if(NET.S.mode==='guiado'&&isGuide())toHost({k:'cur',i});else toHost({k:'at',i})}
+ if(QZM[o.id]&&!hasRes(o.id)){if(teamMode())toHost({k:'open',t:o.id});else if(!MQ||MQ.sent||MQ.id!==o.id)MQ={id:o.id,pick:null}}
+ renderItems();renderInfo();VRH.quizSync();mqChip();return true}
+function mqGoActive(){const a=mqActive();if(!a)return;if(mode!=='obj')setMode('obj');const i=objIx(a);if(i!==cur&&!(NET.on&&NET.S.mode==='guiado'&&!isGuide())){cur=i;objRot=0;dist=OBJS[i].d;renderItems();toHost({k:'at',i})}renderInfo();VRH.quizOpen(true);mqChip()}
+function mqPick(o){const id=mqActive()||OBJS[cur].id;if(!QZM[id]||hasRes(id))return;if(teamMode()){const q=NET.S.q;if(!q){if(NET.S.mode==='equipo'||isGuide()){toHost({k:'open',t:id});toHost({k:'ans',t:id,o})}return}toHost({k:'ans',t:q.t,o});return}
+ if(!MQ||MQ.id!==id||MQ.sent)MQ={id,pick:null};MQ.pick=o;renderInfo();VRH.quizDirty()}
+function mqClear(){if(teamMode()){const q=NET.S.q;if(q)toHost({k:'clear',t:q.t});return}if(!MQ)return;MQ.pick=null;renderInfo();VRH.quizDirty()}
+function canConfirm(){if(teamMode()){const q=NET.S.q;if(!q)return false;return NET.S.mode==='equipo'?q.team!==null:isGuide()&&Object.keys(q.ans).length>0}return!!MQ&&MQ.pick!==null&&!MQ.sent}
+function confirmLabel(){if(!teamMode())return'✔ Confirmar respuesta';if(NET.S.mode==='equipo')return'✔ Confirmar ya';return isGuide()?'✔ Cerrar la votación':'La guía cierra la votación'}
+function mqConfirm(){if(!canConfirm())return;if(teamMode()){toHost({k:'force',t:NET.S.q.t});return}
+ const id=MQ.id;if(NET.on){toHost({k:'ans',t:id,o:MQ.pick});MQ.sent=1;renderInfo();VRH.quizDirty();return}
+ MRES[id]=MQ.pick===QZM[id].c;MQ=null;showRes(id,MRES[id])}
+function showRes(id,ok){MQRES={id,ok};if(MQ&&MQ.id===id)MQ=null;mqSnd(ok);renderItems();renderInfo();VRH.quizDirty();mqChip();if(OBJS[cur].id!==id)mqToast((ok?'✔ Bien: ':'✘ No era esa: ')+QZM[id].o[QZM[id].c],ok?'#3fa34d':'#d9483b');
+ setTimeout(()=>{if(MQRES&&MQRES.id===id){MQRES=null;renderInfo();VRH.quizOpen(false);if(OBJS[cur].id===id)VRH.fichaOpen(true);VRH.quizSync()}},2600)}
+function mqStatusText(id){if(!teamMode()){if(MQ&&MQ.sent)return'Respuesta enviada.';return pickOf(id)===null?'Elegí una opción y confirmala. Después vas a ver la respuesta y la ficha.':'Podés borrarla o confirmarla.'}
+ const S=NET.S,q=S.q;if(!q||q.t!==id)return'';const s=q.until?Math.max(0,Math.ceil((q.until-Date.now())/1000)):0,tt=q.until?' Se confirma en '+s+' s.':'';
+ if(S.mode==='equipo')return q.team===null?'Pregunta del grupo: decide quien responda primero; después cualquiera puede corregir.':(S.members[q.by]||{}).name+' eligió la '+'ABC'[q.team]+'. Pueden corregirla o borrarla.'+tt;
+ return Object.keys(q.ans).length+' de '+Object.keys(S.members).length+' votaron. Gana la más votada.'+tt}
+function mqStatus(){const e=$('mqst');if(e){const id=e.dataset.t;e.textContent=mqStatusText(id)}}
+setInterval(()=>{if(teamMode()&&NET.S.q&&NET.S.q.until){mqStatus();VRH.quizDirty()}},500);
+function mqSnd(ok){try{const C=window.__mctx||(window.__mctx=new (window.AudioContext||window.webkitAudioContext)()),t=C.currentTime+.01;(ok?[523,659,784]:[330,262]).forEach((f,i)=>{const o=C.createOscillator(),g=C.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.12);g.gain.exponentialRampToValueAtTime(.12,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.12+.3);o.connect(g).connect(C.destination);o.start(t+i*.12);o.stop(t+i*.12+.35)})}catch(e){}}
+function mqChip(){const a=mqActive(),c=$('mqchip');const show=!!a&&!xrSession&&(mode!=='obj'||OBJS[cur].id!==a);c.hidden=!show;if(show)$('mqchipt').textContent=(teamMode()?'Pregunta del grupo: «':'Pregunta pendiente: «')+objById(a).n+'»';VRH.HUD.dirty=1}
+// bloque de pregunta para una pieza (en la ficha del navegador)
+function quizBlock(id,tag){const Z=QZM[id];if(MQRES&&MQRES.id===id)return`<div class="mq"><p class="mqtag">${tag}</p><h3>${esc(Z.q)}</h3><div class="mqres ${MQRES.ok?'ok':'ko'}"><b>${MQRES.ok?'¡Bien!':'No era esa.'}</b> La respuesta es: ${esc(Z.o[Z.c])}.</div><p class="mqst">Enseguida se abre la ficha…</p></div>`;
+ const pk=pickOf(id);return`<div class="mq"><p class="mqtag">${tag}</p><h3>${esc(Z.q)}</h3><div class="mqo">${Z.o.map((t,i)=>`<button data-mo="${i}" aria-pressed="${pk===i}">${'ABC'[i]}. ${esc(t)}</button>`).join('')}</div><div class="mqacts"><button id="mqclr" ${pk===null||(MQ&&MQ.sent)?'disabled':''}>↺ Borrar respuesta</button><button id="mqok" ${canConfirm()?'':'disabled'}>${confirmLabel()}</button></div><p class="mqst" id="mqst" data-t="${id}">${esc(mqStatusText(id))}</p></div>`}
+function mqHTML(o){const a=mqActive();let pre='';
+ if(a&&a!==o.id)pre=quizBlock(a,(teamMode()?'Pregunta del grupo · ':'Pregunta pendiente · ')+objById(a).n);
+ if(!QZM[o.id])return pre||null;
+ if(MQRES&&MQRES.id===o.id)return pre+quizBlock(o.id,'Desafío');
+ if(!hasRes(o.id)){if(a&&a!==o.id)return pre+'<p class="mqst">Esta pieza tiene su pregunta: se abre cuando se responda la de arriba.</p>';return pre+quizBlock(o.id,NET.on&&teamMode()&&!NET.S.q?'Desafío · tocá una opción para abrir la pregunta del grupo':'Desafío · respondé para ver la ficha')}
+ const ok=resOf(o.id);return pre+`<div class="mqans ${ok?'ok':'ko'}"><b>${ok?(NET.on&&teamMode()?'¡Respondieron bien!':'¡Respondiste bien!'):'No era esa.'}</b> La respuesta correcta es: ${esc(QZM[o.id].o[QZM[o.id].c])}.</div>`}
+
+/* ---------- panel del grupo ---------- */
+function grpStatus(m){$('gstat').textContent=m}
+function grpUI(){const S=NET.S,p=$('gpan');p.hidden=!NET.on;if(!NET.on){$('gbtn').textContent='👥 Grupo';return}
+ $('gcode').textContent=NET.code;$('gmode').textContent=MODES[S.mode];document.querySelectorAll('#gmodes button').forEach(b=>{b.hidden=!isGuide();b.setAttribute('aria-pressed',b.dataset.m===S.mode)});$('greset').hidden=!isGuide();$('greset').disabled=!!S.restartAt;
+ $('gmem').innerHTML=Object.entries(S.members).sort((a,b)=>a[1].slot-b[1].slot).map(([id,m])=>`<li><i style="background:${m.color}"></i><span>${esc(m.name)}${m.guide?' · guía':''}${id===NET.id?' (vos)':''}<small>${esc((OBJS[m.at]||{}).n||'')}</small></span><b>${m.score} ✓</b></li>`).join('');
+ $('grst').hidden=!S.restartAt;if(S.restartAt)$('grstn').textContent=Math.max(0,Math.ceil((S.restartAt-Date.now())/1000));VRH.MEN.dirty=1}
+setInterval(()=>{if(NET.on&&NET.S.restartAt)$('grstn').textContent=Math.max(0,Math.ceil((NET.S.restartAt-Date.now())/1000))},250);
+function grpOpen(){try{$('gname').value=localStorage.getItem('grpname')||''}catch(e){}$('gdlg').hidden=false;$('gname').focus()}
+async function grpGo(host){const name=($('gname').value||'').trim()||(host?'Guía':'Visor');const code=host?String(1000+Math.floor(Math.random()*9000)):($('gcin').value||'').replace(/\D/g,'').slice(0,4);
+ if(!host&&code.length!==4){grpStatus('Escribí el código de 4 números que muestra la guía.');return}try{localStorage.setItem('grpname',name)}catch(e){}
+ grpStatus(host?'Creando la sala…':'Buscando la sala '+code+'…');
+ try{await netStart(host,code,name);$('gdlg').hidden=true;const ii=$('intro');if(ii)ii.hidden=true;grpUI();mqToast(host?'Sala '+code+' creada. Pasá el código a los visores.':'Te uniste a la sala '+code);$('gbtn').textContent='👥 Sala '+code;MQ=null;renderItems();renderInfo()}
+ catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código, que la guía la haya creado y que estén en la misma red.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
+
+const musRot=()=>{if(mode==='obj'&&OBJS[cur].canv&&hasRes(OBJS[cur].id)){tourStep(1);return}if(mode==='obj')objRot+=Math.PI/4;else mapRot+=Math.PI/4},musNext=()=>{if(mode==='obj'){selObj((cur+1)%OBJS.length)}else{ROUTE=ROUTE==='1807'?'1806':'1807';renderItems();renderInfo()}};
+window.VRH=VRH;VRH.setItems(()=>[...(NET.on?[{t:'Grupo · sala '+NET.code+' · modo '+MODES[NET.S.mode]},...(isGuide()?[[...['guiado','equipo','libre'].map(m=>({l:MODES[m],sel:NET.S.mode===m,fn:()=>toHost({k:'mode',m,i:cur})})),{l:'↺ Reiniciar',fn:()=>toHost({k:'reset'}),close:1}]]:[])]:[]),...(mode==='obj'&&OBJS[cur].canv?[{t:'Recorrer el mapa paso a paso'},[{l:'◀ Anterior',fn:()=>tourStep(-1)},{l:TOUR&&TOUR.yr===OBJS[cur].canv?(TOUR.play?'❚❚ Pausa':'▶ Seguir'):'▶ Recorrer',fn:tourToggle},{l:'Siguiente ▶',fn:()=>tourStep(1)}]]:[]),{t:'Ver'},[{l:'Objetos',sel:mode==='obj',fn:()=>setMode('obj')},{l:'Maqueta 1807',sel:mode==='map',fn:()=>setMode('map')}],[{l:'↻ Girar',fn:musRot},{l:mode==='obj'?'Siguiente objeto ▶':'Cambiar recorrido',fn:musNext},{l:SHOWPINS?'Referencias: sí':'Referencias: no',fn:()=>$('pinb').click()}]]);
 /* ---------- realidad virtual y mixta ---------- */
 let xrSession=null,xrRef=null,xrMode=null,anchor=null;
 if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){xrMode='immersive-vr';$('xrb').hidden=false;$('xrb').textContent='Ver en realidad virtual'}else return navigator.xr.isSessionSupported('immersive-ar').then(v=>{if(v){xrMode='immersive-ar';$('xrb').hidden=false;$('xrb').textContent='Ver sobre la mesa (realidad mixta)'}})}).catch(()=>{})}
 $('xrb').addEventListener('click',async()=>{if(xrSession){xrSession.end();return}
  try{const s=await navigator.xr.requestSession(xrMode,{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl,{alpha:true})});try{xrRef=await s.requestReferenceSpace('local-floor')}catch(e){xrRef=await s.requestReferenceSpace('local')}
   anchor=null;$('xrb').textContent='Salir';$('lbls').innerHTML='';
-  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;if(mode==='obj'&&OBJS[cur].canv&&OBJS[cur].id in MRES)tourStep(1)});
+  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;if(mode==='obj'&&OBJS[cur].canv&&hasRes(OBJS[cur].id))tourStep(1)});
   s.addEventListener('squeeze',()=>{if(!VRH.open)musNext()});
   s.addEventListener('end',()=>{VRH.reset();window.__mqs=0;setTimeout(mqChip,0);xrSession=null;$('xrb').textContent=xrMode==='immersive-ar'?'Ver sobre la mesa (realidad mixta)':'Ver en realidad virtual';requestAnimationFrame(frame)});
   s.requestAnimationFrame(xrFrame)}catch(e){$('err').hidden=false;$('err').textContent='No se pudo abrir la realidad virtual desde esta página. Probá abrirla directamente en el navegador del visor.';setTimeout(()=>$('err').hidden=true,6000)}});
@@ -1096,14 +1215,28 @@ function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);con
   gl.enable(gl.DEPTH_TEST);gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,v.projectionMatrix);gl.uniformMatrix4fv(LIT.u.uV,false,v.transform.inverse.matrix);gl.uniform3fv(LIT.u.uSun,SUN);gl.uniform3fv(LIT.u.uCam,[hm[12],hm[13],hm[14]]);gl.uniform1f(LIT.u.uFn,1e4);gl.uniform1f(LIT.u.uFf,2e4);gl.uniform1f(LIT.u.uFlash,0);setTint(null);
   if(mode==='obj'){const o=OBJS[cur];if(!ar)drawM(ROOM,M.id());BASE=M.mul(root,M.ry(objRot));drawM(o.pm,M.id());o.draw(tAcc);if(o.flag)flagDraw(v.projectionMatrix,v.transform.inverse.matrix,M.tr(.03,2.02,0),tAcc);if(o.canv)canvDraw(v.projectionMatrix,v.transform.inverse.matrix,o);drawPins3D(M.mul(v.projectionMatrix,v.transform.inverse.matrix),BASE,[hm[12],hm[13],hm[14]],1)}else{BASE=M.mul(root,M.ry(mapRot));drawM(CITY,M.id());drawRoutes(tAcc)}BASE=root;VRH.draw(v.projectionMatrix,v.transform.inverse.matrix)}}
 $('mqchip').addEventListener('click',mqGoActive);
+$('gbtn').onclick=()=>{if(NET.on){$('gpan').hidden=!$('gpan').hidden;return}grpOpen()};$('ghost').onclick=()=>grpGo(true);$('gjoin').onclick=()=>grpGo(false);$('gcancel').onclick=()=>{$('gdlg').hidden=true};
+$('gcin').addEventListener('keydown',e=>{if(e.key==='Enter')grpGo(false)});document.querySelectorAll('#gmodes button').forEach(b=>b.onclick=()=>toHost({k:'mode',m:b.dataset.m,i:cur}));$('greset').onclick=()=>toHost({k:'reset'});
+if(location.hash==='#grupo')setTimeout(grpOpen,300);if(/[?&]sala=(\d{4})/.test(location.search)){const c=location.search.match(/sala=(\d{4})/)[1];setTimeout(()=>{grpOpen();$('gcin').value=c},300)}
 $('pinb').addEventListener('click',()=>{SHOWPINS=!SHOWPINS;$('pinb').setAttribute('aria-pressed',SHOWPINS);$('pinb').textContent=SHOWPINS?'Referencias: sí':'Referencias: no'});
 setMode('obj');requestAnimationFrame(frame);
-window.__m={setMode,sel:i=>selObj(i),MRES,get MQ(){return MQ},route:r=>{ROUTE=r;renderInfo()},cam:o=>{if(o.yaw!==undefined)yaw=o.yaw;if(o.pitch!==undefined)pitch=o.pitch;if(o.dist)dist=o.dist;auto=false;idle=-999}};
+window.__m={setMode,sel:i=>selObj(i),MRES,get MQ(){return MQ},get NET(){return NET},resOf,mqActive,get cur(){return cur},route:r=>{ROUTE=r;renderInfo()},cam:o=>{if(o.yaw!==undefined)yaw=o.yaw;if(o.pitch!==undefined)pitch=o.pitch;if(o.dist)dist=o.dist;auto=false;idle=-999}};
 
 }
 </script>
 <a id="homeL" class="homeL" href="index.html" hidden aria-label="Volver al inicio de la aplicación">⌂ Inicio</a>
-<style>.mq{margin:6px 0 4px}.mqtag{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}.mq h3{margin:6px 0 10px;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+<style>.gdlg{position:fixed;inset:0;background:rgba(10,8,6,.6);display:flex;align-items:center;justify-content:center;z-index:40}.gdlg[hidden]{display:none!important}
+.gdlg .card{background:#f6f1e7;color:#221a12;border-radius:18px;max-width:430px;width:calc(100% - 32px);padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.4)}.gdlg h2{margin:0 0 6px;color:#221a12}
+.gdlg input{width:100%;box-sizing:border-box;font-size:20px;padding:10px 12px;border:2px solid #b9a98f;border-radius:10px;background:#fff;color:#1a140e;caret-color:#1a140e;color-scheme:light}
+.gdlg .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.gdlg button{font-size:16px;padding:12px 14px;border-radius:12px;border:0;background:#2b5d8a;color:#fff;font-weight:700;cursor:pointer;min-height:48px}.gdlg button.sec{background:#d9cdb8;color:#221a12}
+.gdlg .stat{min-height:20px;color:#8a2b1e;font-size:14px;margin-top:10px}.gdlg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.gpan{position:fixed;left:12px;top:92px;width:250px;background:rgba(20,24,30,.9);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;z-index:12;border:1px solid var(--line)}.gpan .code{font:700 26px monospace;letter-spacing:4px;color:#e8c46a}
+#gmodes{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}#gmodes button,#greset{font:600 13px system-ui,sans-serif;border:0;border-radius:999px;padding:6px 10px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}#gmodes button[aria-pressed=true]{background:#e8c46a;color:#1a1a1a}#greset{margin-top:8px;background:#c0353b}
+.gpan ul{list-style:none;margin:8px 0 0;padding:0}.gpan li{display:flex;align-items:center;gap:8px;padding:3px 0}.gpan li i{width:12px;height:12px;border-radius:50%;flex:none}.gpan li span{flex:1}.gpan li small{display:block;opacity:.65;font-size:12px}.gpan li b{font-size:12px;opacity:.85}
+.grst{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(20,24,30,.94);color:#fff;padding:22px 30px;border-radius:18px;font-size:22px;z-index:28;border:3px solid #ff7a5c}.grst b{color:#ff7a5c;font-size:32px}
+@media(max-width:760px){.gpan{top:auto;bottom:140px;width:220px}}
+@media(min-width:761px) and (max-width:1180px){.info{top:140px}.gpan{top:140px}}
+.mq{margin:6px 0 4px}.mqtag{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}.mq h3{margin:6px 0 10px;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
 .mqo{display:flex;flex-direction:column;gap:8px}.mqo button{white-space:normal;overflow-wrap:anywhere;text-align:left;font:15px/1.35 system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.mqo button[aria-pressed=true]{background:var(--gold);color:#1d1a17;border-color:var(--gold)}
 .mqacts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.mqacts button{flex:1;font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:9px 12px;cursor:pointer;background:rgba(255,255,255,.14);color:var(--ink)}.mqacts #mqok{background:#3fa34d;color:#fff}.mqacts button:disabled{opacity:.4;cursor:default}
 .mqres,.mqans{margin:10px 0;padding:9px 12px;border-radius:10px;font-size:15px;line-height:1.4}.ok.mqres,.ok.mqans{background:rgba(63,163,77,.25);border-left:4px solid #3fa34d}.ko.mqres,.ko.mqans{background:rgba(217,72,59,.25);border-left:4px solid #d9483b}.mqst{font-size:13px;opacity:.75}
