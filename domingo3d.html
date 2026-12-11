@@ -189,22 +189,19 @@ const T_NORTE=texFrom(cnv(512,200,(g)=>{g.fillStyle='rgba(15,25,45,.82)';g.begin
 T_SUR=texFrom(cnv(512,200,(g)=>{g.fillStyle='rgba(15,25,45,.82)';g.beginPath();g.roundRect?g.roundRect(6,6,500,188,26):g.rect(6,6,500,188);g.fill();g.strokeStyle='#fff';g.lineWidth=5;g.stroke();g.fillStyle='#fff';g.textAlign='center';g.font='bold 46px sans-serif';g.fillText('▼ SUR',256,70);g.font='32px sans-serif';g.fillText('Calle Defensa',256,122);g.fillText('hacia la Residencia',256,162)})),
 T_WFLAG=texFrom(cnv(128,96,(g)=>{g.fillStyle='#f4f1ea';g.fillRect(0,0,128,96);g.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<6;i++)g.fillRect(i*22,0,8,96);g.fillStyle='#5a4a3a';g.fillRect(0,0,5,96)})),
 T_DONE=texFrom(cnv(128,128,(g)=>{g.strokeStyle='rgba(180,220,180,.9)';g.lineWidth=7;g.beginPath();g.arc(64,64,50,0,7);g.stroke();g.strokeStyle='#cfe8cf';g.lineWidth=10;g.beginPath();g.moveTo(40,66);g.lineTo(58,82);g.lineTo(90,46);g.stroke()}));
-const GOTO=['El atrio','La azotea de enfrente','Junto al cañón','Calle Defensa'];
-const T_GO=GOTO.map(n=>texFrom(cnv(512,256,g=>{g.fillStyle='rgba(12,22,40,.9)';g.beginPath();g.roundRect?g.roundRect(6,6,500,244,30):g.rect(6,6,500,244);g.fill();g.strokeStyle='#7fc4ff';g.lineWidth=6;g.stroke();
- g.fillStyle='#7fc4ff';g.font='bold 34px sans-serif';g.textAlign='center';try{g.letterSpacing='6px'}catch(e){}g.fillText('IR A…',256,58);try{g.letterSpacing='0px'}catch(e){}
- // ícono de salto: arco punteado que termina en una flecha sobre un punto de llegada
- g.strokeStyle='#fff';g.lineWidth=7;g.setLineDash([12,10]);g.beginPath();g.moveTo(52,196);g.quadraticCurveTo(96,86,140,170);g.stroke();g.setLineDash([]);g.fillStyle='#fff';g.beginPath();g.moveTo(128,152);g.lineTo(150,186);g.lineTo(114,182);g.closePath();g.fill();g.fillStyle='#7fc4ff';g.beginPath();g.ellipse(146,204,30,9,0,0,7);g.fill();g.beginPath();g.ellipse(52,204,16,6,0,0,7);g.fill();
- g.fillStyle='#fff';g.textAlign='left';let fs=52;g.font='bold '+fs+'px Georgia,serif';const words=n.split(' ');let lines=[n];if(g.measureText(n).width>310){const h=Math.ceil(words.length/2);lines=[words.slice(0,h).join(' '),words.slice(h).join(' ')];fs=44;g.font='bold '+fs+'px Georgia,serif'}
- lines.forEach((l,i)=>g.fillText(l,186,lines.length>1?142+i*50:170))})));
+const GOTO=['El atrio','La azotea de enfrente','Junto al cañón','La calle Defensa'];
+const T_GO=GOTO.map(n=>texFrom(cnv(512,112,g=>{g.fillStyle='rgba(12,22,40,.88)';g.beginPath();g.roundRect?g.roundRect(4,4,504,104,52):g.rect(4,4,504,104);g.fill();g.strokeStyle='rgba(127,196,255,.95)';g.lineWidth=5;g.stroke();
+ g.fillStyle='#7fc4ff';g.beginPath();g.arc(56,56,34,0,7);g.fill();g.fillStyle='#0c1628';g.beginPath();g.moveTo(42,38);g.lineTo(76,56);g.lineTo(42,74);g.closePath();g.fill();
+ g.fillStyle='#fff';g.textBaseline='middle';let fs=40;g.font='600 '+fs+'px sans-serif';const t=/^El /.test(n)?'Ir al '+n.slice(3):/^Junto/.test(n)?'Ir '+n.toLowerCase():'Ir a '+n.replace(/^La /,'la ');while(g.measureText(t).width>400&&fs>24){fs-=2;g.font='600 '+fs+'px sans-serif'}g.fillText(t,104,58)})));
 // carteles «IR A…»: un anillo a la altura de la cintura alrededor de quien mira, cada uno en la dirección real del destino
-let GOL=[],GOANC=null,GOHOV=-1;const GOSEP=.6;
+let GOL=[],GOANC=null,GOHOV=-1;const GOSEP=.42;
 function showGo(i){return i!==vp}
 function goLocked(){return false}
-function updGo(camP){if(!GOANC||Math.hypot(camP[0]-GOANC[0],camP[2]-GOANC[1])>1.5)GOANC=[camP[0],camP[2]];else{GOANC[0]+=(camP[0]-GOANC[0])*.08;GOANC[1]+=(camP[2]-GOANC[1])*.08}
+function updGo(camP){if(!GOANC||Math.hypot(camP[0]-GOANC[0],camP[2]-GOANC[1])>7)GOANC=[camP[0],camP[2]];
  const L=[];VPS.forEach((v,i)=>{if(showGo(i))L.push({i,a:Math.atan2(v.x-GOANC[0],v.z-GOANC[1]),d:Math.hypot(v.x-GOANC[0],v.z-GOANC[1])})});
  for(let k=0;k<40&&L.length>1;k++){L.sort((p,q)=>p.a-q.a);for(let j=0;j<L.length;j++){const p=L[j],q=L[(j+1)%L.length];let df=q.a-p.a;if(j===L.length-1)df+=Math.PI*2;if(df<GOSEP){const m=(GOSEP-df)/2;p.a-=m;q.a+=m}}}
- const R=xrSession?1.6:2.1,fy=curFloor();GOL=L.map(o=>({...o,x:GOANC[0]+Math.sin(o.a)*R,y:fy+1.02,z:GOANC[1]+Math.cos(o.a)*R,w:.8,h:.4}))}
-function goHitS(o,d){let best=null,bt=1e9;for(const S of GOL){const c=[S.x-o[0],S.y-o[1],S.z-o[2]],t=c[0]*d[0]+c[1]*d[1]+c[2]*d[2];if(t<0)continue;const q=c[0]*c[0]+c[1]*c[1]+c[2]*c[2]-t*t,r=S.w*.55;if(q<r*r&&t<bt){bt=t;best={i:S.i,t}}}return best}
+ const R=xrSession?2.2:2.6,fy=curFloor();GOL=L.map(o=>({...o,x:GOANC[0]+Math.sin(o.a)*R,y:fy+1.05,z:GOANC[1]+Math.cos(o.a)*R,w:.6,h:.131}))}
+function goHitS(o,d){let best=null,bt=1e9;for(const S of GOL){const c=[S.x-o[0],S.y-o[1],S.z-o[2]],t=c[0]*d[0]+c[1]*d[1]+c[2]*d[2];if(t<0)continue;const q=c[0]*c[0]+c[1]*c[1]+c[2]*c[2]-t*t,r=S.w*.5;if(q<r*r&&t<bt){bt=t;best={i:S.i,t}}}return best}
 function goHit(o,d){const h=goHitS(o,d);return h?h.i:-1}
 function goTo(i){panel=null;setVP(i)}
 const T_TELE=texFrom(cnv(128,128,(g)=>{const r=g.createRadialGradient(64,64,10,64,64,62);r.addColorStop(0,'rgba(120,190,255,.0)');r.addColorStop(.7,'rgba(120,190,255,.55)');r.addColorStop(.85,'rgba(200,230,255,.9)');r.addColorStop(1,'rgba(120,190,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)}));
@@ -678,7 +675,7 @@ refUI($('snd'),{l:'Lugar',b:'Británicos',d:'Defensores'});
 $('snd').addEventListener('click',()=>{sndInit();SND.on=!SND.on;if(SND.bus)SND.bus.gain.value=SND.on?.9:0;$('snd').setAttribute('aria-pressed',SND.on);$('snd').textContent=SND.on?'Sonido: sí':'Sonido: no'});
 let drag=null;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};cv.classList.add('drag');cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!drag||QUEST2D)return;cam.yaw-=(e.clientX-drag.x)*.005;cam.pitch=Math.max(-1.2,Math.min(1.1,cam.pitch-(e.clientY-drag.y)*.005));drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8)$('hint').style.opacity=0});
+cv.addEventListener('pointermove',e=>{if(!xrSession&&(!drag||QUEST2D)){try{const[o,d]=scrRay(e.clientX,e.clientY),h=goHitS(o,d);GOHOV=h?h.i:-1;cv.style.cursor=h?'pointer':''}catch(_){}}if(!drag||QUEST2D)return;cam.yaw-=(e.clientX-drag.x)*.005;cam.pitch=Math.max(-1.2,Math.min(1.1,cam.pitch-(e.clientY-drag.y)*.005));drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8)$('hint').style.opacity=0});
 cv.addEventListener('pointerup',e=>{cv.classList.remove('drag');if(drag&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<(QUEST2D?40:6))pickScreen(e.clientX,e.clientY);drag=null});
 cv.addEventListener('pointercancel',()=>{drag=null;cv.classList.remove('drag')});
 const keyOK=e=>!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName));
@@ -694,7 +691,8 @@ const dir=(yaw,pitch)=>[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos
 function viewMat(){return M.mul(M.mul(M.rx(-cam.pitch),M.ry(-cam.yaw)),M.tr(-cam.x,-cam.y,-cam.z))}
 let PROJ=M.id(),VIEW=M.id();
 function hitTest(o,d){let best=null,bd=1e9;for(const it of TXT){const p=it.p,cx=p[0]-o[0],cy=p[1]-o[1],cz=p[2]-o[2],t=cx*d[0]+cy*d[1]+cz*d[2];if(t<0)continue;const dx=cx-d[0]*t,dy=cy-d[1]*t,dz=cz-d[2]*t,r=.55+t*.012;if(dx*dx+dy*dy+dz*dz<r*r&&t<bd){bd=t;best=it}}return best}
-function pickScreen(sx,sy){const r=cv.getBoundingClientRect(),nx=(sx-r.left)/r.width*2-1,ny=-((sy-r.top)/r.height*2-1);const IV=M.inv(M.mul(PROJ,VIEW));const a=M.tp(IV,nx,ny,-1),b=M.tp(IV,nx,ny,1);const o=[a[0]/a[3],a[1]/a[3],a[2]/a[3]],e=[b[0]/b[3],b[1]/b[3],b[2]/b[3]];let d=[e[0]-o[0],e[1]-o[1],e[2]-o[2]];const l=Math.hypot(...d);d=d.map(v=>v/l);const g=goHit(o,d);if(g>=0){goTo(g);return}const it=hitTest(o,d);if(it)openInfo(it)}
+function scrRay(sx,sy){const r=cv.getBoundingClientRect(),nx=(sx-r.left)/r.width*2-1,ny=-((sy-r.top)/r.height*2-1);const IV=M.inv(M.mul(PROJ,VIEW));const a=M.tp(IV,nx,ny,-1),b=M.tp(IV,nx,ny,1);const o=[a[0]/a[3],a[1]/a[3],a[2]/a[3]],e=[b[0]/b[3],b[1]/b[3],b[2]/b[3]];let d=[e[0]-o[0],e[1]-o[1],e[2]-o[2]];const l=Math.hypot(...d);return[o,d.map(v=>v/l)]}
+function pickScreen(sx,sy){const[o,d]=scrRay(sx,sy);const g=goHit(o,d);if(g>=0){goTo(g);return}const it=hitTest(o,d);if(it)openInfo(it)}
 function openInfo(it){found.add(it.id);$('cnt').textContent=found.size;$('itag').textContent=TAGS[it.tag];$('itag').dataset.k=it.tag;$('it').textContent=it.t;$('ib').innerHTML=it.b+(found.size===TXT.length?'<p class="src"><b>¡Descubriste todo!</b> Ahora pensá: ¿por qué un ejército profesional terminó rindiéndose ante vecinos y milicias?</p>':'');$('info').hidden=false;$('hint').style.opacity=0;showPanel(it)}
 
 /* ---------- panel en el mundo (para RV) ---------- */
@@ -832,7 +830,7 @@ function render(P,V,camP,t,ctrl){RIGCAM=camP;if(HQ){shadowPass(t);gl.activeTextu
  if(!window.NOMARK){const ob=refObst(TXT,camP,d=>.6+d*.02);for(const q of [[0,8.2,-30],[0,8.2,52]]){const hd=Math.max(.5,Math.hypot(q[0]-camP[0],q[2]-camP[2]));ob.push([Math.atan2(q[0]-camP[0],q[2]-camP[2]),Math.atan2(q[1]-camP[1],hd),Math.atan2(1.8,hd),Math.atan2(.75,hd)])}drawRefs(REFS.filter(r=>r.v.includes(vp)),camP,ob,V);gl.disable(gl.DEPTH_TEST)}
  if(!window.NOMARK)for(const it of TXT){const d=Math.hypot(it.p[0]-camP[0],it.p[2]-camP[2]);if(d>55)continue;const s=.6+d*.02,pul=1+Math.sin(t*4)*.12;bill(found.has(it.id)?T_DONE:T_RING,it.p[0],it.p[1],it.p[2],s*(found.has(it.id)?.8:pul),[1,1,1,found.has(it.id)?.7:1],camP)}
  if(!window.NOMARK){gl.bindTexture(gl.TEXTURE_2D,T_NORTE);bill(T_NORTE,0,8.2,-30,3.4,[1,1,1,.95],camP,1.33);bill(T_SUR,0,8.2,52,3.4,[1,1,1,.95],camP,1.33)}
- if(!window.NOMARK){VPS.forEach((v,i)=>{if(i===vp)return;gl.bindTexture(gl.TEXTURE_2D,T_TELE);gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.tr(v.x,v.fy+.03,v.z),M.rx(-Math.PI/2)),M.sc(1.4,1.4,1)));gl.uniform4fv(TEX.u.uK,[1,1,1,.8+Math.sin(t*3)*.1]);gl.drawArrays(gl.TRIANGLES,0,6)});for(const S of GOL){const k=GOHOV===S.i?1.15:1;bill(T_GO[S.i],S.x,S.y,S.z,S.w*k,[1,1,1,GOHOV===S.i?1:.93],camP,S.h*k)}}
+ if(!window.NOMARK){VPS.forEach((v,i)=>{if(i===vp)return;gl.bindTexture(gl.TEXTURE_2D,T_TELE);gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.tr(v.x,v.fy+.03,v.z),M.rx(-Math.PI/2)),M.sc(1.4,1.4,1)));gl.uniform4fv(TEX.u.uK,[1,1,1,.8+Math.sin(t*3)*.1]);gl.drawArrays(gl.TRIANGLES,0,6)});for(const S of GOL){const k=GOHOV===S.i?1.25:1;bill(T_GO[S.i],S.x,S.y,S.z,S.w*k,[1,1,1,GOHOV===S.i?1:.5],camP,S.h*k)}}
  vrUIDraw();
  if(panel){gl.bindTexture(gl.TEXTURE_2D,T_PANEL);gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.tr(panel.x,panel.y,panel.z),M.ry(panel.yaw)),M.sc(1.1,.69,1)));gl.uniform4fv(TEX.u.uK,[1,1,1,1]);gl.drawArrays(gl.TRIANGLES,0,6)}
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND)}
