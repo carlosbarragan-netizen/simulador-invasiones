@@ -877,6 +877,8 @@ const OBJS=[
  {id:'mapa1807',n:'Mapa de 1807',ped:.02,ty:1.5,d:3.9,canv:1807,draw(t){drawM(EASEL,M.id())},
   h:'Mapa de la segunda invasión (1806-1807)',p:'<p>Después de la Reconquista llegaron refuerzos británicos. En octubre de 1806 tomaron Maldonado y el 3 de febrero de 1807, tras un duro asedio, Auchmuty ocupó Montevideo, que fue la base de la nueva expedición.</p><p>El 28 de junio de 1807, Whitelocke desembarcó en la Ensenada de Barragán con cerca de 8.000 hombres. Cruzó el Riachuelo por el Paso Chico y el 2 de julio derrotó a Liniers en los Corrales de Miserere. El 5 de julio sus columnas entraron a la ciudad y quedaron atrapadas; el 7 firmó la capitulación.</p>',l:['La línea roja cortada: los movimientos por agua, de Maldonado a Montevideo y de Montevideo a la Ensenada.','La línea roja llena: la marcha por tierra hasta el Paso Chico y Miserere.','Las flechas finas sobre la ciudad: las columnas del 5 de julio, que entraron por calles paralelas hacia el río.'],s:'Mapa esquemático: costas y recorridos aproximados.'}];
 const STAND=mk(g=>{for(const z of[-.45,.45]){g.box(-.03,0,z-.03,.03,.12,z+.03,'#4a3424');g.box(-.05,.1,z-.05,-.02,.17,z+.05,'#4a3424');g.box(.02,.1,z-.05,.05,.17,z+.05,'#4a3424')}});
+// orden de presentación de las piezas
+{const ORD=['mapa1806','mapa1807','barco','gb','pat','bandera','canon','fusil','morrion'];OBJS.sort((x,y)=>ORD.indexOf(x.id)-ORD.indexOf(y.id))}
 OBJS.forEach(o=>o.pm=pedestal(o.ped,o.id==='barco'?.75:o.canv?1.25:o.id==='gb'||o.id==='pat'||o.id==='bandera'?.5:.55));
 /* ---------- maqueta de la ciudad (unidades: cuadras) ---------- */
 const CX=z=>z<-3?.9+.6*(z+3):z>3?.9+.35*(z-3):.9;
