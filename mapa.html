@@ -43,6 +43,7 @@ html,body{background:#f6e3ad}
 button{border:2.5px solid var(--ink);border-radius:6px;box-shadow:2px 2px 0 var(--ink);background:#fff6d8;font-weight:700}
 button:active{transform:translate(2px,2px);box-shadow:none}
 #steps button[aria-current="true"]{background:var(--acc);color:#fff;border-color:var(--ink)}
+#steps{flex:0 1 auto;gap:8px;overflow:visible}#steps .yb{font-size:15px;padding:8px 14px;font-weight:700;white-space:nowrap}#steps .yb[aria-pressed="true"]{background:var(--acc);color:#fff}#prog{flex:1 1 160px;min-width:0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}#prog i{display:inline-flex;gap:4px}#prog i b{width:9px;height:9px;border-radius:50%;background:#c9b48a;border:1px solid var(--ink)}#prog i b.on{background:var(--acc)}#prog i b.done{background:var(--ink)}#prog span{overflow:hidden;text-overflow:ellipsis}.opt{display:flex;gap:4px;margin-left:auto}.opt button{min-width:40px;padding:6px 8px}.opt button[aria-pressed="false"]{opacity:.55}
 #steps button.y{background:var(--ink);color:#ffd84d;border-color:var(--ink);font-family:Bangers,Impact,sans-serif;letter-spacing:.06em;font-weight:400;font-size:15px}
 #card{background:#fff6d8;border:3px solid var(--ink);border-radius:4px;box-shadow:5px 5px 0 var(--ink);position:relative}
 #card .k{font:400 15px Bangers,Impact,sans-serif;letter-spacing:.08em}
@@ -58,7 +59,7 @@ body.notext #side{display:none}
  <div id="main"><div id="cvbox"><canvas id="c" aria-label="Mapa animado de las expediciones británicas al Río de la Plata"></canvas></div>
   <aside id="side"><div id="card" aria-live="polite"><div class="k" id="kk"></div><h2 id="hh"></h2><p id="pp"></p></div><div id="legend"></div><div id="note">Mapa esquemático: costas simplificadas y rutas aproximadas.<span id="vozinfo"></span></div></aside>
  </div>
- <div id="bar"><button id="prev" aria-label="Paso anterior">◀</button><button id="play">▶ Reproducir</button><button id="next" aria-label="Paso siguiente">▶</button><button id="amb" aria-pressed="true" title="Sonido ambiente">♫ Ambiente: sí</button><button id="voz" aria-pressed="false" title="Activar o desactivar la voz que lee el relato">🗣 Voz del relato: no</button><button id="txt" aria-pressed="true" title="Mostrar u ocultar el texto">📖 Texto</button><div id="steps"></div></div>
+ <div id="bar"><div id="steps"></div><span id="prog" aria-live="polite"></span><button id="prev" aria-label="Paso anterior" title="Paso anterior">◀</button><button id="next" aria-label="Paso siguiente" title="Paso siguiente">▶</button><span class="opt"><button id="amb" aria-pressed="true" title="Sonido ambiente: sí">♫</button><button id="voz" aria-pressed="false" title="Voz que lee el relato: no">🗣</button><button id="txt" aria-pressed="true" title="Mostrar u ocultar el texto">📖</button></span></div>
 </div>
 <script>
 "use strict";
@@ -400,17 +401,17 @@ function rankVoz(v){const l=(v.lang||'').replace('_','-').toLowerCase(),n=(v.nam
 function pickVoz(){if(!TTS)return null;const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang||''));vs.sort((a,b)=>rankVoz(a)-rankVoz(b));VOZ=vs[0]||null;
  const el=$('vozinfo');if(el)el.textContent=!VOZ?'':rankVoz(VOZ)<1?' Voz: '+VOZ.name+'.':rankVoz(VOZ)<8?' Este dispositivo no tiene voz argentina; se usa '+VOZ.name+' (latinoamericana).':' Este dispositivo solo tiene voz de España ('+VOZ.name+').';return VOZ}
 if(TTS){pickVoz();speechSynthesis.onvoiceschanged=pickVoz}
-function vozAviso(){voz=false;$('voz').setAttribute('aria-pressed',false);$('voz').textContent='🗣 Voz del relato: no';const el=$('vozinfo');if(el)el.textContent=' Este navegador no tiene voz para leer el relato. Abrí el mapa en Chrome o Edge de la computadora para escucharlo.';$('note').style.display='block';alertMsg()}
+function vozAviso(){voz=false;$('voz').setAttribute('aria-pressed',false);$('voz').title='Voz que lee el relato: no';const el=$('vozinfo');if(el)el.textContent=' Este navegador no tiene voz para leer el relato. Abrí el mapa en Chrome o Edge de la computadora para escucharlo.';$('note').style.display='block';alertMsg()}
 function alertMsg(){let m=$('vozmsg');if(!m){m=document.createElement('div');m.id='vozmsg';m.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9;max-width:90%;background:#2b2118;color:#f4ead6;padding:10px 14px;border-radius:8px;font:600 14px system-ui,sans-serif;text-align:center';document.body.appendChild(m)}m.textContent='Este navegador no tiene voz para leer el relato. Para escucharlo, abrí el mapa en Chrome o Edge de la computadora.';m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>m.hidden=true,7000)}
 function hush(){sayId++;spokeDone=true;try{speechSynthesis.cancel()}catch(e){}}
 function say(text){hush();if(!TTS)return;const id=sayId;spokeDone=false;sayLen=text.length;let tStart=0;setTimeout(()=>{if(id===sayId)spokeDone=true},text.length*80+4000);const parts=text.split(/(?<=[.!?;:])\s+/).filter(x=>x.trim());let k=0;
  const next=()=>{if(id!==sayId)return;if(k>=parts.length){spokeDone=true;if(tStart){const el=(performance.now()-tStart)/1000;if(el>1.5){const c=text.length/el;CPS=Math.max(10,Math.min(26,CPS*.4+c*.6))}}return}const u=new SpeechSynthesisUtterance(parts[k++].trim());const v=VOZ||pickVoz();if(v){u.voice=v;u.lang=v.lang}else u.lang='es-AR';u.rate=1.4;u.onstart=()=>{if(!tStart)tStart=performance.now();SPOKE=true};if(!SPOKE&&k===1)setTimeout(()=>{if(!SPOKE&&id===sayId&&voz){hush();vozAviso()}},3500);u.onend=next;u.onerror=()=>{spokeDone=true};speechSynthesis.speak(u)};next()}
 function narrate(){const s=STEPS[cur];if(voz)say(s.k.replace(/\s*–\s*/g,' a ')+'. '+s.t+'. '+s.p)}
-$('voz').onclick=()=>{if(!TTS){vozAviso();return}voz=!voz;$('voz').setAttribute('aria-pressed',voz);$('voz').textContent=voz?'🗣 Voz del relato: sí':'🗣 Voz del relato: no';if(voz)narrate();else hush()};
+$('voz').onclick=()=>{if(!TTS){vozAviso();return}voz=!voz;$('voz').setAttribute('aria-pressed',voz);$('voz').title=voz?'Voz que lee el relato: sí':'Voz que lee el relato: no';if(voz)narrate();else hush()};
 function legTiming(s){let n=s.legs.length;return s.legs.map((L,i)=>s.v==='city'&&L.m==='att'?[0,1]:[i/n,(i+1)/n])}
 function go(i,instant){cur=i;const s=STEPS[i];s.doneAt=0;s._snd=0;for(const k in BPOS)delete BPOS[k];vFrom=view.slice();vTo=fit(stepBox(s));vT=instant?1:0;if(instant)view=vTo.slice();t0=performance.now()+(instant?0:900);
  $('kk').textContent=s.k;$('kk').style.color=C[(REFS[i]&&REFS[i][0][0])||s.legs[0].c];$('hh').textContent=s.t;$('pp').textContent=s.p;
- document.querySelectorAll('#steps button[data-i]').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===i));legend(i);try{const cb=document.querySelector('#steps button[aria-current="true"]');if(cb){const st=$('steps');st.scrollLeft=Math.max(0,cb.offsetLeft-st.offsetLeft-st.clientWidth/2+cb.offsetWidth/2)}}catch(e){}if(voz)narrate();else spokeDone=true}
+ legend(i);if(typeof updBar==='function')updBar();if(voz)narrate();else spokeDone=true}
 /* ---------- sonido ambiente sintetizado (sin archivos): se activa con el primer toque ---------- */
 const SND={ctx:null,on:true,bus:null,noise:null,L:{}};
 function sndInit(){if(SND.ctx){if(SND.ctx.state==='suspended')SND.ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;let c;try{c=new AC()}catch(e){return}SND.ctx=c;
@@ -435,7 +436,7 @@ function sndDrum(pan,acc,v=1){if(!sndReady())return;const c=SND.ctx,o=sndOut(pan
 function sndShot(pan,v=1,far=0){if(!sndReady())return;const c=SND.ctx,o=sndOut(pan),t=c.currentTime+.01+Math.random()*.03;sndNoise(o,t,far?1500:5200,far?200:400,far?.9:.55,(far?.35:.8)*v);sndTone(o,t,far?70:110,35,far?.8:.35,(far?.25:.4)*v)}
 function sndCannon(pan,v=1){if(!sndReady())return;const c=SND.ctx,o=sndOut(pan),t=c.currentTime+.01;sndNoise(o,t,1800,90,2.2,1.1*v);sndTone(o,t,62,24,1.8,.9*v)}
 function sndWave(pan,v=1){if(!sndReady())return;const c=SND.ctx,o=sndOut(pan),t=c.currentTime+.02;const n=c.createBufferSource();n.buffer=SND.noise;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(300,t);f.frequency.linearRampToValueAtTime(1400,t+1.1);f.frequency.linearRampToValueAtTime(400,t+2.6);const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12*v,t+1.1);g.gain.linearRampToValueAtTime(0,t+2.8);n.connect(f);f.connect(g);g.connect(o);n.start(t);n.stop(t+3)}
-function sndToggle(btn){sndInit();SND.on=!SND.on;if(SND.bus)SND.bus.gain.setTargetAtTime(SND.on?SNDVOL:0,SND.ctx.currentTime,.1);btn.setAttribute('aria-pressed',SND.on);btn.textContent=SND.on?'♫ Ambiente: sí':'♫ Ambiente: no'}
+function sndToggle(btn){sndInit();SND.on=!SND.on;if(SND.bus)SND.bus.gain.setTargetAtTime(SND.on?SNDVOL:0,SND.ctx.currentTime,.1);btn.setAttribute('aria-pressed',SND.on);btn.title=SND.on?'Sonido ambiente: sí':'Sonido ambiente: no'}
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>sndInit(),{passive:true}));
 
 const SNDVOL=.7;const SQ={wave:1,drum:-1,shot:1,gull:5,bird:3,duck:1};
@@ -468,15 +469,18 @@ PLACED=[];
  if(bk>0)FX[cur].forEach(([k,t],i)=>burst(k,t,bk,i));
  sndMap(now,MOV,s,bk);
  const prog=done?1:0;
- if(playing&&prog>=1&&(!voz||spokeDone)){playT+=16;if(playT>(voz?1000:2600)){playT=0;const n=IDX.indexOf(cur);if(n<IDX.length-1)go(IDX[n+1]);else{playing=false;$('play').textContent='▶ Reproducir'}}}
+ if(playing&&prog>=1&&(!voz||spokeDone)){playT+=16;if(playT>(voz?1000:2600)){playT=0;const n=IDX.indexOf(cur);if(n<IDX.length-1&&STEPS[IDX[n+1]].ch===(playCh||STEPS[cur].ch))go(IDX[n+1]);else{playing=false;updBar()}}}
  requestAnimationFrame(frame)}
 // barra de pasos
-{let lastCh=null;for(const i of IDX){const s=STEPS[i];if(s.ch!==lastCh){lastCh=s.ch;const y=document.createElement('button');y.className='y';y.textContent=s.ch;y.tabIndex=-1;$('steps').appendChild(y)}
- const b=document.createElement('button');b.dataset.i=i;b.textContent=(IDX.indexOf(i)+1)+'. '+s.k.replace(/ de 180\d/g,'').replace(/^(\d+) al /,'$1–');b.title=s.t;b.onclick=()=>{stop();go(i)};$('steps').appendChild(b)}}
-function stop(){playing=false;$('play').textContent='▶ Reproducir'}
+let playCh=null;const CHS=[...new Set(IDX.map(i=>STEPS[i].ch))],CHN={'1806':'1806 · Primera invasión','1807':'1807 · Segunda invasión'};
+for(const ch of CHS){const b=document.createElement('button');b.className='yb';b.dataset.ch=ch;b.setAttribute('aria-pressed',false);b.textContent='▶ '+CHN[ch];b.title='Reproducir toda la invasión de '+ch;b.onclick=()=>playChap(ch);$('steps').appendChild(b)}
+function chIdx(ch){return IDX.filter(i=>STEPS[i].ch===ch)}
+function updBar(){const s=STEPS[cur],L=chIdx(s.ch),n=L.indexOf(cur);$('prog').innerHTML='<i>'+L.map((x,k)=>'<b class="'+(k===n?'on':k<n?'done':'')+'"></b>').join('')+'</i><span>Paso '+(n+1)+' de '+L.length+' · '+s.k.replace(/ de 180\d/g,'')+'</span>';
+ document.querySelectorAll('#steps .yb').forEach(b=>{const on=playing&&playCh===b.dataset.ch;b.setAttribute('aria-pressed',on);b.textContent=(on?'❚❚ Pausa · ':'▶ ')+CHN[b.dataset.ch]})}
+function playChap(ch){if(playing&&playCh===ch){stop();return}playCh=ch;playing=true;playT=0;const L=chIdx(ch);if(STEPS[cur].ch!==ch||L.indexOf(cur)===L.length-1)go(L[0]);updBar()}
+function stop(){playing=false;updBar()}
 $('prev').onclick=()=>{stop();const n=IDX.indexOf(cur);if(n>0)go(IDX[n-1])};
 $('next').onclick=()=>{stop();const n=IDX.indexOf(cur);if(n<IDX.length-1)go(IDX[n+1])};
-$('play').onclick=()=>{if(playing){stop();return}playing=true;playT=0;$('play').textContent='❚❚ Pausa';const n=IDX.indexOf(cur);if(n===IDX.length-1)go(IDX[0])};
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
 // leyenda
 addEventListener('resize',()=>{vTo=fit(VW[STEPS[cur].v]);if(vT>=1)view=vTo.slice()});
