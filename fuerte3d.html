@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>El Fuerte de Buenos Aires en 1807 · Recorrido 3D</title>
 <style>
-:root{--ink:#2b2118;--paper:#f4ead6;--acc:#9b2d20;--line:rgba(43,33,24,.18)}
+:root{--gold:#e8c46a;--ink:#2b2118;--paper:#f4ead6;--acc:#9b2d20;--line:rgba(43,33,24,.18)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#cfd8de;font-family:Georgia,"Times New Roman",serif;color:var(--ink)}
 canvas{display:block;width:100vw;height:100vh;touch-action:none}
@@ -42,6 +42,27 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
 #refleg .rk.d{background:#1f4e8c;color:#fff;border-color:#0a1f3d;border-radius:20px}
 #refb{pointer-events:auto}#refleg{pointer-events:auto}
 </style>
+<style>.gdlg{position:fixed;inset:0;background:rgba(10,8,6,.6);display:flex;align-items:center;justify-content:center;z-index:40}.gdlg[hidden]{display:none!important}
+.gdlg .card{background:#f6f1e7;color:#221a12;border-radius:18px;max-width:430px;width:calc(100% - 32px);padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.4)}.gdlg h2{margin:0 0 6px;color:#221a12}
+.gdlg input{width:100%;box-sizing:border-box;font-size:20px;padding:10px 12px;border:2px solid #b9a98f;border-radius:10px;background:#fff;color:#1a140e;caret-color:#1a140e;color-scheme:light}
+.gdlg .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.gdlg button{font-size:16px;padding:12px 14px;border-radius:12px;border:0;background:#2b5d8a;color:#fff;font-weight:700;cursor:pointer;min-height:48px}.gdlg button.sec{background:#d9cdb8;color:#221a12}
+.gdlg .stat{min-height:20px;color:#8a2b1e;font-size:14px;margin-top:10px}.gdlg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.gpan{position:fixed;left:12px;top:92px;width:250px;background:rgba(20,24,30,.9);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;z-index:12;border:1px solid var(--line)}.gpan .code{font:700 26px monospace;letter-spacing:4px;color:#e8c46a}
+#gmodes{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}#gmodes button,#greset{font:600 13px system-ui,sans-serif;border:0;border-radius:999px;padding:6px 10px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}#gmodes button[aria-pressed=true]{background:#e8c46a;color:#1a1a1a}#greset{margin-top:8px;background:#c0353b}
+.gpan ul{list-style:none;margin:8px 0 0;padding:0}.gpan li{display:flex;align-items:center;gap:8px;padding:3px 0}.gpan li i{width:12px;height:12px;border-radius:50%;flex:none}.gpan li span{flex:1}.gpan li small{display:block;opacity:.65;font-size:12px}.gpan li b{font-size:12px;opacity:.85}
+.grst{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(20,24,30,.94);color:#fff;padding:22px 30px;border-radius:18px;font-size:22px;z-index:28;border:3px solid #ff7a5c}.grst b{color:#ff7a5c;font-size:32px}
+@media(max-width:760px){.gpan{top:auto;bottom:140px;width:220px}}
+@media(min-width:761px) and (max-width:1180px){.info{top:140px}.gpan{top:140px}}
+.mq{margin:6px 0 4px}.mqtag{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}.mq h3{margin:6px 0 10px;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.mqo{display:flex;flex-direction:column;gap:8px}.mqo button{white-space:normal;overflow-wrap:anywhere;text-align:left;font:15px/1.35 system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.mqo button[aria-pressed=true]{background:var(--gold);color:#1d1a17;border-color:var(--gold)}
+.mqacts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.mqacts button{flex:1;font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:9px 12px;cursor:pointer;background:rgba(255,255,255,.14);color:var(--ink)}.mqacts #mqok{background:#3fa34d;color:#fff}.mqacts button:disabled{opacity:.4;cursor:default}
+.mqres,.mqans{margin:10px 0;padding:9px 12px;border-radius:10px;font-size:15px;line-height:1.4}.ok.mqres,.ok.mqans{background:rgba(63,163,77,.25);border-left:4px solid #3fa34d}.ko.mqres,.ko.mqans{background:rgba(217,72,59,.25);border-left:4px solid #d9483b}.mqst{font-size:13px;opacity:.75}
+.ms{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;margin-right:6px;font:700 12px system-ui;vertical-align:-3px}.ms.ok{background:#2f9e44;color:#fff}.ms.ko{background:#d9342b;color:#fff}.ms.q{background:#f2b630;color:#1d1a17}
+.mqchip{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);background:#f2b630;color:#1d1a17;border:0;border-radius:999px;padding:7px 8px;font:600 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}.mqchip .qd{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1d1a17;color:#f2b630;font:700 16px Georgia,serif}.mqchip b{background:#1d1a17;color:#fff;border-radius:999px;padding:5px 12px}#mqchipt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtoast{position:fixed;left:50%;top:64px;transform:translate(-50%,-10px);z-index:31;background:rgba(22,19,16,.95);border-left:4px solid #e0a526;border-radius:10px;padding:9px 14px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}.mtoast.on{opacity:1;transform:translate(-50%,0)}
+.tour{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:rgba(242,182,48,.12);border:1px solid rgba(242,182,48,.45)}.tbtns{display:flex;gap:6px;flex-wrap:wrap}.tbtns button{font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:7px 12px;background:#f2b630;color:#1d1a17;cursor:pointer;min-height:36px}.tbtns button#tstop{background:rgba(255,255,255,.15);color:inherit}#tcap{margin:8px 0 0;font-size:14px;line-height:1.4}
+.homeL{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;background:rgba(22,19,16,.82);color:#f4efe6!important;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 11px;font:700 13px "Atkinson Hyperlegible",system-ui,sans-serif;text-decoration:none;min-height:30px;width:fit-content}.homeL:hover,.homeL:focus-visible{background:#2b5d8a}.homeL[hidden]{display:none}.homeL.fx{position:fixed;left:10px;top:10px;z-index:60;margin:0}.homeL+h1,.homeL+*{margin-top:0}</style><style>.fq{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(760px,calc(100vw - 32px));max-height:62vh;overflow:auto;background:rgba(24,20,17,.96);color:#f4efe6;border-radius:14px;padding:14px 18px 12px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:14;font-family:system-ui,sans-serif}.fq[hidden]{display:none}.fqx{float:right;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 11px;font-size:16px}.fq .fqc{font-family:Georgia,serif;font-size:16px;line-height:1.5;margin:8px 0 4px}.fq .mq h3{color:#fff}
+[hidden]{display:none!important}.mqchip{top:112px!important}body.embed .mqchip{top:60px!important}.fq{--ink:#f4efe6;--line:rgba(255,255,255,.22)}.fq .mqo button:hover{background:rgba(127,196,255,.22)}.fq .mqo button[aria-pressed=true]{color:#1d1a17}body.embed .fq{bottom:10px;max-height:56vh}.gpan{top:96px}#gbtn{background:#2b5d8a;color:#fff;border-color:#2b5d8a}button:disabled{opacity:.45;cursor:not-allowed}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -51,6 +72,7 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
   <button id="bTour" class="on">Recorrido guiado</button>
   <button id="bWalk">Caminar libre</button>
   <button id="bXR" hidden>Entrar en realidad virtual</button>
+  <button id="gbtn">👥 En grupo</button>
   <button id="bHelp">? Cómo se usa</button>
  </div>
 </div>
@@ -58,7 +80,27 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
  <button id="ctog" aria-expanded="true">Ocultar texto ▾</button><div class="k" id="kk"></div><h2 id="hh"></h2><p id="pp"></p>
  <div id="nav"><button id="prev">◀ Anterior</button><button id="play">▶ Automático</button><button id="next">Siguiente ▶</button><div id="dots"></div></div>
 </div>
+<div class="gdlg" id="gdlg" hidden role="dialog" aria-labelledby="gdlgh"><div class="card">
+ <h2 id="gdlgh">Museo en grupo</h2>
+ <p>Hasta 4 visores y una guía mirando las mismas piezas. La guía crea la sala y los demás se unen con el código.</p>
+ <label for="gname">Tu nombre</label><input id="gname" maxlength="14" autocomplete="off" placeholder="Por ejemplo: Ana">
+ <div class="row"><button id="ghost">Crear sala (guía)</button></div>
+ <label for="gcin">Código de la sala</label><input id="gcin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+ <div class="row"><button id="gjoin">Unirme</button><button class="sec" id="gcancel">Cancelar</button></div>
+ <div class="stat" id="gstat" aria-live="polite"></div>
+</div></div>
+<div class="gpan" id="gpan" hidden aria-live="polite">
+ <div>Sala <span class="code" id="gcode"></span></div>
+ <div>Modo: <b id="gmode"></b></div>
+ <div id="gmodes"><button data-m="guiado">Guiado</button><button data-m="equipo">Equipo</button><button data-m="libre">Libre</button></div>
+ <ul id="gmem"></ul>
+ <button id="greset">Reiniciar desafío</button>
+</div>
+<div class="grst" id="grst" hidden role="status">Las preguntas se reinician en <b id="grstn">5</b> s</div>
+<button class="mqchip" id="mqchip" hidden><span class="qd">?</span><span id="mqchipt"></span><b>Responder</b></button>
+<div class="fq" id="fq" hidden aria-live="polite"></div>
 <div id="help" hidden><button id="hClose" style="float:right">Cerrar ✕</button><h2>Cómo se usa</h2>
+<h3>Preguntas</h3><ul><li>En cada espacio hay círculos con «?»: solo se ven los del lugar donde estás. Tocalos (o apuntalos con el gatillo en el visor) para responder. Primero aparece la pregunta y, al confirmar, la respuesta y el contexto.</li><li>Hay una sola pregunta abierta por vez: si dejás una pendiente, el botón «? Pregunta» te lleva de vuelta.</li><li><b>👥 En grupo:</b> la guía crea una sala y los visores entran con el código. Guiado: la guía mueve a todos y cierra la votación. Equipo: cada uno se mueve solo y la pregunta es del grupo. Libre: cada uno responde por su cuenta.</li></ul>
 <h3>En la computadora</h3><ul>
 <li><b>Recorrido guiado:</b> «Siguiente ▶» / «◀ Anterior» o las flechas del teclado. «▶ Automático» pasa solo cada 9 segundos (ideal para el televisor).</li>
 <li>Arrastrá con el mouse para girar alrededor de la vista.</li>
@@ -67,8 +109,8 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
 <li>Abrí esta página en el navegador del Quest (mismo enlace).</li>
 <li>Tocá «Entrar en realidad virtual».</li>
 <li>Son 5 paradas fijas: no hace falta caminar. En cada una hay un cartel abajo: bajá la mirada para leerlo. El botón A o X lo oculta y lo vuelve a mostrar.</li>
-<li>Gatillo: parada siguiente. Botón lateral (de agarre): parada anterior.</li>
-<li>Mirá alrededor girando la cabeza (o la palanca derecha, si estás sentado).</li>
+<li>Gatillo sobre un «?»: abrir la pregunta. Gatillo en otro lugar: parada siguiente. Botón lateral (de agarre): parada anterior. Botón B o Y: menú.</li>
+<li>Mirá alrededor girando la cabeza o con la palanca derecha: el giro es continuo y más rápido cuanto más la inclinás.</li>
 <li>Para salir: botón Meta (Oculus) del control derecho.</li></ul>
 <p style="font-size:13px;opacity:.75">La realidad virtual todavía no se probó en un visor: si algo no responde, avisá.</p></div>
 <div id="walkhelp">Arrastrá para mirar · W A S D o flechas para caminar (o los botones) · Shift para correr</div>
@@ -1128,6 +1170,63 @@ const REFS=[
  R3('Mástil','l',30,36,14,[3,4]),R3('Casa de los Virreyes','l',59,34.5,11,[3,4]),R3('Aljibe','l',22,50,3.4,[3]),R3('Capilla','l',33,60,12.6,[4]),
  {t:'Cañones del baluarte',k:'l',p:canNE,v:[5]},R3(GBP?'Centinela británico':'Centinela español',GBP?'b':'d',94,108,Ht+2.1,[5]),R3('Muelle','l',250,225.5,-2.9,[5,6]),
  R3('Barranca','l',146,30,-1.6,[6])];
+/* ---------- puntos de pregunta del Fuerte: cada uno pertenece a uno o más espacios (paradas) ----------
+   p: coordenadas de plano (x este, y norte, z arriba). Solo se ven desde su espacio y las paredes los tapan. */
+const HOTS=[
+ {id:'fuerte',n:'El Fuerte',s:[0,1],p:[-0.7,52.6,16.2],h:'¿Qué era el Fuerte?',c:'El Fuerte de Buenos Aires era la sede del gobierno del Virreinato del Río de la Plata. Adentro vivía y trabajaba el virrey, el representante del rey de España, y funcionaban oficinas, cuarteles y depósitos. Quien controlaba el Fuerte controlaba el gobierno de la ciudad: por eso en 1806 Beresford lo ocupó apenas entró.'},
+ {id:'barranca',n:'La barranca',s:[0,6],p:[150,20,4],h:'¿Dónde estaba el Fuerte?',c:'Estaba sobre la barranca, a orillas del Río de la Plata, al lado de la Plaza Mayor (hoy, la Casa Rosada ocupa ese lugar). Desde allí se vigilaba el río, que era la entrada principal a la ciudad, y se protegía el centro del poder.'},
+ {id:'plaza',n:'La Plaza Mayor',s:[1],p:[-49.1,76.8,4.3],h:'¿Para qué servía la plaza frente al Fuerte?',c:'La Plaza Mayor era el corazón de la ciudad: allí estaban el mercado, el Cabildo y la Catedral, y se hacían las ceremonias, los anuncios oficiales y los castigos públicos. En 1806 y 1807 fue también escenario de combates, porque quien la dominaba quedaba frente al Fuerte.'},
+ {id:'castas',n:'La sociedad colonial',s:[1],p:[-51.1,52,3.9],h:'¿Qué eran las castas?',c:'En la sociedad colonial la ley clasificaba a las personas según su origen: españoles, criollos, indígenas, mestizos, pardos, afrodescendientes libres y esclavizados. A esos grupos se los llamaba «castas» y no tenían los mismos derechos. En las invasiones, vecinos de todas las castas participaron de la defensa.'},
+ {id:'foso',n:'El foso',s:[1],p:[-35.2,51.4,6.9],h:'¿Para qué servía el foso?',c:'El foso era una zanja ancha y profunda que rodeaba la muralla. Servía para que el enemigo no pudiera llegar al pie de las paredes ni apoyar escaleras: la única forma de entrar era por el puente, que estaba vigilado.'},
+ {id:'rebellin',n:'El rebellín',s:[2],p:[-23,66.9,3.6],h:'¿Qué era el rebellín?',c:'El rebellín era una obra en forma de punta, construida en medio del foso, delante del portón. Protegía la entrada: un atacante tenía que superarlo antes de llegar a la puerta principal del Fuerte.'},
+ {id:'puente',n:'El puente levadizo',s:[2],p:[-24.1,64.2,2.8],h:'¿Qué papel cumplía el puente levadizo?',c:'Era la única entrada al Fuerte. El último tramo se levantaba con cadenas: así el foso quedaba sin paso y la puerta, protegida. Por este puente entraban y salían las autoridades, los soldados y las carretas con provisiones.'},
+ {id:'mastil',n:'El mástil',s:[3],p:[26,40,9.5],h:'¿Qué pasó en el mástil el 27 de junio de 1806?',c:'Ese día las tropas británicas de Beresford entraron en la ciudad y, en el mástil del patio de armas, izaron su bandera: Buenos Aires quedaba ocupada. La bandera era el símbolo de quién gobernaba.'},
+ {id:'prisioneros',n:'Los prisioneros de 1807',s:[3],p:[23,31,2.8],h:'¿Qué papel cumplió el Fuerte después del 5 de julio de 1807?',c:'Tras la derrota de Whitelocke, el patio de armas se llenó de prisioneros británicos: más de 1.800. Entre ellos estaba el general Craufurd, a quien atendieron el coronel Balbiani y su ayudante, el capitán Manuel Belgrano, que hablaba con él en francés.'},
+ {id:'virrey',n:'El virrey',s:[3,4],p:[50,41,7.5],h:'¿Qué era el virrey?',c:'El virrey era el representante del rey de España en el Virreinato: gobernaba, administraba la justicia y comandaba las tropas. En 1806 el virrey Sobremonte dejó la ciudad y se fue hacia Córdoba con parte del tesoro; muchos vecinos lo criticaron por eso.'},
+ {id:'rendicion',n:'La rendición de 1806',s:[3,4],p:[34.7,28.5,7.9],h:'¿Qué significó la rendición de Beresford?',c:'El 12 de agosto de 1806, después de la Reconquista dirigida por Liniers, Beresford se rindió y la bandera británica fue arriada del Fuerte. Fue el final de la primera invasión: la ciudad volvía a manos españolas, gracias en gran parte a los vecinos y a las milicias.'},
+ {id:'baluarte',n:'El baluarte',s:[5],p:[95.7,129.9,Ht+1.4],h:'¿Para qué servía la forma en punta del baluarte?',c:'Los baluartes eran las puntas de las esquinas de la muralla. Su forma permitía disparar hacia los costados, a lo largo de las paredes, sin dejar rincones donde el enemigo pudiera esconderse.'},
+ {id:'canones',n:'Los cañones',s:[5],p:[104,127,Ht+2.7],h:'¿Por qué los cañones apuntaban al río?',c:'La mayoría de los cañones miraban al río porque se esperaba que un ataque llegara por agua, con barcos. Los británicos lo sabían: en 1806 y 1807 desembarcaron lejos y atacaron por tierra, donde el Fuerte estaba menos preparado.'},
+ {id:'rio',n:'El Río de la Plata',s:[6],p:[221,36.8,-2.6],h:'¿Por qué los barcos grandes fondeaban lejos?',c:'El Río de la Plata es muy ancho pero muy bajo frente a Buenos Aires, y su agua es marrón por el barro. Los barcos grandes no podían acercarse a la costa: la carga y los pasajeros llegaban en lanchas o en carretas de ruedas altas que entraban al agua.'},
+ {id:'desembarco',n:'El desembarco',s:[6],p:[216.8,49.5,-1.5],h:'¿Por qué desembarcaron lejos de la ciudad?',c:'Por lo bajo del río y por los cañones del Fuerte, que apuntaban al agua, atacar de frente era muy riesgoso. En 1806 los británicos desembarcaron en Quilmes y en 1807 en la Ensenada de Barragán, y avanzaron por tierra hacia la ciudad.'}];
+const QZM={
+ fuerte:{q:'¿Qué era el Fuerte de Buenos Aires en 1806?',o:['La sede del gobierno del Virreinato: allí vivía y trabajaba el virrey','El cuartel de los Patricios, creado después de la Reconquista','La aduana del puerto, donde se cobraban los impuestos del comercio'],c:0},
+ barranca:{q:'¿Dónde estaba el Fuerte?',o:['En las afueras, junto al Riachuelo, para vigilar el puerto','Sobre la barranca, frente al Río de la Plata y al lado de la Plaza Mayor','En el centro de la Plaza Mayor, enfrente del Cabildo'],c:1},
+ plaza:{q:'¿Para qué servía la Plaza Mayor, frente al Fuerte?',o:['Solo para los desfiles de las tropas del virrey','Para el cementerio de la ciudad, junto a la Catedral','Era el mercado, el lugar de reunión y donde se hacían ceremonias y anuncios'],c:2},
+ castas:{q:'¿Qué eran las «castas» en la sociedad colonial?',o:['Grupos en que la ley dividía a las personas según su origen, con distintos derechos','Los oficios de los artesanos, organizados en gremios','Las familias más ricas de la ciudad, dueñas de las estancias'],c:0},
+ foso:{q:'¿Para qué servía el foso que rodeaba el Fuerte?',o:['Para juntar agua potable para la ciudad en épocas de sequía','Para que el enemigo no llegara a la muralla: solo se cruzaba por el puente','Para que los botes llegaran hasta la puerta del Fuerte'],c:1},
+ rebellin:{q:'¿Qué era el rebellín?',o:['La torre del reloj que estaba sobre la puerta principal','El depósito de pólvora, construido bajo tierra','Una obra en punta, en medio del foso, que protegía la entrada'],c:2},
+ puente:{q:'¿Qué papel cumplía el puente levadizo?',o:['Permitía cerrar el paso: al levantarlo con cadenas, el foso quedaba sin cruce','Unía el Fuerte con el muelle para cargar los barcos','Era la tribuna desde donde el virrey le hablaba a la plaza'],c:0},
+ mastil:{q:'¿Qué pasó en el mástil del patio de armas el 27 de junio de 1806?',o:['Liniers izó la bandera española al reconquistar la ciudad','Los británicos de Beresford izaron su bandera: la ciudad había sido ocupada','Se izó por primera vez la bandera de las Provincias Unidas'],c:1},
+ prisioneros:{q:'¿Qué papel cumplió el Fuerte después del 5 de julio de 1807?',o:['Allí se reunió a más de 1.800 prisioneros británicos tras su derrota','Fue abandonado y los británicos lo ocuparon hasta 1808','Se convirtió en hospital para los heridos de los dos bandos'],c:0},
+ virrey:{q:'¿Qué era el virrey?',o:['El jefe del Cabildo, elegido por los vecinos de la ciudad','El obispo de Buenos Aires, jefe de la Iglesia','El representante del rey de España, que gobernaba el Virreinato'],c:2},
+ rendicion:{q:'¿Qué significó la rendición de Beresford el 12 de agosto de 1806?',o:['El comienzo de la segunda invasión británica','El fin de la primera invasión: la ciudad fue reconquistada','Un acuerdo para que los británicos se quedaran con el puerto'],c:1},
+ baluarte:{q:'¿Para qué servía la forma en punta de los baluartes?',o:['Para disparar hacia los costados de la muralla sin dejar rincones sin cubrir','Para que el agua de lluvia escurriera hacia el foso','Para que los barcos los usaran como faro de noche'],c:0},
+ canones:{q:'¿Por qué la mayoría de los cañones del Fuerte apuntaban al río?',o:['Porque en la ciudad estaba prohibido disparar','Porque el río era el único lugar para practicar tiro','Porque se esperaba que el ataque llegara por agua, con barcos'],c:2},
+ rio:{q:'¿Por qué los barcos grandes fondeaban lejos de la costa?',o:['Porque el río era muy bajo frente a la ciudad','Porque el virrey prohibía que se acercaran al Fuerte','Porque había un muro de piedra bajo el agua'],c:0},
+ desembarco:{q:'¿Por qué en 1806 y 1807 los británicos desembarcaron lejos, en Quilmes y en la Ensenada?',o:['Porque querían recorrer primero las estancias de la campaña','Porque el río era bajo frente a la ciudad y los cañones del Fuerte apuntaban al agua','Porque el virrey les había ofrecido esos lugares para negociar'],c:1}};
+const hotById=id=>HOTS.find(h=>h.id===id);
+let SEL=null,FQOPEN=false;
+// espacio en el que está el jugador: la parada (recorrido y RV) o la más cercana (caminando)
+function spaceNow(){if(xrSession||mode==='tour')return cur;let b=1,bd=1e9;STOPS.forEach((s,i)=>{const d=Math.hypot(s.e[0]-pos[0],s.e[1]-pos[1])+Math.abs(s.e[2]-pos[2])*3;if(d<bd){bd=d;b=i}});return b}
+const hotVis=h=>h.s.includes(spaceNow());
+const hotSize=d=>.75+d*.03;
+const mkHT=f=>texFrom(cnv(128,128,f));
+const T_HNEW=mkHT(g=>{g.fillStyle='rgba(10,20,40,.55)';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.strokeStyle='#ff5a1f';g.lineWidth=13;g.beginPath();g.arc(64,64,49,0,7);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(64,64,40,0,7);g.fill();g.fillStyle='#0b3d91';g.font='bold 62px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',64,68)});
+const T_HQ=mkHT(g=>{g.fillStyle='rgba(10,20,40,.55)';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.fillStyle='#f2b630';g.beginPath();g.arc(64,64,48,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=6;g.stroke();g.fillStyle='#1d1a17';g.font='bold 66px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',64,68)});
+const T_HOK=mkHT(g=>{g.fillStyle='rgba(10,20,40,.45)';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.fillStyle='#2f9e44';g.beginPath();g.arc(64,64,50,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=13;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(38,66);g.lineTo(57,85);g.lineTo(92,44);g.stroke()});
+const T_HKO=mkHT(g=>{g.fillStyle='rgba(10,20,40,.45)';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.fillStyle='#d9342b';g.beginPath();g.arc(64,64,50,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=13;g.lineCap='round';g.beginPath();g.moveTo(44,44);g.lineTo(84,84);g.moveTo(84,44);g.lineTo(44,84);g.stroke()});
+let HOTSCR=[];
+// dibuja los puntos del espacio actual con prueba de profundidad: las paredes los tapan
+function drawHots(Pm,Vm,camW,t){HOTSCR=[];if(!window.__grpReady)return;const PV=M.mul(Pm,Vm),A=mqActive();gl.enable(gl.DEPTH_TEST);gl.depthMask(false);
+ for(const h of HOTS){if(!hotVis(h))continue;const p=P3(...h.p),d=Math.hypot(p[0]-camW[0],p[1]-camW[1],p[2]-camW[2]),s=hotSize(d);
+  const st=A===h.id?'q':hasRes(h.id)?(resOf(h.id)?'ok':'ko'):'new',lk=A&&A!==h.id&&st==='new',tx=st==='q'?T_HQ:st==='ok'?T_HOK:st==='ko'?T_HKO:T_HNEW,sz=s*(st==='q'?1.08+Math.sin(t*6)*.08:st==='new'?1+Math.sin(t*4)*.08:.85);
+  const k=Math.min(.6,d*.5)/(d||1),q=[p[0]+(camW[0]-p[0])*k,p[1]+(camW[1]-p[1])*k,p[2]+(camW[2]-p[2])*k];
+  gl.bindTexture(gl.TEXTURE_2D,tx);let fx=camW[0]-q[0],fy=camW[1]-q[1],fz=camW[2]-q[2];const fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;let rx=fz,rz=-fx;const rl=Math.hypot(rx,rz)||1;rx/=rl;rz/=rl;const ux=fy*rz,uy=fz*rx-fx*rz,uz=-fy*rx;
+  gl.uniformMatrix4fv(TEX.u.uM,false,new Float32Array([rx*sz,0,rz*sz,0,ux*sz,uy*sz,uz*sz,0,fx,fy,fz,0,q[0],q[1],q[2],1]));gl.uniform4fv(TEX.u.uK,[1,1,1,lk?.35:1]);gl.drawArrays(gl.TRIANGLES,0,6);
+  const c=[0,0,0,0];for(let i=0;i<4;i++)c[i]=PV[i]*p[0]+PV[4+i]*p[1]+PV[8+i]*p[2]+PV[12+i];if(c[3]>0){const W=cv.clientWidth,H=cv.clientHeight,ph=Pm[5]*H/2;HOTSCR.push({id:h.id,x:(c[0]/c[3]*.5+.5)*W,y:(.5-c[1]/c[3]*.5)*H,r:Math.max(14,s*ph/c[3]*.55),p,s})}}
+ gl.depthMask(true)}
+// el rayo de un control de RV contra los puntos visibles
+function hotRay(o,d){let best=null,bt=1e9;for(const h of HOTSCR){const v=[h.p[0]-o[0],h.p[1]-o[1],h.p[2]-o[2]],t=v[0]*d[0]+v[1]*d[1]+v[2]*d[2];if(t<=0)continue;const q=[o[0]+d[0]*t-h.p[0],o[1]+d[1]*t-h.p[1],o[2]+d[2]*t-h.p[2]];if(Math.hypot(...q)<h.s*.62&&t<bt){bt=t;best=h.id}}return best}
 function render(Pm,Vm,camW,t){RIGCAM=camW;if(HQ){shadowPass(t);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,SHT);gl.activeTexture(gl.TEXTURE0)}
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
  gl.useProgram(WP.p);gl.uniformMatrix4fv(WP.u.uP,false,Pm);gl.uniformMatrix4fv(WP.u.uV,false,Vm);gl.uniform3fv(WP.u.uSun,SUN);gl.uniform3fv(WP.u.uCam,camW);gl.uniform3fv(WP.u.uFog,FOG);gl.uniform1f(WP.u.uFn,FN);gl.uniform1f(WP.u.uFf,FF);gl.uniform1f(WP.u.uTime,t);
@@ -1141,8 +1240,9 @@ function render(Pm,Vm,camW,t){RIGCAM=camW;if(HQ){shadowPass(t);gl.activeTexture(
  gl.useProgram(TEX.p);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniformMatrix4fv(TEX.u.uP,false,Pm);gl.uniformMatrix4fv(TEX.u.uV,false,Vm);gl.uniform1i(TEX.u.uT,0);gl.uniform3fv(TEX.u.uCam,camW);gl.uniform3fv(TEX.u.uFog,FOG);gl.uniform1f(TEX.u.uFn,FN);gl.uniform1f(TEX.u.uFf,FF);gl.uniform1f(TEX.u.uFogOn,0);
  gl.bindTexture(gl.TEXTURE_2D,T_CLOUD);gl.bindVertexArray(quad);gl.uniform4fv(TEX.u.uK,[1,1,1,.85]);
  for(const[x,y,z,s]of CLOUDS){const a=Math.atan2(camW[0]-x,camW[2]-z);gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.tr(x,y,z),M.ry(a)),M.sc(s,s*.45,1)));gl.drawArrays(gl.TRIANGLES,0,6)}
- if(xrSession||(mode==='tour'&&anim>=1))drawRefs(REFS.filter(r=>r.v.includes(cur)),camW,null,Vm);
- if(panelInfo&&!panelHide){gl.depthMask(true);gl.uniform4fv(TEX.u.uK,[1,1,1,1]);gl.bindTexture(gl.TEXTURE_2D,panelTex);const p=panelInfo;gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.mul(M.tr(...P3(p.x,p.y,p.z)),M.ry(p.a)),M.rx(-.75)),M.sc(.9,.49,1)));gl.drawArrays(gl.TRIANGLES,0,6)}
+ const hv=xrSession||mode==='walk'||anim>=1;if(hv)drawHots(Pm,Vm,camW,t);else HOTSCR=[];gl.uniform4fv(TEX.u.uK,[1,1,1,1]);
+ if(xrSession||(mode==='tour'&&anim>=1))drawRefs(REFS.filter(r=>r.v.includes(cur)),camW,refObst(HOTSCR,camW,hd=>hotSize(hd)),Vm);
+ if(panelInfo&&!panelHide&&!(window.__grpReady&&(VRH.qOn||VRH.fOn))){gl.depthMask(true);gl.uniform4fv(TEX.u.uK,[1,1,1,1]);gl.bindTexture(gl.TEXTURE_2D,panelTex);const p=panelInfo;gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.mul(M.tr(...P3(p.x,p.y,p.z)),M.ry(p.a)),M.rx(-.75)),M.sc(.9,.49,1)));gl.drawArrays(gl.TRIANGLES,0,6)}
  gl.depthMask(true);gl.disable(gl.BLEND)}
 /* ---------- sonido ambiente sintetizado (sin archivos): se activa con el primer toque ---------- */
 const SND={ctx:null,on:true,bus:null,noise:null,L:{}};
@@ -1194,7 +1294,7 @@ function padLook(dt){try{for(const gp of navigator.getGamepads?navigator.getGame
   if(gp.mapping!=='standard'&&gp.axes.length>=4){if(!/right/i.test(id))continue;ax=gp.axes[2];ay=gp.axes[3]}else if(gp.axes.length>=4){ax=gp.axes[2];ay=gp.axes[3]}else continue;
   {const d=-turnRate(ax,2.2)*dt;if(d)turnBy(d)}
   if(mode==='walk'&&Math.abs(ay)>.25)pitch=Math.max(-1.2,Math.min(1.2,pitch-ay*1.4*dt))}}catch(e){}}
-function frame(now){if(xrSession)return;const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);padLook(dt);sndTick(dt,(now-T0)/1000);
+function frame(now){if(xrSession)return;const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);if(window.__grpReady)grpWalkTick();padLook(dt);sndTick(dt,(now-T0)/1000);
  const w=cv.clientWidth*devicePixelRatio|0,h=cv.clientHeight*devicePixelRatio|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const e=P3(...cam.e),g=P3(...cam.g);const Pm=M.persp(.85,w/h,.25,6000);if(mode==='tour'){const r=CARD.getBoundingClientRect(),tgt=Math.min(.6,Math.max(0,(cv.clientHeight-r.top)/cv.clientHeight));lens+=(tgt-lens)*Math.min(1,dt*6)}else lens*=.85;Pm[9]=-lens;
@@ -1216,7 +1316,7 @@ function panelCanvas(i){const s=STOPS[VRS[i]];return cnv(1024,560,(g,W,H)=>{g.fi
  g.fillStyle='#9b2d20';g.font='bold 34px system-ui,sans-serif';g.fillText(i<VRS.length-1?'Gatillo ▶ siguiente parada':'Fin del recorrido · gatillo para volver a empezar',52,H-84);g.fillStyle='#6b5a48';g.font='28px system-ui,sans-serif';g.fillText('Botón A o X: ocultar o mostrar este cartel',52,H-40)})}
 function vrGo(i){vrI=(i+VRS.length)%VRS.length;cur=VRS[vrI];const s=STOPS[cur];const d=sub(s.g,s.e);xrYaw=Math.atan2(d[1],d[0]);
  if(panelTex)gl.deleteTexture(panelTex);panelTex=texFrom(panelCanvas(vrI));const fl=s.e[2]-1.65;panelInfo={x:s.e[0]+Math.cos(xrYaw)*1.15,y:s.e[1]+Math.sin(xrYaw)*1.15,z:fl+.78,a:YAW(xrYaw)}}
-/* ---------- botones fijos en el visor (Menú y Salir) y menú propio de esta escena ---------- */
+/* ---------- interfaz en el visor: Menú, Salir, Pregunta, pregunta y ficha, rayos de los controles, avisos y cuenta regresiva ---------- */
 const VRH=(()=>{
  const vs=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec2 uv;uniform mat4 P,V,Mm;out vec2 v;void main(){v=uv;gl_Position=P*V*Mm*vec4(p,1.);}`;
@@ -1234,14 +1334,44 @@ precision mediump float;in vec2 v;uniform sampler2D T;out vec4 o;void main(){o=t
  function inv(m){const o=idm();const sx=Math.hypot(m[0],m[1],m[2]),sy=Math.hypot(m[4],m[5],m[6]),sz=Math.hypot(m[8],m[9],m[10]);const S=[sx,sy,sz];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[j*4+i]=m[i*4+j]/(S[i]*S[i]);for(let i=0;i<3;i++)o[12+i]=-(o[i]*m[12]+o[4+i]*m[13]+o[8+i]*m[14]);return o}
  const tp=(m,x,y,z,w)=>[m[0]*x+m[4]*y+m[8]*z+m[12]*w,m[1]*x+m[5]*y+m[9]*z+m[13]*w,m[2]*x+m[6]*y+m[10]*z+m[14]*w];
  function mkP(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;return{c,g:c.getContext('2d'),tex:null,W,H,B:[],hov:-1,cur:null,dirty:1,M:null}}
- const HUD=mkP(560,150),MEN=mkP(1024,620);let open=false,items=()=>[],head=null,hf=[0,0,-1],hp=[0,0,0],bPrev={};
+ const HUD=mkP(840,150),MEN=mkP(1024,800),QP=mkP(1024,720),FP=mkP(1024,760),RST=mkP(900,260),TST=mkP(1000,150);let banner=()=>null,rstK='',tst=null,tstK=null;const dTST=function(P,m,c){const g=P.g,W=P.W,H=P.H;g.fillStyle='rgba(20,24,30,.92)';g.beginPath();g.roundRect?g.roundRect(4,4,W-8,H-8,24):g.rect(4,4,W-8,H-8);g.fill();g.fillStyle=c||'#e8c46a';g.fillRect(4,22,14,H-44);g.fillStyle='#fff';g.textBaseline='middle';let f=40;g.font='bold '+f+'px sans-serif';const words=m.split(' ');let lines;const wrap=()=>{lines=[];let l='';for(const w of words){const t=l?l+' '+w:w;if(g.measureText(t).width>W-80&&l){lines.push(l);l=w}else l=t}lines.push(l)};wrap();while(lines.length>2&&f>22){f-=2;g.font='bold '+f+'px sans-serif';wrap()}lines=lines.slice(0,2);lines.forEach((l,i)=>g.fillText(l,40,H/2+(i-(lines.length-1)/2)*f*1.15));g.textBaseline='alphabetic'};const dRST=function(P,txt,n){const g=P.g,W=P.W,H=P.H;g.fillStyle='rgba(20,24,30,.94)';g.beginPath();g.roundRect?g.roundRect(6,6,W-12,H-12,30):g.rect(6,6,W-12,H-12);g.fill();g.strokeStyle='#ff7a5c';g.lineWidth=8;g.stroke();g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';let f=46;g.font='bold '+f+'px sans-serif';while(g.measureText(txt).width>W-80&&f>20){f-=2;g.font='bold '+f+'px sans-serif'}g.fillText(txt,W/2,H*.32);g.fillStyle='#ff7a5c';g.font='bold 96px sans-serif';g.fillText(n+' s',W/2,H*.68);g.textAlign='left';g.textBaseline='alphabetic'};let qOn=false,fOn=false,qFol=0,CTR=[],RAYT=null,DOTT=null,ANC=()=>null,open=false,items=()=>[],head=null,hf=[0,0,-1],hp=[0,0,0],bPrev={};
  function rr(g,r,k){g.beginPath();g.roundRect?g.roundRect(r[0],r[1],r[2],r[3],k):g.rect(r[0],r[1],r[2],r[3])}
  function btn(P,r,label,fn,o={}){const g=P.g,i=P.B.length,hv=P.hov===i;P.B.push({r,fn});g.fillStyle=o.sel?'#e8c46a':o.red?(hv?'#e0484e':'#c0353b'):o.blue?(hv?'#3a78b0':'#2b5d8a'):hv?'rgba(127,196,255,.38)':'rgba(255,255,255,.14)';rr(g,r,18);g.fill();if(hv){g.strokeStyle='#7fc4ff';g.lineWidth=6;g.stroke()}
   g.fillStyle=o.sel?'#1a1a1a':'#fff';let f=o.fs||34;g.font='bold '+f+'px sans-serif';while(g.measureText(label).width>r[2]-28&&f>14){f-=2;g.font='bold '+f+'px sans-serif'}g.textAlign='center';g.textBaseline='middle';g.fillText(label,r[0]+r[2]/2,r[1]+r[3]/2+2);g.textAlign='left';g.textBaseline='alphabetic'}
  function upd(P,draw){if(!P.dirty)return;P.dirty=0;P.B=[];P.g.clearRect(0,0,P.W,P.H);draw(P);if(P.cur){const g=P.g;g.fillStyle='#fff';g.strokeStyle='#1b4f80';g.lineWidth=4;g.beginPath();g.arc(P.cur[0],P.cur[1],11,0,7);g.fill();g.stroke()}
   if(!P.tex)P.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,P.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,P.c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
  const exit=()=>{try{xrSession&&xrSession.end()}catch(e){}};
- function dHUD(P){btn(P,[8,10,262,130],'☰  Menú',toggle,{sel:open,blue:!open,fs:40});btn(P,[290,10,262,130],'✕  Salir',exit,{red:1,fs:40})}
+ function dHUD(P){if(typeof mqActive==='function'&&mqActive()&&!qOn)btn(P,[8,10,262,130],'?  Pregunta',()=>{mqGoActive()},{sel:1,fs:40});btn(P,[290,10,262,130],'☰  Menú',toggle,{sel:open,blue:!open,fs:40});btn(P,[572,10,262,130],'✕  Salir',exit,{red:1,fs:40})}
+ const wrapL=(g,t,w)=>{const out=[];let l='';for(const wd of String(t).split(' ')){const x=l?l+' '+wd:wd;if(g.measureText(x).width>w&&l){out.push(l);l=wd}else l=x}if(l)out.push(l);return out};
+ // cuadro de pregunta: todo con ajuste de línea, dentro del borde
+ function dQP(P){const g=P.g,W=P.W,H=P.H,qid=MQRES?MQRES.id:(mqActive()||SEL),o=hotById(qid),Z=QZM[qid];g.fillStyle='rgba(20,24,30,.96)';rr(g,[6,6,W-12,H-12],34);g.fill();g.strokeStyle='#e8c46a';g.lineWidth=5;g.stroke();if(!Z||!o)return;
+  g.fillStyle='#e8c46a';g.font='bold 28px sans-serif';g.fillText(('Desafío · '+o.n).toUpperCase(),48,66);btn(P,[924,22,78,78],'✕',()=>quizOpen(false),{fs:38});
+  const res=MQRES&&MQRES.id===o.id?MQRES:null,pk=pickOf(qid);let k=1,L;
+  for(k of[1,.9,.8,.72,.64]){const qf=Math.round(40*k),of=Math.round(31*k),lh=Math.round(of*1.25);g.font='bold '+qf+'px Georgia,serif';const ql=wrapL(g,Z.q,900);let y=110+qf;const qy=y;y+=(ql.length-1)*Math.round(qf*1.2)+28;g.font=of+'px sans-serif';const ob=Z.o.map((t,i)=>{const ls=wrapL(g,'ABC'[i]+'. '+t,880);const h=Math.max(Math.round(80*k),ls.length*lh+28);const r={ls,r:[48,y,928,h]};y+=h+12;return r});const ay=y+6;L={k,qf,of,lh,ql,qy,ob,ay};if(ay+Math.round(86*k)<=H-110)break}{const need=L.ay+Math.round(86*L.k)+130;if(need>H&&P.c.height<1300){P.c.height=Math.min(1300,need);P.H=P.c.height;if(P.pos)setPM(P,P.pos);return dQP(P)}}
+  g.fillStyle='#fff';g.font='bold '+L.qf+'px Georgia,serif';L.ql.forEach((l,i)=>g.fillText(l,48,L.qy+i*Math.round(L.qf*1.2)));
+  L.ob.forEach((b,i)=>{const sel=res?i===Z.c:pk===i,hv=P.hov===P.B.length;P.B.push({r:b.r,fn:res?()=>{}:()=>mqPick(i)});g.fillStyle=res?(i===Z.c?'#3fa34d':'rgba(255,255,255,.08)'):sel?'#e8c46a':hv?'rgba(127,196,255,.38)':'rgba(255,255,255,.12)';rr(g,b.r,18);g.fill();g.fillStyle=sel&&!res?'#1a1a1a':'#fff';g.font=L.of+'px sans-serif';b.ls.forEach((l,j)=>g.fillText(l,b.r[0]+22,b.r[1]+14+L.of+j*L.lh))});
+  const ah=Math.round(86*L.k);if(!res){g.fillStyle='rgba(244,239,230,.72)';g.font=Math.round(26*L.k)+'px sans-serif';wrapL(g,mqStatusText(qid),920).slice(0,2).forEach((l,i)=>g.fillText(l,48,L.ay+ah+40+i*32))}if(res){g.fillStyle=res.ok?'#7fdc8a':'#ff8a7a';g.font='bold '+Math.round(34*L.k)+'px sans-serif';g.fillText(res.ok?'¡Bien! Enseguida se abre la ficha.':'No era esa. Enseguida se abre la ficha.',48,L.ay+ah*.6)}
+  else{btn(P,[48,L.ay,440,ah],'↺ Borrar respuesta',mqClear,{fs:Math.round(32*L.k)});btn(P,[508,L.ay,468,ah],confirmLabel(),mqConfirm,{fs:Math.round(32*L.k),sel:canConfirm()})}}
+ // ficha: la respuesta correcta y el contexto
+ function dFP(P){const g=P.g,o=hotById(SEL)||HOTS[0],Z=QZM[o.id];const txt=[o.c];
+  const ans=Z&&hasRes(o.id)?((resOf(o.id)?'¡Respondiste bien! ':'No era esa. ')+'Respuesta: '+Z.o[Z.c]):null;
+  // medir con letra cada vez más chica hasta que todo entre en el cuadro
+  const lay=k=>{const tf=Math.round(44*k),af=Math.round(28*k),bf=Math.round(29*k);let y=40+tf;g.font='bold '+tf+'px Georgia,serif';const tl=wrapL(g,o.h,850);y+=(tl.length-1)*(tf+8)+18;let al=[];if(ans){g.font='bold '+af+'px sans-serif';al=wrapL(g,ans,900);y+=al.length*(af+8)+42}g.font=bf+'px sans-serif';const pl=txt.map(t=>wrapL(g,t,920));for(const ls of pl)y+=ls.length*(bf+8)+12;return{k,tf,af,bf,tl,al,pl,need:y+60}};
+  let L=null;for(const k of[1,.92,.85,.78,.72]){L=lay(k);if(L.need<=760)break}const need=Math.max(760,Math.min(1500,L.need));if(P.c.height!==need){P.c.height=need;P.H=need;if(P.pos)setPM(P,P.pos)}const W=P.W,H=P.H;g.clearRect(0,0,W,H);
+  g.fillStyle='rgba(24,20,17,.95)';rr(g,[6,6,W-12,H-12],34);g.fill();g.strokeStyle='rgba(232,196,106,.8)';g.lineWidth=4;g.stroke();btn(P,[924,22,78,78],'✕',()=>fichaOpen(false),{fs:38});
+  let y=40+L.tf;g.fillStyle='#e8c46a';g.font='bold '+L.tf+'px Georgia,serif';L.tl.forEach((l,i)=>g.fillText(l,48,y+i*(L.tf+8)));y+=(L.tl.length-1)*(L.tf+8)+18;
+  if(L.al.length){const h=L.al.length*(L.af+8)+24;g.fillStyle=resOf(o.id)?'rgba(63,163,77,.35)':'rgba(217,72,59,.35)';rr(g,[40,y,944,h],14);g.fill();g.fillStyle='#fff';g.font='bold '+L.af+'px sans-serif';L.al.forEach((l,i)=>g.fillText(l,56,y+12+L.af+i*(L.af+8)));y+=h+18}
+  g.fillStyle='#f4efe6';g.font=L.bf+'px sans-serif';for(const ls of L.pl){for(const l of ls){g.fillText(l,48,y+L.bf);y+=L.bf+8}y+=12}
+  g.fillStyle='rgba(244,239,230,.55)';g.font='24px sans-serif';g.fillText('Gatillo sobre la ✕ para cerrar',48,H-28)}
+ const PW=.62,PD=1.05;
+ function sideTarget(side){const A=ANC();let a0,ang;if(A){const dx=A.x-hp[0],dz=A.z-hp[2],d=Math.hypot(dx,dz)||1;a0=Math.atan2(-dx,-dz);ang=Math.atan((A.r+.04)/d)}else{const l=Math.hypot(hf[0],hf[2])||1;a0=Math.atan2(-hf[0]/l,-hf[2]/l);ang=.2}
+  const a=a0+side*(ang+Math.atan(PW/2/PD)+.06);return{x:hp[0]-Math.sin(a)*PD,y:hp[1]-.22,z:hp[2]-Math.cos(a)*PD,yaw:a}}
+ function setPM(P,T){P.pos=T;P.yaw=T.yaw;P.M=mul(mul(tr(T.x,T.y,T.z),ry(T.yaw)),sc(PW,PW*P.H/P.W))}
+ function placeP(P,off){P.side=off<0?1:-1;setPM(P,sideTarget(P.side));P.dirty=1}
+ function quizOpen(b){qOn=!!b&&!!head;if(qOn){fOn=false;placeP(QP,-.5)}HUD.dirty=1;if(typeof mqChip==='function')mqChip()}
+ function fichaOpen(b){fOn=!!b&&!!head;if(fOn){qOn=false;placeP(FP,.5)}HUD.dirty=1}
+ // el cuadro de pregunta acompaña con retraso si te das vuelta o te alejás
+ function follow(P){if(!P.pos)return;const T=sideTarget(P.side||1),C=P.pos;let dy=T.yaw-C.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const k=.1;setPM(P,{x:C.x+(T.x-C.x)*k,y:C.y+(T.y-C.y)*k,z:C.z+(T.z-C.z)*k,yaw:C.yaw+dy*k})}
  function dMEN(P){const g=P.g,W=P.W,H=P.H;g.fillStyle='rgba(20,24,30,.96)';rr(g,[6,6,W-12,H-12],34);g.fill();g.strokeStyle='#e8c46a';g.lineWidth=5;g.stroke();g.fillStyle='#e8c46a';g.font='bold 48px Georgia,serif';g.fillText('Menú',48,82);btn(P,[920,24,80,80],'✕',close,{fs:40});
   const L=items();let y=130;for(const row of L){if(row.t){g.fillStyle='rgba(255,255,255,.7)';g.font='bold 26px sans-serif';g.fillText(row.t.toUpperCase(),48,y+24);y+=40;continue}const n=row.length,w=(928-(n-1)*20)/n;row.forEach((b,i)=>btn(P,[48+i*(w+20),y,w,92],b.l,()=>{b.fn();if(b.close)close()},{sel:b.sel}));y+=112}
   g.fillStyle='rgba(255,255,255,.6)';g.font='24px sans-serif';g.fillText('Gatillo: elegir · botón B o Y: abrir y cerrar este menú',48,H-162);
@@ -1249,37 +1379,198 @@ precision mediump float;in vec2 v;uniform sampler2D T;out vec4 o;void main(){o=t
  function openM(){const f=[hf[0],0,hf[2]],l=Math.hypot(f[0],f[2])||1,a=Math.atan2(-f[0]/l,-f[2]/l);MEN.M=mul(mul(tr(hp[0]-Math.sin(a)*1.05,hp[1]-.12,hp[2]-Math.cos(a)*1.05),ry(a)),sc(.96,.96*MEN.H/MEN.W));open=true;MEN.dirty=1;HUD.dirty=1}
  function close(){open=false;HUD.dirty=1}
  function toggle(){open?close():openM()}
- function hit(P,o,d){if(!P.M)return null;const I=inv(P.M),lo=tp(I,o[0],o[1],o[2],1),ld=tp(I,d[0],d[1],d[2],0);if(Math.abs(ld[2])<1e-6)return null;const t=-lo[2]/ld[2];if(t<=0)return null;const lx=lo[0]+ld[0]*t,ly=lo[1]+ld[1]*t;if(Math.abs(lx)>.5||Math.abs(ly)>.5)return null;const px=(lx+.5)*P.W,py=(.5-ly)*P.H;let b=-1;P.B.forEach((B,i)=>{const r=B.r;if(px>r[0]&&px<r[0]+r[2]&&py>r[1]&&py<r[1]+r[3])b=i});return{b,px,py}}
+ function hit(P,o,d){if(!P.M)return null;const I=inv(P.M),lo=tp(I,o[0],o[1],o[2],1),ld=tp(I,d[0],d[1],d[2],0);if(Math.abs(ld[2])<1e-6)return null;const t=-lo[2]/ld[2];if(t<=0)return null;const lx=lo[0]+ld[0]*t,ly=lo[1]+ld[1]*t;if(Math.abs(lx)>.5||Math.abs(ly)>.5)return null;const px=(lx+.5)*P.W,py=(.5-ly)*P.H;let b=-1;P.B.forEach((B,i)=>{const r=B.r;if(px>r[0]&&px<r[0]+r[2]&&py>r[1]&&py<r[1]+r[3])b=i});return{b,px,py,t}}
  let tick=0;
  // cada cuadro: posición de la cabeza, rayos de los controles y botón B/Y
- function frame(s,fr,ref,pose){init();const m=pose.transform.matrix;head=new Float32Array(m);hp=[m[12],m[13],m[14]];hf=[-m[8],-m[9],-m[10]];HUD.M=mul(head,mul(mul(tr(.27,.19,-.72),ry(-.34)),sc(.25,.067)));
-  let hH=-1,hM=-1,cH=null,cM=null;for(const src of s.inputSources){const gp=src.gamepad;if(gp){const k=src.handedness,bp=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bp&&!bPrev[k])toggle();bPrev[k]=bp}
-   if(!src.targetRaySpace)continue;const p=fr.getPose(src.targetRaySpace,ref);if(!p)continue;const q=p.transform.matrix,o=[q[12],q[13],q[14]],d=[-q[8],-q[9],-q[10]];const a=hit(HUD,o,d);if(a){hH=a.b;cH=[a.px,a.py];continue}if(open){const b=hit(MEN,o,d);if(b){hM=b.b;cM=[b.px,b.py]}}}
+ function frame(s,fr,ref,pose){init();const m=pose.transform.matrix;head=new Float32Array(m);hp=[m[12],m[13],m[14]];hf=[-m[8],-m[9],-m[10]];HUD.M=mul(head,mul(mul(tr(.2075,.19,-.72),ry(-.3)),sc(.375,.067)));if(qOn)follow(QP);if(fOn)follow(FP);
+  let hH=-1,hM=-1,cH=null,cM=null;CTR=[];for(const src of s.inputSources){const gp=src.gamepad;if(gp){const k=src.handedness,bp=!!(gp.buttons[5]&&gp.buttons[5].pressed);if(bp&&!bPrev[k])toggle();bPrev[k]=bp}
+   if(!src.targetRaySpace)continue;const p=fr.getPose(src.targetRaySpace,ref);if(!p)continue;const q=p.transform.matrix,o=[q[12],q[13],q[14]],d=[-q[8],-q[9],-q[10]];const cr={m:new Float32Array(q),len:1.4,hit:false};CTR.push(cr);const a=hit(HUD,o,d);if(a){hH=a.b;cH=[a.px,a.py];cr.len=a.t;cr.hit=true;continue}if(open){const b=hit(MEN,o,d);if(b){hM=b.b;cM=[b.px,b.py];cr.len=b.t;cr.hit=true}continue}for(const[Pn,on]of[[QP,qOn],[FP,fOn]]){if(!on)continue;const b=hit(Pn,o,d);if(b){Pn._h=b.b;Pn._c=[b.px,b.py];cr.len=b.t;cr.hit=true}}}
   const near=(a,b)=>(!a&&!b)||(a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<4);
   if(hH!==HUD.hov||!near(cH,HUD.cur)){HUD.hov=hH;HUD.cur=cH;HUD.dirty=1}if(hM!==MEN.hov||!near(cM,MEN.cur)){MEN.hov=hM;MEN.cur=cM;MEN.dirty=1}
-  const n=performance.now();if(open&&n-tick>600){tick=n;MEN.dirty=1}upd(HUD,dHUD);if(open)upd(MEN,dMEN)}
+  const n=performance.now();if(open&&n-tick>600){tick=n;MEN.dirty=1}for(const Pn of[QP,FP]){const h=Pn._h??-1,c=Pn._c||null;if(h!==Pn.hov||!near(c,Pn.cur)){Pn.hov=h;Pn.cur=c;Pn.dirty=1}Pn._h=-1;Pn._c=null}upd(HUD,dHUD);if(open)upd(MEN,dMEN);if(qOn)upd(QP,dQP);if(fOn)upd(FP,dFP)}
  function draw(P,V){if(!PR||!head)return;const dt=gl.isEnabled(gl.DEPTH_TEST),bl=gl.isEnabled(gl.BLEND),cf=gl.isEnabled(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(PR);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'P'),false,P);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'V'),false,V);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(gl.getUniformLocation(PR,'T'),0);gl.bindVertexArray(VAO);
-  for(const Q of open?[MEN,HUD]:[HUD]){if(!Q.tex||!Q.M)continue;gl.bindTexture(gl.TEXTURE_2D,Q.tex);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'Mm'),false,Q.M);gl.drawArrays(gl.TRIANGLES,0,6)}
+  {const n=performance.now();if(tst&&n-tst.t<4500){TST.M=mul(head,mul(tr(0,-.24,-.85),sc(.56,.56*150/1000)));if(tstK!==tst){tstK=tst;TST.dirty=1}upd(TST,P=>dTST(P,tst.m,tst.c))}else TST.M=null}
+  {const b=banner();if(b){RST.M=mul(head,mul(tr(0,-.03,-.85),sc(.5,.5*260/900)));const k=b.t+b.n;if(k!==rstK){rstK=k;RST.dirty=1}upd(RST,P=>dRST(P,b.t,b.n))}else{RST.M=null;rstK=''}}
+  for(const Q of[...(qOn?[QP]:[]),...(fOn?[FP]:[]),...(open?[MEN]:[]),HUD,TST,RST]){if(!Q.tex||!Q.M)continue;gl.bindTexture(gl.TEXTURE_2D,Q.tex);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'Mm'),false,Q.M);gl.drawArrays(gl.TRIANGLES,0,6)}
+  if(!RAYT){const mkT=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t};
+   RAYT=mkT(8,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(127,196,255,.05)');gr.addColorStop(1,'rgba(200,230,255,.9)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+   DOTT=mkT(64,64,(g)=>{g.fillStyle='#fff';g.beginPath();g.arc(32,32,24,0,7);g.fill();g.strokeStyle='#1b4f80';g.lineWidth=7;g.stroke()})}
+  // rayo de cada control (dos tiras cruzadas) y un punto donde termina
+  for(const c of CTR){const L=c.len;for(const rz of[0,Math.PI/2]){const rot=idm();rot[0]=Math.cos(rz);rot[1]=Math.sin(rz);rot[4]=-Math.sin(rz);rot[5]=Math.cos(rz);const rx=idm();rx[5]=0;rx[6]=-1;rx[9]=1;rx[10]=0;
+    gl.bindTexture(gl.TEXTURE_2D,RAYT);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'Mm'),false,mul(c.m,mul(rot,mul(tr(0,0,-L/2),mul(rx,sc(.005,L))))));gl.drawArrays(gl.TRIANGLES,0,6)}
+   const m=c.m,e=[m[12]-m[8]*L,m[13]-m[9]*L,m[14]-m[10]*L],a=Math.atan2(hp[0]-e[0],hp[2]-e[2]),s2=c.hit?.022:.014;gl.bindTexture(gl.TEXTURE_2D,DOTT);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'Mm'),false,mul(mul(tr(e[0],e[1],e[2]),ry(a)),sc(s2,s2)));gl.drawArrays(gl.TRIANGLES,0,6)}
   gl.bindVertexArray(null);if(dt)gl.enable(gl.DEPTH_TEST);if(!bl)gl.disable(gl.BLEND);if(cf)gl.enable(gl.CULL_FACE)}
+ // al volver de segundo plano: redibujar todo y olvidar botones apretados
+ function refresh(){rstK='';tstK=null;for(const P of[HUD,MEN,QP,FP,RST,TST]){P.dirty=1;P.tex=null}RAYT=null;DOTT=null;PR=null;bPrev={}}
  // gatillo: true si tocó un botón o el menú (entonces la escena no hace su acción)
- function select(ev,ref){const p=ev.frame.getPose(ev.inputSource.targetRaySpace,ref);if(!p)return false;const q=p.transform.matrix,o=[q[12],q[13],q[14]],d=[-q[8],-q[9],-q[10]];const a=hit(HUD,o,d);if(a){const B=HUD.B[a.b];if(B)B.fn();return true}if(open){const b=hit(MEN,o,d);if(b){const B=MEN.B[b.b];if(B){B.fn();MEN.dirty=1}}else close();return true}return false}
- function reset(){open=false;head=null;HUD.M=null}
- return{frame,draw,select,reset,setItems:f=>{items=f},get open(){return open},HUD,MEN}})();
-window.VRH=VRH;VRH.setItems(()=>[{t:'Recorrido · parada '+(vrI+1)+' de '+VRS.length},[{l:'◀ Parada anterior',fn:()=>vrGo(vrI-1)},{l:'Siguiente parada ▶',fn:()=>vrGo(vrI+1)}],[{l:'Volver a empezar',fn:()=>vrGo(0)},{l:panelHide?'Mostrar el cartel':'Ocultar el cartel',fn:()=>{panelHide=!panelHide}},{l:SND.on?'Sonido: sí':'Sonido: no',fn:()=>sndTog()}]]);
+ function select(ev,ref){const p=ev.frame.getPose(ev.inputSource.targetRaySpace,ref);if(!p)return false;const q=p.transform.matrix,o=[q[12],q[13],q[14]],d=[-q[8],-q[9],-q[10]];const a=hit(HUD,o,d);if(a){const B=HUD.B[a.b];if(B)B.fn();return true}if(open){const b=hit(MEN,o,d);if(b){const B=MEN.B[b.b];if(B){B.fn();MEN.dirty=1}}else close();return true}for(const[Pn,on]of[[QP,qOn],[FP,fOn]]){if(!on)continue;const b=hit(Pn,o,d);if(b){const B=Pn.B[b.b];if(B){B.fn();Pn.dirty=1}return true}}if(fOn){fichaOpen(false);return true}return false}
+ function reset(){open=false;qOn=false;fOn=false;head=null;HUD.M=null;CTR=[]}
+ return{RST,TST,toast:(m,c)=>{tst={m,c,t:performance.now()}},setBanner:f=>{banner=f},frame,draw,select,reset,refresh,setAnchor:f=>{ANC=f},setItems:f=>{items=f},get open(){return open},HUD,MEN,QP,FP,quizOpen,fichaOpen,quizDirty:()=>{QP.dirty=1;FP.dirty=1;HUD.dirty=1},quizSync:()=>{if(!head)return;const a=mqActive();if(a||MQRES){if(!qOn)quizOpen(true);QP.dirty=1}else{qOn=false;HUD.dirty=1}},get qOn(){return qOn},get fOn(){return fOn}}})();
+/* ---------- preguntas del Fuerte + modo en grupo (el mismo módulo del Museo y de La Defensa) ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const GCOL=['#e0a526','#2bb3a3','#d9487c','#7a6cf0','#5fb84a','#e06a2b'],MODES={guiado:'Guiado',equipo:'Equipo',libre:'Libre'};
+const NET={on:false,host:false,id:null,name:'',code:'',peer:null,conns:{},hconn:null,bc:null,joined:0,S:{mode:'guiado',members:{},cur:0,q:null,res:{},done:{},restartAt:0,seq:0}};
+const gme=()=>NET.S.members[NET.id]||{},isGuide=()=>!!gme().guide,rid=()=>Math.random().toString(36).slice(2,8);
+const teamMode=()=>NET.on&&NET.S.mode!=='libre';
+const MRES={};let MQ=null,MQRES=null;// MQ: pregunta local (sin grupo o en Libre) · MQRES: resultado que se está mostrando
+// resultado de una pieza para este jugador: true, false o undefined
+function resOf(id){if(!NET.on)return MRES[id];const R=NET.S.res||{};return NET.S.mode==='libre'?R[id+'|'+NET.id]:R[id]}
+const hasRes=id=>resOf(id)!==undefined;
+function mqActive(){if(teamMode())return NET.S.q?NET.S.q.t:null;return MQ&&!MQ.sent?MQ.id:null}
+function pickOf(id){if(teamMode()){const q=NET.S.q;if(!q||q.t!==id)return null;return NET.S.mode==='equipo'?q.team:(q.ans[NET.id]??null)}return MQ&&MQ.id===id?MQ.pick:null}
+
+/* ---------- transporte ---------- */
+function loadPeer(){return new Promise((ok,ko)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>ok();s.onerror=()=>ko(new Error('nolib'));document.head.appendChild(s)})}
+const LOCAL=/[?&]net=local/.test(location.search);
+async function netStart(host,code,name){NET.host=host;NET.code=code;NET.name=name;NET.id=host?'g'+code:'m'+rid();
+ if(LOCAL){NET.bc=new BroadcastChannel('invfue-'+code);NET.bc.onmessage=e=>{const m=e.data;if(m.to!==NET.id||m.from===NET.id)return;if(NET.host)hostRecv(m.from,m.d);else clientRecv(m.d)};NET.on=true;if(host)hostInit();else bcSend('g'+code,{k:'join',name});return}
+ await loadPeer();
+ return new Promise((ok,ko)=>{const P=new window.Peer(host?'invasiones-fue-'+code:undefined,{debug:0});NET.peer=P;let opened=false;
+  P.on('open',()=>{opened=true;NET.on=true;if(host){hostInit();ok()}else{const c=P.connect('invasiones-fue-'+code,{reliable:true});NET.hconn=c;c.on('open',()=>{c.send({k:'join',name,id:NET.id});ok()});c.on('data',d=>clientRecv(d));c.on('close',()=>netLost());c.on('error',()=>netLost());setTimeout(()=>{if(!c.open)ko(new Error('nohost'))},9000)}});
+  P.on('connection',c=>{c.on('data',d=>{if(d&&d.k==='join'){c._mid=d.id||('m'+rid());NET.conns[c._mid]=c}hostRecv(c._mid,d)});c.on('close',()=>hostLeave(c._mid))});
+  P.on('error',e=>{if(!opened||e.type==='peer-unavailable')ko(e);else grpStatus('Problema de conexión: '+(e.type||''))});P.on('disconnected',()=>{try{P.reconnect()}catch(e){}})})}
+function bcSend(to,d){NET.bc.postMessage({from:NET.id,to,d})}
+function toHost(d){if(!NET.on)return;if(NET.host)hostRecv(NET.id,d);else if(LOCAL)bcSend('g'+NET.code,{...d,id:NET.id});else if(NET.hconn&&NET.hconn.open)NET.hconn.send(d)}
+function toAll(d){if(LOCAL){for(const id in NET.S.members)if(id!==NET.id)bcSend(id,d)}else for(const id in NET.conns){const c=NET.conns[id];if(c.open)c.send(d)}clientRecv(d)}
+function netLost(){grpStatus('Se perdió la conexión con la guía.');mqToast('Se perdió la conexión con la guía.');NET.on=false;grpUI();renderItems();renderInfo()}
+
+/* ---------- anfitriona (guía) ---------- */
+function hostInit(){const S=NET.S;S.members={};S.members[NET.id]={name:NET.name,color:GCOL[0],slot:0,guide:1,score:0,at:cur};S.cur=cur;NET.joined=1;setInterval(hostTick,250);publish()}
+function publish(){toAll({k:'st',S:NET.S})}
+function hostLeave(id){if(!id||!NET.S.members[id])return;const n=NET.S.members[id].name;delete NET.S.members[id];delete NET.conns[id];toAll({k:'toast',m:n+' salió de la sala'});publish()}
+const qNew=t=>({t,ans:{},team:null,by:null,until:0});
+function hostRecv(from,d){const S=NET.S;if(!d)return;if(LOCAL&&d.id)from=d.id;
+ if(d.k==='join'){if(Object.keys(S.members).length>=5&&!S.members[from]){if(LOCAL)bcSend(from,{k:'full'});else{const c=NET.conns[from];c&&c.send({k:'full'})}return}
+  const used=new Set(Object.values(S.members).map(m=>m.slot));let sl=1;while(used.has(sl))sl++;S.members[from]={name:(d.name||'Visor').slice(0,14),color:GCOL[sl%GCOL.length],slot:sl,guide:0,score:0,at:S.cur};
+  toAll({k:'toast',m:S.members[from].name+' se unió a la sala'});publish();return}
+ const m=S.members[from];if(!m)return;const nm=t=>(hotById(t)||{}).n||'';
+ if(d.k==='at'){m.at=d.i;publish();return}
+ if(d.k==='cur'){if(S.mode!=='guiado'||!m.guide)return;S.cur=d.i;m.at=d.i;toAll({k:'goCur',i:d.i,by:m.name});publish();return}
+ if(d.k==='mode'&&m.guide){S.mode=d.m;toAll({k:'toast',m:'Modo '+MODES[d.m]});if(d.m==='guiado'&&typeof d.i==='number'){S.cur=d.i;toAll({k:'goCur',i:d.i,by:m.name})}publish();return}
+ if(d.k==='reset'&&m.guide){if(!S.restartAt){S.restartAt=Date.now()+5000;publish()}return}
+ if(d.k==='open'){if(S.mode==='libre'||!QZM[d.t]||S.done[d.t]||S.q)return;if(S.mode==='guiado'&&!m.guide)return;S.q=qNew(d.t);toAll({k:'toast',m:m.name+' abrió la pregunta de «'+nm(d.t)+'»',c:m.color});publish();return}
+ if(d.k==='ans'){const q=S.q;
+  if(S.mode==='libre'){const key=d.t+'|'+from;if(S.done[key]||!QZM[d.t])return;S.done[key]=1;const ok=QZM[d.t].c===d.o;S.res[key]=ok;m.score+=ok?1:0;toAll({k:'res',to:from,ok,t:d.t});toAll({k:'toast',ex:from,m:m.name+' respondió «'+nm(d.t)+'»: '+(ok?'✓ correcto':'✗ incorrecto'),c:m.color});publish();return}
+  if(!q||q.t!==d.t)return;
+  if(S.mode==='equipo'){const ch=q.team!==null&&q.team!==d.o;q.team=d.o;q.by=from;q.until=Date.now()+10000;toAll({k:'toast',m:(ch?m.name+' corrigió: «':m.name+' eligió: «')+QZM[d.t].o[d.o]+'»',c:m.color});publish();return}
+  const first=!Object.keys(q.ans).length,had=from in q.ans;q.ans[from]=d.o;if(first||!q.until)q.until=Date.now()+10000;if(Object.keys(q.ans).length>=Object.keys(S.members).length)q.until=Math.min(q.until,Date.now()+600);if(!had)toAll({k:'toast',ex:from,m:m.name+' ya respondió ('+Object.keys(q.ans).length+' de '+Object.keys(S.members).length+')',c:m.color});publish();return}
+ if(d.k==='clear'){const q=S.q;if(!q||q.t!==d.t)return;if(S.mode==='equipo'){if(q.team===null)return;q.team=null;q.by=null;q.until=0;toAll({k:'toast',m:m.name+' borró la respuesta del equipo',c:m.color})}else{delete q.ans[from];if(!Object.keys(q.ans).length)q.until=0}publish();return}
+ if(d.k==='force'){const q=S.q;if(!q||q.t!==d.t)return;if(S.mode==='equipo'&&q.team===null)return;if(S.mode==='guiado'&&(!m.guide||!Object.keys(q.ans).length))return;q.until=Date.now();toAll({k:'toast',m:m.name+' confirmó la respuesta',c:m.color});hostTick()}}
+function hostTick(){const S=NET.S;if(S.restartAt&&Date.now()>=S.restartAt){S.res={};S.done={};S.q=null;S.restartAt=0;S.seq=(S.seq||0)+1;for(const k in S.members)S.members[k].score=0;toAll({k:'toast',m:'¡Empieza de nuevo! Todas las preguntas vuelven a estar abiertas.'});publish();return}
+ const q=S.q;if(!q||!q.until||Date.now()<q.until)return;const Z=QZM[q.t];let pick=null,who=null;
+ if(S.mode==='equipo'){pick=q.team;who=q.by}else{const cnt=[0,0,0];for(const k in q.ans)cnt[q.ans[k]]++;const mx=Math.max(...cnt);pick=mx>0?cnt.indexOf(mx):null;for(const k in q.ans)if(q.ans[k]===Z.c&&S.members[k])S.members[k].score++}
+ if(pick===null)return;const ok=pick===Z.c;S.res[q.t]=ok;if(S.mode==='equipo'&&who&&S.members[who])S.members[who].score+=ok?1:0;
+ S.done[q.t]=1;S.q=null;toAll({k:'res',ok,t:q.t});toAll({k:'toast',m:'Respuesta del grupo en «'+((hotById(q.t)||{}).n||'')+'»: '+(ok?'✓ correcta':'✗ incorrecta'),c:ok?'#3fae5a':'#d0453b'});publish()}
+
+/* ---------- cada visor ---------- */
+function clientRecv(d){if(!d)return;
+ if(d.k==='st'){const prev=NET.S.seq||0;NET.S=d.S;NET.S.res=NET.S.res||{};if((d.S.seq||0)!==prev&&NET.joined){MQ=null;MQRES=null;for(const k in MRES)delete MRES[k];VRH.fichaOpen(false)}
+  if(!NET.joined&&NET.S.members[NET.id]){NET.joined=1;if(NET.S.mode==='guiado')setCur(NET.S.cur);else toHost({k:'at',i:cur})}
+  grpUI();{const qt=NET.S.q&&NET.S.q.t;if(qt&&qt!==NET.lastQ){FQOPEN=true;SEL=qt}NET.lastQ=qt}const sig=JSON.stringify([NET.S.mode,NET.S.q,NET.S.res,NET.S.seq]);if(sig!==NET.sig){NET.sig=sig;renderItems();renderInfo();VRH.quizSync();VRH.quizDirty()}else mqStatus();mqChip();return}
+ if(d.k==='goCur'){if(d.i!==cur){setCur(d.i);mqToast((d.by||'La guía')+' llevó al grupo a «'+STOPS[d.i].t+'»')}return}
+ if(d.k==='toast'){if(d.ex&&d.ex===NET.id)return;mqToast(d.m,d.c);return}
+ if(d.k==='res'){if(d.to&&d.to!==NET.id)return;showRes(d.t,d.ok);return}
+ if(d.k==='full'){grpStatus('La sala ya tiene 4 visores y la guía.')}}
+
+/* ---------- preguntas ---------- */
+let TO=null;function mqToast(m,c){VRH.toast(m,c);let t=$('mtoast');if(!t){t=document.createElement('div');t.id='mtoast';t.className='mtoast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.style.borderLeftColor=c||'#e0a526';t.classList.add('on');clearTimeout(TO);TO=setTimeout(()=>t.classList.remove('on'),3800)}
+function mqPick(o){const id=mqActive()||SEL;if(!QZM[id]||hasRes(id))return;if(teamMode()){const q=NET.S.q;if(!q){if(NET.S.mode==='equipo'||isGuide()){toHost({k:'open',t:id});toHost({k:'ans',t:id,o})}return}toHost({k:'ans',t:q.t,o});return}
+ if(!MQ||MQ.id!==id||MQ.sent)MQ={id,pick:null};MQ.pick=o;renderInfo();VRH.quizDirty()}
+function mqClear(){if(teamMode()){const q=NET.S.q;if(q)toHost({k:'clear',t:q.t});return}if(!MQ)return;MQ.pick=null;renderInfo();VRH.quizDirty()}
+function canConfirm(){if(teamMode()){const q=NET.S.q;if(!q)return false;return NET.S.mode==='equipo'?q.team!==null:isGuide()&&Object.keys(q.ans).length>0}return!!MQ&&MQ.pick!==null&&!MQ.sent}
+function confirmLabel(){if(!teamMode())return'✔ Confirmar respuesta';if(NET.S.mode==='equipo')return'✔ Confirmar ya';return isGuide()?'✔ Cerrar la votación':'La guía cierra la votación'}
+function mqConfirm(){if(!canConfirm())return;if(teamMode()){toHost({k:'force',t:NET.S.q.t});return}
+ const id=MQ.id;if(NET.on){toHost({k:'ans',t:id,o:MQ.pick});if(MQ)MQ.sent=1;renderInfo();VRH.quizDirty();return}
+ MRES[id]=MQ.pick===QZM[id].c;MQ=null;showRes(id,MRES[id])}
+function mqStatusText(id){if(!teamMode()){if(MQ&&MQ.sent)return'Respuesta enviada.';return pickOf(id)===null?'Elegí una opción y confirmala. Después vas a ver la respuesta y la ficha.':'Podés borrarla o confirmarla.'}
+ const S=NET.S,q=S.q;if(!q||q.t!==id)return'';const s=q.until?Math.max(0,Math.ceil((q.until-Date.now())/1000)):0,tt=q.until?' Se confirma en '+s+' s.':'';
+ if(S.mode==='equipo')return q.team===null?'Pregunta del grupo: decide quien responda primero; después cualquiera puede corregir.':(S.members[q.by]||{}).name+' eligió la '+'ABC'[q.team]+'. Pueden corregirla o borrarla.'+tt;
+ return Object.keys(q.ans).length+' de '+Object.keys(S.members).length+' votaron. Gana la más votada.'+tt}
+function mqStatus(){const e=$('mqst');if(e){const id=e.dataset.t;e.textContent=mqStatusText(id)}}
+setInterval(()=>{if(teamMode()&&NET.S.q&&NET.S.q.until){mqStatus();VRH.quizDirty()}},500);
+function mqSnd(ok){try{const C=window.__mctx||(window.__mctx=new (window.AudioContext||window.webkitAudioContext)()),t=C.currentTime+.01;(ok?[523,659,784]:[330,262]).forEach((f,i)=>{const o=C.createOscillator(),g=C.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.12);g.gain.exponentialRampToValueAtTime(.12,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.12+.3);o.connect(g).connect(C.destination);o.start(t+i*.12);o.stop(t+i*.12+.35)})}catch(e){}}
+// bloque de pregunta para una pieza (en la ficha del navegador)
+function quizBlock(id,tag){const Z=QZM[id];if(MQRES&&MQRES.id===id)return`<div class="mq"><p class="mqtag">${tag}</p><h3>${esc(Z.q)}</h3><div class="mqres ${MQRES.ok?'ok':'ko'}"><b>${MQRES.ok?'¡Bien!':'No era esa.'}</b> La respuesta es: ${esc(Z.o[Z.c])}.</div><p class="mqst">Enseguida se abre la ficha…</p></div>`;
+ const pk=pickOf(id);return`<div class="mq"><p class="mqtag">${tag}</p><h3>${esc(Z.q)}</h3><div class="mqo">${Z.o.map((t,i)=>`<button data-mo="${i}" aria-pressed="${pk===i}">${'ABC'[i]}. ${esc(t)}</button>`).join('')}</div><div class="mqacts"><button id="mqclr" ${pk===null||(MQ&&MQ.sent)?'disabled':''}>↺ Borrar respuesta</button><button id="mqok" ${canConfirm()?'':'disabled'}>${confirmLabel()}</button></div><p class="mqst" id="mqst" data-t="${id}">${esc(mqStatusText(id))}</p></div>`}
+
+/* ---------- panel del grupo ---------- */
+function grpStatus(m){$('gstat').textContent=m}
+function grpUI(){const S=NET.S,p=$('gpan');p.hidden=!NET.on;if(!NET.on){$('gbtn').textContent='👥 Grupo';return}
+ $('gcode').textContent=NET.code;$('gmode').textContent=MODES[S.mode];document.querySelectorAll('#gmodes button').forEach(b=>{b.hidden=!isGuide();b.setAttribute('aria-pressed',b.dataset.m===S.mode)});$('greset').hidden=!isGuide();$('greset').disabled=!!S.restartAt;
+ $('gmem').innerHTML=Object.entries(S.members).sort((a,b)=>a[1].slot-b[1].slot).map(([id,m])=>`<li><i style="background:${m.color}"></i><span>${esc(m.name)}${m.guide?' · guía':''}${id===NET.id?' (vos)':''}<small>${esc((STOPS[m.at]||{}).t||'')}</small></span><b>${m.score} ✓</b></li>`).join('');
+ $('grst').hidden=!S.restartAt;if(S.restartAt)$('grstn').textContent=Math.max(0,Math.ceil((S.restartAt-Date.now())/1000));VRH.MEN.dirty=1}
+setInterval(()=>{if(NET.on&&NET.S.restartAt)$('grstn').textContent=Math.max(0,Math.ceil((NET.S.restartAt-Date.now())/1000))},250);
+function grpOpen(){try{$('gname').value=localStorage.getItem('grpname')||''}catch(e){}$('gdlg').hidden=false;$('gname').focus()}
+async function grpGo(host){const name=($('gname').value||'').trim()||(host?'Guía':'Visor');const code=host?String(1000+Math.floor(Math.random()*9000)):($('gcin').value||'').replace(/\D/g,'').slice(0,4);
+ if(!host&&code.length!==4){grpStatus('Escribí el código de 4 números que muestra la guía.');return}try{localStorage.setItem('grpname',name)}catch(e){}
+ grpStatus(host?'Creando la sala…':'Buscando la sala '+code+'…');
+ try{await netStart(host,code,name);$('gdlg').hidden=true;const ii=$('intro');if(ii)ii.hidden=true;grpUI();mqToast(host?'Sala '+code+' creada. Pasá el código a los visores.':'Te uniste a la sala '+code);$('gbtn').textContent='👥 Sala '+code;MQ=null;renderItems();renderInfo()}
+ catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código, que la guía la haya creado y que estén en la misma red.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
+
+/* ---------- lo propio del Fuerte: moverse entre paradas, abrir un punto y mostrar pregunta o ficha ---------- */
+const canMove=()=>!(NET.on&&NET.S.mode==='guiado'&&!isGuide());
+function renderItems(){const lk=!canMove();for(const id of['prev','next','play','bWalk'])$(id).disabled=lk;[...$('dots').children].forEach(d=>d.style.pointerEvents=lk?'none':'');if(lk&&auto)stopAuto();if(lk&&mode==='walk')setMode0('tour')}
+function cardVis(){const show=!$('fq').hidden;$('card').style.display=mode==='tour'&&!show?'':'none'}
+function ficha(id){const h=hotById(id),Z=QZM[id],ok=resOf(id);return`<div class="mq"><p class="mqtag">Fuerte · ${esc(h.n)}</p><h3>${esc(h.h)}</h3>${Z&&hasRes(id)?`<div class="mqans ${ok?'ok':'ko'}"><b>${ok?(NET.on&&teamMode()?'¡Respondieron bien!':'¡Respondiste bien!'):'No era esa.'}</b> La respuesta correcta es: ${esc(Z.o[Z.c])}.</div>`:''}<p class="fqc">${esc(h.c)}</p></div>`}
+// cuadro del navegador: la pregunta primero; con la pregunta a la vista no hay cuadro de contexto
+function renderInfo(){const a=mqActive();let html='';
+ if(MQRES)html=quizBlock(MQRES.id,'Desafío · '+hotById(MQRES.id).n);
+ else if(a&&FQOPEN)html=quizBlock(a,(teamMode()?'Pregunta del grupo · ':'Desafío · ')+hotById(a).n);
+ else if(!a&&SEL&&hasRes(SEL)&&FQOPEN)html=ficha(SEL);
+ const f=$('fq');f.hidden=!html;if(html)f.innerHTML='<button class="fqx" id="fqx" aria-label="Cerrar">✕</button>'+html;cardVis();mqChip()}
+function setMode0(m){setModeRaw(m)}
+// moverse a una parada (todos en Guiado, si lo hace la guía)
+function setCur(i){if(xrSession){const k=VRS.indexOf(i);vrGoRaw(k>=0?k:VRS.reduce((b,v,j)=>Math.abs(v-i)<Math.abs(VRS[b]-i)?j:b,0))}else{if(mode!=='tour')setModeRaw('tour');goRaw(i)}renderInfo();VRH.quizSync();if(NET.on)toHost({k:'at',i})}
+function reportAt(){if(!NET.on)return;const i=xrSession||mode==='tour'?cur:spaceNow();if(NET.S.mode==='guiado'&&isGuide())toHost({k:'cur',i});else toHost({k:'at',i})}
+// tocar un punto: si hay una pregunta abierta en otro, primero esa
+function selHot(id){const h=hotById(id),a=mqActive();
+ if(NET.on&&NET.S.mode==='guiado'&&!isGuide()&&!hasRes(id)&&a!==id){mqToast('En modo Guiado, la guía abre las preguntas.');return false}
+ if(a&&a!==id&&!hasRes(id)){mqToast((teamMode()?'El grupo está respondiendo «':'Primero respondé la pregunta de «')+hotById(a).n+'».');mqGoActive();return false}
+ SEL=id;FQOPEN=true;
+ if(!hasRes(id)){if(teamMode())toHost({k:'open',t:id});else if(!MQ||MQ.sent||MQ.id!==id)MQ={id,pick:null};renderInfo();VRH.quizSync();VRH.quizOpen(true)}
+ else{renderInfo();VRH.fichaOpen(true)}
+ return true}
+function mqGoActive(){const a=mqActive();if(!a)return;const h=hotById(a);SEL=a;FQOPEN=true;if(!hotVis(h)&&canMove()){const i=h.s.find(s=>!xrSession||VRS.includes(s));if(i!==undefined){if(xrSession)vrGo(VRS.indexOf(i));else{if(mode!=='tour')setModeRaw('tour');go(i)}}}renderInfo();VRH.quizOpen(true);mqChip()}
+function showRes(id,ok){const was=VRH.qOn||(FQOPEN&&(SEL===id||mqActive()===id));MQRES={id,ok};if(MQ&&MQ.id===id)MQ=null;mqSnd(ok);renderInfo();VRH.quizDirty();mqChip();if(!was)mqToast((ok?'✔ Bien: ':'✘ No era esa: ')+QZM[id].o[QZM[id].c],ok?'#3fa34d':'#d9483b');
+ setTimeout(()=>{if(MQRES&&MQRES.id===id){MQRES=null;if(was){SEL=id;FQOPEN=true}renderInfo();VRH.quizOpen(false);if(was)VRH.fichaOpen(true);VRH.quizSync()}},2600)}
+function mqChip(){const a=mqActive(),c=$('mqchip');const show=!!a&&!xrSession&&$('fq').hidden;c.hidden=!show;if(show)$('mqchipt').textContent=(teamMode()?'Pregunta del grupo: «':'Pregunta pendiente: «')+hotById(a).n+'»';VRH.HUD.dirty=1}
+
+const goRaw=go,vrGoRaw=vrGo,setModeRaw=setMode;
+go=function(i){const n=(i+STOPS.length)%STOPS.length;if(n!==cur&&!canMove()){mqToast('En modo Guiado, la guía mueve al grupo.');return}goRaw(i);reportAt();renderInfo()};
+vrGo=function(i){const k=(i+VRS.length)%VRS.length;if(VRS[k]!==cur&&!canMove()){mqToast('En modo Guiado, la guía mueve al grupo.');return}vrGoRaw(i);reportAt();VRH.quizSync()};
+setMode=function(m){if(m==='walk'&&!canMove()){mqToast('En modo Guiado, la guía mueve al grupo.');return}setModeRaw(m);cardVis();reportAt()};
+let lastSp=-1;function grpWalkTick(){if(!NET.on||xrSession||mode!=='walk')return;const s=spaceNow();if(s!==lastSp){lastSp=s;reportAt()}}
+// tocar un punto en el navegador (sin arrastrar)
+{let pdn=null;cv.addEventListener('pointerdown',e=>{pdn=[e.clientX,e.clientY]});
+ cv.addEventListener('pointerup',e=>{if(!pdn)return;const mv=Math.hypot(e.clientX-pdn[0],e.clientY-pdn[1]);pdn=null;if(mv>6)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=1e9;for(const h of HOTSCR){const d=Math.hypot(h.x-x,h.y-y);if(d<h.r+8&&d<bd){bd=d;b=h.id}}if(b)selHot(b)});
+ cv.addEventListener('pointermove',e=>{if(xrSession)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;cv.style.cursor=HOTSCR.some(h=>Math.hypot(h.x-x,h.y-y)<h.r+8)?'pointer':''})}
+$('fq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fqx'){FQOPEN=false;renderInfo();return}if(b.dataset.mo!==undefined){mqPick(+b.dataset.mo);return}if(b.id==='mqclr')mqClear();if(b.id==='mqok')mqConfirm()});
+$('mqchip').addEventListener('click',mqGoActive);
+$('gbtn').onclick=()=>{if(NET.on){$('gpan').hidden=!$('gpan').hidden;return}grpOpen()};$('ghost').onclick=()=>grpGo(true);$('gjoin').onclick=()=>grpGo(false);$('gcancel').onclick=()=>{$('gdlg').hidden=true};
+$('gcin').addEventListener('keydown',e=>{if(e.key==='Enter')grpGo(false)});document.querySelectorAll('#gmodes button').forEach(b=>b.onclick=()=>toHost({k:'mode',m:b.dataset.m,i:cur}));$('greset').onclick=()=>toHost({k:'reset'});
+if(location.hash==='#grupo')setTimeout(grpOpen,300);if(/[?&]sala=(\d{4})/.test(location.search)){const c=location.search.match(/sala=(\d{4})/)[1];setTimeout(()=>{grpOpen();$('gcin').value=c},300)}
+cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());
+window.VRH=VRH;VRH.setBanner(()=>NET.on&&NET.S.restartAt?{t:'Las preguntas se reinician en',n:Math.max(0,Math.ceil((NET.S.restartAt-Date.now())/1000))}:null);
+VRH.setItems(()=>[...(NET.on?[{t:'Grupo · sala '+NET.code+' · modo '+MODES[NET.S.mode]},...(isGuide()?[[...['guiado','equipo','libre'].map(m=>({l:MODES[m],sel:NET.S.mode===m,fn:()=>toHost({k:'mode',m,i:cur})})),{l:'↺ Reiniciar',fn:()=>toHost({k:'reset'}),close:1}]]:[])]:[]),
+ {t:'Recorrido · parada '+(vrI+1)+' de '+VRS.length+(canMove()?'':' · la guía mueve al grupo')},...(canMove()?[[{l:'◀ Parada anterior',fn:()=>vrGo(vrI-1)},{l:'Siguiente parada ▶',fn:()=>vrGo(vrI+1)}]]:[]),
+ [...(canMove()?[{l:'Volver a empezar',fn:()=>vrGo(0)}]:[]),{l:panelHide?'Mostrar el cartel':'Ocultar el cartel',fn:()=>{panelHide=!panelHide}},{l:SND.on?'Sonido: sí':'Sonido: no',fn:()=>sndTog()}]]);
+window.__grpReady=true;renderItems();renderInfo();
+window.__f={selHot,get NET(){return NET},get cur(){return cur},resOf,mqActive,spaceNow,HOTS,get HOTSCR(){return HOTSCR},go:i=>go(i),setMode:m=>setMode(m),get MQ(){return MQ}};
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('bXR').hidden=false}).catch(()=>{});
 $('bXR').onclick=async()=>{sndInit();if(xrSession){xrSession.end();return}
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
   try{xrBase=await s.requestReferenceSpace('local-floor')}catch(e){xrBase=await s.requestReferenceSpace('local')}
   const k=VRS.indexOf(cur);vrGo(k>=0?k:0);
-  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;vrGo(vrI+1)});s.addEventListener('squeeze',()=>{if(!VRH.open)vrGo(vrI-1)});
-  s.addEventListener('end',()=>{VRH.reset();xrSession=null;panelInfo=null;$('bXR').textContent='Entrar en realidad virtual';last=performance.now();go(cur);requestAnimationFrame(frame)});
+  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;const p=ev.frame.getPose(ev.inputSource.targetRaySpace,xrRef);if(p){const q=p.transform.matrix,h=hotRay([q[12],q[13],q[14]],[-q[8],-q[9],-q[10]]);if(h){selHot(h);return}}if(canMove())vrGo(vrI+1)});
+  s.addEventListener('visibilitychange',()=>{if(s.visibilityState==='visible'){VRH.refresh();VRH.quizDirty()}});s.addEventListener('inputsourceschange',()=>VRH.refresh());s.addEventListener('squeeze',()=>{if(!VRH.open)vrGo(vrI-1)});
+  s.addEventListener('end',()=>{VRH.reset();window.__mqs=0;setTimeout(()=>{mqChip();renderInfo()},0);xrSession=null;panelInfo=null;$('bXR').textContent='Entrar en realidad virtual';last=performance.now();go(cur);requestAnimationFrame(frame)});
   $('bXR').textContent='Salir de realidad virtual';s.requestAnimationFrame(xrFrame)}catch(err){alert('No se pudo abrir la realidad virtual: '+err.message)}};
 function xrFrame(t,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const xdt=Math.min(.05,Math.max(0,(t-(xrFrame.lt||t))/1000));xrFrame.lt=t;{const n=performance.now();sndTick(Math.min(.1,(n-sndLast)/1000),(n-T0)/1000);sndLast=n}
  for(const src of s.inputSources){const gp=src.gamepad;if(!gp||gp.axes.length<4||src.handedness!=='right')continue;xrYaw-=turnRate(gp.axes[2],1.9)*xdt}
  {let ab=false;for(const src of s.inputSources){const gp=src.gamepad;if(gp&&gp.buttons[4]&&gp.buttons[4].pressed)ab=true}if(ab&&!abPrev)panelHide=!panelHide;abPrev=ab}
  const st=STOPS[cur],fl=st.e[2]-1.65,wp=P3(st.e[0],st.e[1],fl),rot=xrYaw-Math.PI/2,q=[0,Math.sin(rot/2),0,Math.cos(rot/2)];
  xrRef=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:wp[0],y:wp[1],z:wp[2]},{x:q[0],y:q[1],z:q[2],w:q[3]}).inverse);
- const pose=fr.getViewerPose(xrRef);if(!pose)return;VRH.frame(s,fr,xrRef,pose);const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const pose=fr.getViewerPose(xrRef);if(!pose)return;VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const p=v.transform.position;render(v.projectionMatrix,v.transform.inverse.matrix,[p.x,p.y,p.z],t/1000);VRH.draw(v.projectionMatrix,v.transform.inverse.matrix)}}
 
 </script>
