@@ -979,7 +979,7 @@ function scene(P,V,camP,t,ar){gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
 const QUEST2D=/OculusBrowser|Quest|Pacific/i.test(navigator.userAgent);
 function padSpin(dt,srcs){const spin=ax=>{if(Math.abs(ax)<.2)return;auto=false;idle=0;if(mode==='obj')objRot+=ax*1.6*dt;else mapRot+=ax*1.2*dt};
  try{if(srcs){for(const src of srcs){const gp=src.gamepad;if(gp&&src.handedness==='right'&&gp.axes.length>=4)spin(gp.axes[2])}return}
-  for(const gp of navigator.getGamepads?navigator.getGamepads():[]){if(!gp||!gp.axes||gp.axes.length<4)continue;const id=(gp.id||'')+' '+(gp.hand||'');if(gp.mapping!=='standard'&&!/right/i.test(id))continue;spin(gp.axes[2]);const ay=gp.axes[3];if(Math.abs(ay)>.25)dist=clampD(dist*(1+ay*.9*dt))}}catch(e){}}
+  for(const gp of navigator.getGamepads?navigator.getGamepads():[]){if(!gp||!gp.axes||gp.axes.length<4)continue;const id=(gp.id||'')+' '+(gp.hand||'');if(gp.mapping!=='standard'&&/left/i.test(id)){const run=gp.buttons[1]&&gp.buttons[1].pressed?2.4:1,lx=gp.axes[2],ly=gp.axes[3];if(Math.abs(ly)>.2){dist=clampD(dist*(1+ly*.9*run*dt));auto=false;idle=0}if(Math.abs(lx)>.2){yaw+=lx*1.2*run*dt;auto=false;idle=0}continue}if(gp.mapping!=='standard'&&!/right/i.test(id))continue;spin(gp.axes[2]);const ay=gp.axes[3];if(Math.abs(ay)>.25)dist=clampD(dist*(1+ay*.9*dt));if(gp.mapping==='standard'){const run=gp.buttons[4]&&gp.buttons[4].pressed||gp.buttons[6]&&gp.buttons[6].pressed?2.4:1,lx=gp.axes[0],ly=gp.axes[1];if(Math.abs(ly)>.2){dist=clampD(dist*(1+ly*.9*run*dt));auto=false;idle=0}if(Math.abs(lx)>.2){yaw+=lx*1.2*run*dt;auto=false;idle=0}}}}catch(e){}}
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;idle+=dt;padSpin(dt);tourTick();if(idle>5)auto=true;if(auto&&mode==='obj'&&!OBJS[cur].canv)objRot+=dt*.35;
  const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1230,18 +1230,24 @@ VRH.setAnchor(()=>{if(!anchor)return null;const o=OBJS[cur],scl=mode==='obj'?(o.
 const musRot=()=>{if(mode==='obj'&&OBJS[cur].canv&&hasRes(OBJS[cur].id)){tourStep(1);return}if(mode==='obj')objRot+=Math.PI/4;else mapRot+=Math.PI/4},musNext=()=>{if(mode==='obj'){selObj((cur+1)%OBJS.length)}else{ROUTE=ROUTE==='1807'?'1806':'1807';renderItems();renderInfo()}};
 window.VRH=VRH;VRH.setBanner(()=>NET.on&&NET.S.restartAt?{t:'Las preguntas se reinician en',n:Math.max(0,Math.ceil((NET.S.restartAt-Date.now())/1000))}:null);VRH.setItems(()=>[...(NET.on?[{t:'Grupo · sala '+NET.code+' · modo '+MODES[NET.S.mode]},...(isGuide()?[[...['guiado','equipo','libre'].map(m=>({l:MODES[m],sel:NET.S.mode===m,fn:()=>toHost({k:'mode',m,i:cur})})),{l:'↺ Reiniciar',fn:()=>toHost({k:'reset'}),close:1}]]:[])]:[]),...(mode==='obj'&&OBJS[cur].canv?[{t:'Recorrer el mapa paso a paso'},[{l:'◀ Anterior',fn:()=>tourStep(-1)},{l:TOUR&&TOUR.yr===OBJS[cur].canv?(TOUR.play?'❚❚ Pausa':'▶ Seguir'):'▶ Recorrer',fn:tourToggle},{l:'Siguiente ▶',fn:()=>tourStep(1)}]]:[]),{t:'Ver'},[{l:'Objetos',sel:mode==='obj',fn:()=>setMode('obj')},{l:'Maqueta 1807',sel:mode==='map',fn:()=>setMode('map')}],[{l:'↻ Girar',fn:musRot},{l:mode==='obj'?'Siguiente objeto ▶':'Cambiar recorrido',fn:musNext},{l:SHOWPINS?'Referencias: sí':'Referencias: no',fn:()=>$('pinb').click()}]]);
 /* ---------- realidad virtual y mixta ---------- */
-let xrSession=null,xrRef=null,xrMode=null,anchor=null;
+let xrSession=null,xrRef=null,xrBase=null,xrMode=null,anchor=null,MW={x:0,z:0},HP=null,MWK='';
+// palanca izquierda: caminar hacia la pieza o alrededor (con el botón lateral, más rápido); límites: no se atraviesa la pieza ni se aleja demasiado
+function xrWalk(dt,srcs){const k=mode+cur;if(k!==MWK){MWK=k;MW={x:0,z:0}}if(!HP||!anchor||VRH.open)return;let mx=0,my=0,run=false;for(const src of srcs){const gp=src.gamepad;if(!gp||gp.axes.length<4)continue;if(gp.buttons[1]&&gp.buttons[1].pressed)run=true;if(src.handedness==='left'){mx=gp.axes[2];my=gp.axes[3]}}
+ if(Math.hypot(mx,my)<.15)return;const sp=(run?2.2:.9)*dt,f=HP.f,r=[-f[1],f[0]];let dx=(f[0]*-my+r[0]*mx)*sp,dz=(f[1]*-my+r[1]*mx)*sp;
+ let px=HP.x+dx,pz=HP.z+dz;const o=OBJS[cur],sc=mode==='obj'?(o.canv?.42:o.id==='gb'||o.id==='pat'||o.id==='bandera'?.28:.35):.035,rad=mode==='obj'?(o.canv?1.05:o.id==='barco'?.8:o.id==='bandera'?.9:.6)*sc+.22:1.5,mx2=mode==='obj'?3:4.5;
+ let ax=px-anchor.x,az=pz-anchor.z,d=Math.hypot(ax,az)||1e-6;if(d<rad){px=anchor.x+ax/d*rad;pz=anchor.z+az/d*rad}else if(d>mx2){px=anchor.x+ax/d*mx2;pz=anchor.z+az/d*mx2}
+ MW.x+=px-HP.x;MW.z+=pz-HP.z}
 if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){xrMode='immersive-vr';$('xrb').hidden=false;$('xrb').textContent='Ver en realidad virtual'}else return navigator.xr.isSessionSupported('immersive-ar').then(v=>{if(v){xrMode='immersive-ar';$('xrb').hidden=false;$('xrb').textContent='Ver sobre la mesa (realidad mixta)'}})}).catch(()=>{})}
 $('xrb').addEventListener('click',async()=>{if(xrSession){xrSession.end();return}
- try{const s=await navigator.xr.requestSession(xrMode,{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl,{alpha:true})});try{xrRef=await s.requestReferenceSpace('local-floor')}catch(e){xrRef=await s.requestReferenceSpace('local')}
-  anchor=null;$('xrb').textContent='Salir';$('lbls').innerHTML='';
+ try{const s=await navigator.xr.requestSession(xrMode,{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl,{alpha:true})});try{xrBase=await s.requestReferenceSpace('local-floor')}catch(e){xrBase=await s.requestReferenceSpace('local')}xrRef=xrBase;
+  anchor=null;MW={x:0,z:0};HP=null;MWK='';setTimeout(()=>VRH.toast('Palanca izquierda: caminar · botón lateral: más rápido · palanca derecha: girar la pieza'),1500);$('xrb').textContent='Salir';$('lbls').innerHTML='';
   s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;if(mode==='obj'&&OBJS[cur].canv&&hasRes(OBJS[cur].id))tourStep(1)});
-  s.addEventListener('squeeze',()=>{if(!VRH.open)musNext()});
   s.addEventListener('visibilitychange',()=>{if(s.visibilityState==='visible'){VRH.refresh();VRH.quizDirty()}});s.addEventListener('inputsourceschange',()=>VRH.refresh());
   s.addEventListener('end',()=>{VRH.reset();window.__mqs=0;setTimeout(mqChip,0);xrSession=null;$('xrb').textContent=xrMode==='immersive-ar'?'Ver sobre la mesa (realidad mixta)':'Ver en realidad virtual';requestAnimationFrame(frame)});
   s.requestAnimationFrame(xrFrame)}catch(e){$('err').hidden=false;$('err').textContent='No se pudo abrir la realidad virtual desde esta página. Probá abrirla directamente en el navegador del visor.';setTimeout(()=>$('err').hidden=true,6000)}});
 function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;padSpin(dt,s.inputSources);tourTick();if(mode==='obj'&&!OBJS[cur].canv)objRot+=dt*(PINS[OBJS[cur].id]?.1:.25);
- const pose=fr.getViewerPose(xrRef);if(!pose)return;VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const hm=pose.transform.matrix;
+ xrWalk(dt,s.inputSources);xrRef=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:-MW.x,y:0,z:-MW.z}));
+ const pose=fr.getViewerPose(xrRef);if(!pose)return;{const m=pose.transform.matrix,fl=Math.hypot(m[8],m[10])||1;HP={x:m[12],z:m[14],f:[-m[8]/fl,-m[10]/fl]}}VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const hm=pose.transform.matrix;
  if(!anchor){const f=[-hm[8],0,-hm[10]],l=Math.hypot(f[0],f[2])||1;anchor={x:hm[12]+f[0]/l*.75,y:Math.max(.5,hm[13]-.55),z:hm[14]+f[2]/l*.75,yaw:Math.atan2(f[0]/l,f[2]/l)}}
  const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);const ar=xrMode==='immersive-ar';gl.clearColor(0,0,0,ar?0:1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const sc=mode==='obj'?(OBJS[cur].canv?.42:OBJS[cur].id==='gb'||OBJS[cur].id==='pat'||OBJS[cur].id==='bandera'?.28:.35):.035;const yoff=mode==='obj'?-(OBJS[cur].ped)*sc:0;
@@ -1254,7 +1260,7 @@ $('gcin').addEventListener('keydown',e=>{if(e.key==='Enter')grpGo(false)});docum
 if(location.hash==='#grupo')setTimeout(grpOpen,300);if(/[?&]sala=(\d{4})/.test(location.search)){const c=location.search.match(/sala=(\d{4})/)[1];setTimeout(()=>{grpOpen();$('gcin').value=c},300)}
 $('pinb').addEventListener('click',()=>{SHOWPINS=!SHOWPINS;$('pinb').setAttribute('aria-pressed',SHOWPINS);$('pinb').textContent=SHOWPINS?'Referencias: sí':'Referencias: no'});
 setMode('obj');requestAnimationFrame(frame);
-window.__m={setMode,sel:i=>selObj(i),MRES,get MQ(){return MQ},get NET(){return NET},resOf,mqActive,get cur(){return cur},route:r=>{ROUTE=r;renderInfo()},cam:o=>{if(o.yaw!==undefined)yaw=o.yaw;if(o.pitch!==undefined)pitch=o.pitch;if(o.dist)dist=o.dist;auto=false;idle=-999}};
+window.__m={setMode,sel:i=>selObj(i),MRES,get MQ(){return MQ},get NET(){return NET},resOf,mqActive,get cur(){return cur},get MW(){return MW},get anchor(){return anchor},route:r=>{ROUTE=r;renderInfo()},cam:o=>{if(o.yaw!==undefined)yaw=o.yaw;if(o.pitch!==undefined)pitch=o.pitch;if(o.dist)dist=o.dist;auto=false;idle=-999}};
 
 }
 </script>
