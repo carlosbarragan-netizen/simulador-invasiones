@@ -165,8 +165,11 @@ function stepBox(s){// encuadre: el recuadro de todos sus recorridos y lugares
  const k=Math.cos((y0+y1)/2*Math.PI/180);let w=x1-x0,h=y0-y1;const m=Math.max(w*k,h)*.02;if(w*k<m*20){const c=(x0+x1)/2;w=m*20/k;x0=c-w/2;x1=c+w/2}if(h<m*20){const c=(y0+y1)/2;h=m*20;y0=c+h/2;y1=c-h/2}
  return[x0-w*.2,y0+h*.16,x1+w*.2,y1-h*.2]}
 function fit(v){// ajusta la vista al aspecto de la pantalla (lon/lat con escala del coseno)
- let [x0,y0,x1,y1]=v;const cy=(y0+y1)/2,k=Math.cos(cy*Math.PI/180);const w=(x1-x0)*k,h=(y0-y1);const ar=W/Hh;
- if(w/h>ar){const nh=w/ar,c=(y0+y1)/2;y0=c+nh/2;y1=c-nh/2}else{const nw=h*ar/k,c=(x0+x1)/2;x0=c-nw/2;x1=c+nw/2}return[x0,y0,x1,y1]}
+ // margen fijo en píxeles para que los carteles de los bordes nunca queden cortados, aun en pantallas chicas
+ const pl=Math.min(60,W*.08),pr=pl,pt=Math.min(58,Hh*.16),pb=Math.min(40,Hh*.1),IW=Math.max(40,W-pl-pr),IH=Math.max(40,Hh-pt-pb);
+ let [x0,y0,x1,y1]=v;const cy=(y0+y1)/2,k=Math.cos(cy*Math.PI/180);const w=(x1-x0)*k,h=(y0-y1);const ar=IW/IH;
+ if(w/h>ar){const nh=w/ar,c=(y0+y1)/2;y0=c+nh/2;y1=c-nh/2}else{const nw=h*ar/k,c=(x0+x1)/2;x0=c-nw/2;x1=c+nw/2}
+ const sx=(x1-x0)/IW,sy=(y0-y1)/IH;return[x0-pl*sx,y0+pt*sy,x1+pr*sx,y1-pb*sy]}
 function lerpView(a,b,t){// interpolación logarítmica del tamaño, para un zoom suave
  const ca=[(a[0]+a[2])/2,(a[1]+a[3])/2],cb=[(b[0]+b[2])/2,(b[1]+b[3])/2],sa=a[2]-a[0],sb=b[2]-b[0],ha=a[1]-a[3],hb=b[1]-b[3];
  const s=sa*Math.pow(sb/sa,t),h=ha*Math.pow(hb/ha,t);const f=(sa===sb)?t:(sa-s)/(sa-sb);const cx=ca[0]+(cb[0]-ca[0])*f,cyy=ca[1]+(cb[1]-ca[1])*f;return[cx-s/2,cyy+h/2,cx+s/2,cyy-h/2]}
@@ -469,7 +472,7 @@ PLACED=[];
  if(bk>0)FX[cur].forEach(([k,t],i)=>burst(k,t,bk,i));
  sndMap(now,MOV,s,bk);
  const prog=done?1:0;
- if(playing&&prog>=1&&(!voz||spokeDone)){playT+=16;if(playT>(voz?1000:2600)){playT=0;const n=IDX.indexOf(cur);if(n<IDX.length-1&&STEPS[IDX[n+1]].ch===(playCh||STEPS[cur].ch))go(IDX[n+1]);else{playing=false;updBar()}}}
+ if(playing&&prog>=1&&(!voz||spokeDone||performance.now()-t0>(STEPS[cur].p.length/(CPS||14))*1000+9000)){playT+=16;if(playT>(voz?1000:2600)){playT=0;const n=IDX.indexOf(cur);if(n<IDX.length-1&&STEPS[IDX[n+1]].ch===(playCh||STEPS[cur].ch))go(IDX[n+1]);else{playing=false;updBar()}}}
  requestAnimationFrame(frame)}
 // barra de pasos
 let playCh=null;const CHS=[...new Set(IDX.map(i=>STEPS[i].ch))],CHN={'1806':'1806 · Primera invasión','1807':'1807 · Segunda invasión'};

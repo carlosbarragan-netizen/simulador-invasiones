@@ -109,7 +109,7 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
 <li>Abrí esta página en el navegador del Quest (mismo enlace).</li>
 <li>Tocá «Entrar en realidad virtual».</li>
 <li>Son 5 paradas fijas: no hace falta caminar. En cada una hay un cartel abajo: bajá la mirada para leerlo. El botón A o X lo oculta y lo vuelve a mostrar.</li>
-<li>Gatillo sobre un «?»: abrir la pregunta. Gatillo en otro lugar: parada siguiente. Botón lateral (de agarre): parada anterior. Botón B o Y: menú.</li>
+<li>Palanca izquierda: caminar hacia donde mirás. Botón lateral (de agarre): correr.</li><li>Gatillo sobre un «?»: abrir la pregunta (el punto se agranda cuando lo apuntás). Botón B o Y: menú, con las paradas anterior y siguiente.</li>
 <li>Mirá alrededor girando la cabeza o con la palanca derecha: el giro es continuo y más rápido cuanto más la inclinás.</li>
 <li>Para salir: botón Meta (Oculus) del control derecho.</li></ul>
 <p style="font-size:13px;opacity:.75">La realidad virtual todavía no se probó en un visor: si algo no responde, avisá.</p></div>
@@ -1195,7 +1195,7 @@ const QZM={
 const hotById=id=>HOTS.find(h=>h.id===id);
 let SEL=null,FQOPEN=false;
 // espacio en el que está el jugador: la parada (recorrido y RV) o la más cercana (caminando)
-function spaceNow(){if(xrSession||mode==='tour')return cur;let b=1,bd=1e9;STOPS.forEach((s,i)=>{const d=Math.hypot(s.e[0]-pos[0],s.e[1]-pos[1])+Math.abs(s.e[2]-pos[2])*3;if(d<bd){bd=d;b=i}});return b}
+function spaceNow(){if(xrSession){let b=cur,bd=1e9;for(const i of VRS){const e=STOPS[i].e,d=Math.hypot(e[0]-XW.x,e[1]-XW.y)+Math.abs(e[2]-1.65-XW.f)*3;if(d<bd){bd=d;b=i}}return b}if(mode==='tour')return cur;let b=1,bd=1e9;STOPS.forEach((s,i)=>{const d=Math.hypot(s.e[0]-pos[0],s.e[1]-pos[1])+Math.abs(s.e[2]-pos[2])*3;if(d<bd){bd=d;b=i}});return b}
 const hotVis=h=>h.s.includes(spaceNow());
 const hotSize=d=>.75+d*.03;
 const mkHT=f=>texFrom(cnv(128,128,f));
@@ -1207,13 +1207,14 @@ let HOTSCR=[];
 // dibuja los puntos del espacio actual con prueba de profundidad: las paredes los tapan
 function drawHots(Pm,Vm,camW,t){HOTSCR=[];if(!window.__grpReady)return;const PV=M.mul(Pm,Vm),A=mqActive();gl.enable(gl.DEPTH_TEST);gl.depthMask(false);
  for(const h of HOTS){if(!hotVis(h))continue;const p=P3(...h.p),d=Math.hypot(p[0]-camW[0],p[1]-camW[1],p[2]-camW[2]),s=hotSize(d);
-  const st=A===h.id?'q':hasRes(h.id)?(resOf(h.id)?'ok':'ko'):'new',lk=A&&A!==h.id&&st==='new',tx=st==='q'?T_HQ:st==='ok'?T_HOK:st==='ko'?T_HKO:T_HNEW,sz=s*(st==='q'?1.08+Math.sin(t*6)*.08:st==='new'?1+Math.sin(t*4)*.08:.85);
+  const st=A===h.id?'q':hasRes(h.id)?(resOf(h.id)?'ok':'ko'):'new',lk=A&&A!==h.id&&st==='new',tx=st==='q'?T_HQ:st==='ok'?T_HOK:st==='ko'?T_HKO:T_HNEW,sz=s*(st==='q'?1.08+Math.sin(t*6)*.08:st==='new'?1+Math.sin(t*4)*.08:.85)*(HOV===h.id?1.35:1);
   const k=Math.min(.6,d*.5)/(d||1),q=[p[0]+(camW[0]-p[0])*k,p[1]+(camW[1]-p[1])*k,p[2]+(camW[2]-p[2])*k];
   gl.bindTexture(gl.TEXTURE_2D,tx);let fx=camW[0]-q[0],fy=camW[1]-q[1],fz=camW[2]-q[2];const fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;let rx=fz,rz=-fx;const rl=Math.hypot(rx,rz)||1;rx/=rl;rz/=rl;const ux=fy*rz,uy=fz*rx-fx*rz,uz=-fy*rx;
   gl.uniformMatrix4fv(TEX.u.uM,false,new Float32Array([rx*sz,0,rz*sz,0,ux*sz,uy*sz,uz*sz,0,fx,fy,fz,0,q[0],q[1],q[2],1]));gl.uniform4fv(TEX.u.uK,[1,1,1,lk?.35:1]);gl.drawArrays(gl.TRIANGLES,0,6);
   const c=[0,0,0,0];for(let i=0;i<4;i++)c[i]=PV[i]*p[0]+PV[4+i]*p[1]+PV[8+i]*p[2]+PV[12+i];if(c[3]>0){const W=cv.clientWidth,H=cv.clientHeight,ph=Pm[5]*H/2;HOTSCR.push({id:h.id,x:(c[0]/c[3]*.5+.5)*W,y:(.5-c[1]/c[3]*.5)*H,r:Math.max(14,s*ph/c[3]*.55),p,s})}}
  gl.depthMask(true)}
 // el rayo de un control de RV contra los puntos visibles
+function hotPick(o,d){let best=null,ba=1e9;for(const h of HOTS){if(!hotVis(h))continue;const p=P3(...h.p),v=[p[0]-o[0],p[1]-o[1],p[2]-o[2]],L=Math.hypot(...v);if(L<.3)continue;const c=(v[0]*d[0]+v[1]*d[1]+v[2]*d[2])/L;if(c<=0)continue;const a=Math.acos(Math.min(1,c)),tol=Math.max(.06,Math.atan(hotSize(L)*.8/L));if(a<tol&&a<ba){ba=a;best=h.id}}return best}
 function hotRay(o,d){let best=null,bt=1e9;for(const h of HOTSCR){const v=[h.p[0]-o[0],h.p[1]-o[1],h.p[2]-o[2]],t=v[0]*d[0]+v[1]*d[1]+v[2]*d[2];if(t<=0)continue;const q=[o[0]+d[0]*t-h.p[0],o[1]+d[1]*t-h.p[1],o[2]+d[2]*t-h.p[2]];if(Math.hypot(...q)<h.s*.62&&t<bt){bt=t;best=h.id}}return best}
 function render(Pm,Vm,camW,t){RIGCAM=camW;if(HQ){shadowPass(t);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,SHT);gl.activeTexture(gl.TEXTURE0)}
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
@@ -1296,9 +1297,9 @@ refUI($('bHelp'),GBP?{l:'Lugar',b:'Británicos'}:{l:'Lugar',d:'Guarnición espa�
 go(0);requestAnimationFrame(frame);
 
 /* ---------- realidad virtual simple: solo paradas fijas ---------- */
-let xrSession=null,xrBase=null,xrRef=null,vrI=0,xrYaw=0,snapLock=false;
+let xrSession=null,xrBase=null,xrRef=null,vrI=0,xrYaw=0,snapLock=false,XW={x:0,y:0,f:0},HOV=null;const RAY={};
 let panelAsp=560/1024;
-function panelCanvas(i){const s=STOPS[VRS[i]],W=1024,foot=i<VRS.length-1?'Gatillo ▶ siguiente parada · gatillo sobre un «?»: pregunta':'Fin del recorrido · gatillo para volver a empezar';
+function panelCanvas(i){const s=STOPS[VRS[i]],W=1024,foot='Palanca izquierda: caminar (botón lateral: correr) · gatillo sobre un «?»: pregunta · B o Y: menú y paradas';
  const m=document.createElement('canvas').getContext('2d'),wrap=(t,w)=>{const o=[];let l='';for(const wd of t.split(' ')){const x=l?l+' '+wd:wd;if(m.measureText(x).width>w&&l){o.push(l);l=wd}else l=x}if(l)o.push(l);return o};
  let L=null;for(const k of[1,.92,.85,.8]){const tf=Math.round(58*k),bf=Math.round(36*k),ff=Math.round(32*k);m.font='bold '+tf+'px Georgia,serif';const tl=wrap(s.t,W-110);m.font=bf+'px Georgia,serif';const bl=wrap(s.p,W-110);m.font='bold '+ff+'px system-ui,sans-serif';const fl=wrap(foot,W-110);
   const need=94+tf+tl.length*(tf+10)+6+bf+bl.length*(bf+10)+20+fl.length*(ff+8)+62;L={k,tf,bf,ff,tl,bl,fl,need};if(need<=560)break}
@@ -1309,7 +1310,7 @@ function panelCanvas(i){const s=STOPS[VRS[i]],W=1024,foot=i<VRS.length-1?'Gatill
   y+=16-10+L.bf;g.font=L.bf+'px Georgia,serif';for(const l of L.bl){g.fillText(l,52,y);y+=L.bf+10}
   y+=20;g.fillStyle='#9b2d20';g.font='bold '+L.ff+'px system-ui,sans-serif';for(const l of L.fl){g.fillText(l,52,y);y+=L.ff+8}
   g.fillStyle='#6b5a48';g.font='28px system-ui,sans-serif';g.fillText('Botón A o X: ocultar o mostrar este cartel',52,H-40)})}
-function vrGo(i){vrI=(i+VRS.length)%VRS.length;cur=VRS[vrI];const s=STOPS[cur];const d=sub(s.g,s.e);xrYaw=Math.atan2(d[1],d[0]);
+function vrGo(i){vrI=(i+VRS.length)%VRS.length;cur=VRS[vrI];const s=STOPS[cur];const d=sub(s.g,s.e);xrYaw=Math.atan2(d[1],d[0]);XW={x:s.e[0],y:s.e[1],f:s.e[2]-1.65};
  if(panelTex)gl.deleteTexture(panelTex);panelTex=texFrom(panelCanvas(vrI));const fl=s.e[2]-1.65;panelInfo={x:s.e[0]+Math.cos(xrYaw)*1.15,y:s.e[1]+Math.sin(xrYaw)*1.15,z:fl+.78,a:YAW(xrYaw)}}
 /* ---------- interfaz en el visor: Menú, Salir, Pregunta, pregunta y ficha, rayos de los controles, avisos y cuenta regresiva ---------- */
 const VRH=(()=>{
@@ -1516,7 +1517,7 @@ function renderInfo(){const a=mqActive();let html='';
 function setMode0(m){setModeRaw(m)}
 // moverse a una parada (todos en Guiado, si lo hace la guía)
 function setCur(i){if(xrSession){const k=VRS.indexOf(i);vrGoRaw(k>=0?k:VRS.reduce((b,v,j)=>Math.abs(v-i)<Math.abs(VRS[b]-i)?j:b,0))}else{if(mode!=='tour')setModeRaw('tour');goRaw(i)}renderInfo();VRH.quizSync();if(NET.on)toHost({k:'at',i})}
-function reportAt(){if(!NET.on)return;const i=xrSession||mode==='tour'?cur:spaceNow();if(NET.S.mode==='guiado'&&isGuide())toHost({k:'cur',i});else toHost({k:'at',i})}
+function reportAt(){if(!NET.on)return;const i=mode==='tour'&&!xrSession?cur:spaceNow();if(NET.S.mode==='guiado'&&isGuide())toHost({k:'cur',i});else toHost({k:'at',i})}
 // tocar un punto: si hay una pregunta abierta en otro, primero esa
 function selHot(id){const h=hotById(id),a=mqActive();
  if(NET.on&&NET.S.mode==='guiado'&&!isGuide()&&!hasRes(id)&&a!==id){mqToast('En modo Guiado, la guía abre las preguntas.');return false}
@@ -1534,7 +1535,7 @@ const goRaw=go,vrGoRaw=vrGo,setModeRaw=setMode;
 go=function(i){const n=(i+STOPS.length)%STOPS.length;if(n!==cur&&!canMove()){mqToast('En modo Guiado, la guía mueve al grupo.');return}goRaw(i);reportAt();renderInfo()};
 vrGo=function(i){const k=(i+VRS.length)%VRS.length;if(VRS[k]!==cur&&!canMove()){mqToast('En modo Guiado, la guía mueve al grupo.');return}vrGoRaw(i);reportAt();VRH.quizSync()};
 setMode=function(m){if(m==='walk'&&!canMove()){mqToast('En modo Guiado, la guía mueve al grupo.');return}setModeRaw(m);cardVis();reportAt()};
-let lastSp=-1;function grpWalkTick(){if(!NET.on||xrSession||mode!=='walk')return;const s=spaceNow();if(s!==lastSp){lastSp=s;reportAt()}}
+let lastSp=-1;function grpWalkTick(){if(!NET.on||(!xrSession&&mode!=='walk'))return;const s=spaceNow();if(s!==lastSp){lastSp=s;reportAt()}}
 // tocar un punto en el navegador (sin arrastrar)
 {let pdn=null;cv.addEventListener('pointerdown',e=>{pdn=[e.clientX,e.clientY]});
  cv.addEventListener('pointerup',e=>{if(!pdn)return;const mv=Math.hypot(e.clientX-pdn[0],e.clientY-pdn[1]);pdn=null;if(mv>6)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=1e9;for(const h of HOTSCR){const d=Math.hypot(h.x-x,h.y-y);if(d<h.r+8&&d<bd){bd=d;b=h.id}}if(b)selHot(b)});
@@ -1556,16 +1557,20 @@ $('bXR').onclick=async()=>{sndInit();if(xrSession){xrSession.end();return}
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
   try{xrBase=await s.requestReferenceSpace('local-floor')}catch(e){xrBase=await s.requestReferenceSpace('local')}
   const k=VRS.indexOf(cur);vrGo(k>=0?k:0);
-  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;const p=ev.frame.getPose(ev.inputSource.targetRaySpace,xrRef);if(p){const q=p.transform.matrix,h=hotRay([q[12],q[13],q[14]],[-q[8],-q[9],-q[10]]);if(h){selHot(h);return}}if(canMove())vrGo(vrI+1)});
-  s.addEventListener('visibilitychange',()=>{if(s.visibilityState==='visible'){VRH.refresh();VRH.quizDirty()}});s.addEventListener('inputsourceschange',()=>VRH.refresh());s.addEventListener('squeeze',()=>{if(!VRH.open)vrGo(vrI-1)});
+  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;let r=null;try{const p=ev.frame.getPose(ev.inputSource.targetRaySpace,xrRef);if(p){const q=p.transform.matrix;r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]}}}catch(e){}if(!r)r=RAY[ev.inputSource.handedness];if(!r)return;const h=hotPick(r.o,r.d);if(h)selHot(h)});
+  s.addEventListener('visibilitychange',()=>{if(s.visibilityState==='visible'){VRH.refresh();VRH.quizDirty()}});s.addEventListener('inputsourceschange',()=>VRH.refresh());
   s.addEventListener('end',()=>{VRH.reset();window.__mqs=0;setTimeout(()=>{mqChip();renderInfo()},0);xrSession=null;panelInfo=null;$('bXR').textContent='Entrar en realidad virtual';last=performance.now();go(cur);requestAnimationFrame(frame)});
   $('bXR').textContent='Salir de realidad virtual';s.requestAnimationFrame(xrFrame)}catch(err){alert('No se pudo abrir la realidad virtual: '+err.message)}};
 function xrFrame(t,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const xdt=Math.min(.05,Math.max(0,(t-(xrFrame.lt||t))/1000));xrFrame.lt=t;{const n=performance.now();sndTick(Math.min(.1,(n-sndLast)/1000),(n-T0)/1000);sndLast=n}
- for(const src of s.inputSources){const gp=src.gamepad;if(!gp||gp.axes.length<4||src.handedness!=='right')continue;xrYaw-=turnRate(gp.axes[2],1.9)*xdt}
+ {let mx=0,my=0,run=false;for(const src of s.inputSources){const gp=src.gamepad;if(!gp||gp.axes.length<4)continue;if(gp.buttons[1]&&gp.buttons[1].pressed)run=true;if(src.handedness==='right')xrYaw-=turnRate(gp.axes[2],1.9)*xdt;else if(src.handedness==='left'){mx=gp.axes[2];my=gp.axes[3]}}
+  // palanca izquierda: caminar hacia donde se mira; botón lateral: correr
+  if(Math.hypot(mx,my)>.15&&canMove()&&xrRef){const vp=fr.getViewerPose(xrRef);if(vp){const m=vp.transform.matrix;let fx=-m[8],fy=m[10];const fl=Math.hypot(fx,fy)||1;fx/=fl;fy/=fl;const rx=fy,ry=-fx,sp=(run?5.2:2.2)*xdt*Math.min(1,Math.hypot(mx,my));
+   const nx=Math.max(-190,Math.min(238,XW.x+(fx*-my+rx*mx)*sp)),ny=Math.max(-110,Math.min(250,XW.y+(fy*-my+ry*mx)*sp));const st0=STOPS[cur],nearW=Math.hypot(nx-st0.e[0],ny-st0.e[1])<9&&st0.e[2]-1.65>groundZ(nx,ny)+1;
+   XW.x=nx;XW.y=ny;XW.f=nearW?st0.e[2]-1.65:groundZ(nx,ny)}}}
  {let ab=false;for(const src of s.inputSources){const gp=src.gamepad;if(gp&&gp.buttons[4]&&gp.buttons[4].pressed)ab=true}if(ab&&!abPrev)panelHide=!panelHide;abPrev=ab}
- const st=STOPS[cur],fl=st.e[2]-1.65,wp=P3(st.e[0],st.e[1],fl),rot=xrYaw-Math.PI/2,q=[0,Math.sin(rot/2),0,Math.cos(rot/2)];
+ const wp=P3(XW.x,XW.y,XW.f),rot=xrYaw-Math.PI/2,q=[0,Math.sin(rot/2),0,Math.cos(rot/2)];
  xrRef=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:wp[0],y:wp[1],z:wp[2]},{x:q[0],y:q[1],z:q[2],w:q[3]}).inverse);
- const pose=fr.getViewerPose(xrRef);if(!pose)return;VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const pose=fr.getViewerPose(xrRef);if(!pose)return;HOV=null;for(const src of s.inputSources){try{const p=fr.getPose(src.targetRaySpace,xrRef);if(!p)continue;const q=p.transform.matrix,r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]};RAY[src.handedness]=r;const h=hotPick(r.o,r.d);if(h&&(!HOV||src.handedness==='right'))HOV=h}catch(e){}}if(window.__grpReady)grpWalkTick();VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const p=v.transform.position;render(v.projectionMatrix,v.transform.inverse.matrix,[p.x,p.y,p.z],t/1000);VRH.draw(v.projectionMatrix,v.transform.inverse.matrix)}}
 
 </script>
