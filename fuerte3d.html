@@ -101,6 +101,7 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
 <div class="fq" id="fq" hidden aria-live="polite"></div>
 <div id="help" hidden><button id="hClose" style="float:right">Cerrar ✕</button><h2>Cómo se usa</h2>
 <h3>Preguntas</h3><ul><li>En cada espacio hay círculos con «?»: solo se ven los del lugar donde estás. Tocalos (o apuntalos con el gatillo en el visor) para responder. Primero aparece la pregunta y, al confirmar, la respuesta y el contexto.</li><li>Hay una sola pregunta abierta por vez: si dejás una pendiente, el botón «? Pregunta» te lleva de vuelta.</li><li><b>👥 En grupo:</b> la guía crea una sala y los visores entran con el código. Guiado: la guía mueve a todos y cierra la votación. Equipo: cada uno se mueve solo y la pregunta es del grupo. Libre: cada uno responde por su cuenta.</li></ul>
+<p style="font-size:12px;opacity:.7">Versión 14/12 12:00</p>
 <h3>En la computadora</h3><ul>
 <li><b>Recorrido guiado:</b> «Siguiente ▶» / «◀ Anterior» o las flechas del teclado. «▶ Automático» pasa solo cada 9 segundos (ideal para el televisor).</li>
 <li>Arrastrá con el mouse para girar alrededor de la vista.</li>
@@ -1400,8 +1401,9 @@ precision mediump float;in vec2 v;uniform sampler2D T;out vec4 o;void main(){o=t
  function refresh(){rstK='';tstK=null;for(const P of[HUD,MEN,QP,FP,RST,TST]){P.dirty=1;P.tex=null}RAYT=null;DOTT=null;PR=null;bPrev={}}
  // gatillo: true si tocó un botón o el menú (entonces la escena no hace su acción)
  function select(ev,ref){const p=ev.frame.getPose(ev.inputSource.targetRaySpace,ref);if(!p)return false;const q=p.transform.matrix,o=[q[12],q[13],q[14]],d=[-q[8],-q[9],-q[10]];const a=hit(HUD,o,d);if(a){const B=HUD.B[a.b];if(B)B.fn();return true}if(open){const b=hit(MEN,o,d);if(b){const B=MEN.B[b.b];if(B){B.fn();MEN.dirty=1}}else close();return true}for(const[Pn,on]of[[QP,qOn],[FP,fOn]]){if(!on)continue;const b=hit(Pn,o,d);if(b){const B=Pn.B[b.b];if(B){B.fn();Pn.dirty=1}return true}}if(fOn){fichaOpen(false);return true}return false}
+ function busy(o,d){return!!hit(HUD,o,d)||open||(qOn&&!!hit(QP,o,d))||(fOn&&!!hit(FP,o,d))}
  function reset(){open=false;qOn=false;fOn=false;head=null;HUD.M=null;CTR=[]}
- return{RST,TST,toast:(m,c)=>{tst={m,c,t:performance.now()}},setBanner:f=>{banner=f},frame,draw,select,reset,refresh,setAnchor:f=>{ANC=f},setItems:f=>{items=f},get open(){return open},HUD,MEN,QP,FP,quizOpen,fichaOpen,quizDirty:()=>{QP.dirty=1;FP.dirty=1;HUD.dirty=1},quizSync:()=>{if(!head)return;const a=mqActive();if(a||MQRES){if(!qOn)quizOpen(true);QP.dirty=1}else{qOn=false;HUD.dirty=1}},get qOn(){return qOn},get fOn(){return fOn}}})();
+ return{busy,RST,TST,toast:(m,c)=>{tst={m,c,t:performance.now()}},setBanner:f=>{banner=f},frame,draw,select,reset,refresh,setAnchor:f=>{ANC=f},setItems:f=>{items=f},get open(){return open},HUD,MEN,QP,FP,quizOpen,fichaOpen,quizDirty:()=>{QP.dirty=1;FP.dirty=1;HUD.dirty=1},quizSync:()=>{if(!head)return;const a=mqActive();if(a||MQRES){if(!qOn)quizOpen(true);QP.dirty=1}else{qOn=false;HUD.dirty=1}},get qOn(){return qOn},get fOn(){return fOn}}})();
 /* ---------- preguntas del Fuerte + modo en grupo (el mismo módulo del Museo y de La Defensa) ---------- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const GCOL=['#e0a526','#2bb3a3','#d9487c','#7a6cf0','#5fb84a','#e06a2b'],MODES={guiado:'Guiado',equipo:'Equipo',libre:'Libre'};
@@ -1504,6 +1506,7 @@ async function grpGo(host){const name=($('gname').value||'').trim()||(host?'Guí
  catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código, que la guía la haya creado y que estén en la misma red.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
 
 /* ---------- lo propio del Fuerte: moverse entre paradas, abrir un punto y mostrar pregunta o ficha ---------- */
+const FVER='14/12 12:00';
 const canMove=()=>!(NET.on&&NET.S.mode==='guiado'&&!isGuide());
 function renderItems(){const lk=!canMove();for(const id of['prev','next','play','bWalk'])$(id).disabled=lk;[...$('dots').children].forEach(d=>d.style.pointerEvents=lk?'none':'');if(lk&&auto)stopAuto();if(lk&&mode==='walk')setMode0('tour')}
 function cardVis(){const show=!$('fq').hidden;$('card').style.display=mode==='tour'&&!show?'':'none'}
@@ -1548,7 +1551,7 @@ if(location.hash==='#grupo')setTimeout(grpOpen,300);if(/[?&]sala=(\d{4})/.test(l
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());
 window.VRH=VRH;VRH.setBanner(()=>NET.on&&NET.S.restartAt?{t:'Las preguntas se reinician en',n:Math.max(0,Math.ceil((NET.S.restartAt-Date.now())/1000))}:null);
 VRH.setItems(()=>[...(NET.on?[{t:'Grupo · sala '+NET.code+' · modo '+MODES[NET.S.mode]},...(isGuide()?[[...['guiado','equipo','libre'].map(m=>({l:MODES[m],sel:NET.S.mode===m,fn:()=>toHost({k:'mode',m,i:cur})})),{l:'↺ Reiniciar',fn:()=>toHost({k:'reset'}),close:1}]]:[])]:[]),
- {t:'Recorrido · parada '+(vrI+1)+' de '+VRS.length+(canMove()?'':' · la guía mueve al grupo')},...(canMove()?[[{l:'◀ Parada anterior',fn:()=>vrGo(vrI-1)},{l:'Siguiente parada ▶',fn:()=>vrGo(vrI+1)}]]:[]),
+ {t:'Recorrido · parada '+(vrI+1)+' de '+VRS.length+(canMove()?'':' · la guía mueve al grupo')+' · versión '+FVER},...(canMove()?[[{l:'◀ Parada anterior',fn:()=>vrGo(vrI-1)},{l:'Siguiente parada ▶',fn:()=>vrGo(vrI+1)}]]:[]),
  [...(canMove()?[{l:'Volver a empezar',fn:()=>vrGo(0)}]:[]),{l:panelHide?'Mostrar el cartel':'Ocultar el cartel',fn:()=>{panelHide=!panelHide}},{l:SND.on?'Sonido: sí':'Sonido: no',fn:()=>sndTog()}]]);
 window.__grpReady=true;renderItems();renderInfo();
 window.__f={selHot,get NET(){return NET},get cur(){return cur},resOf,mqActive,spaceNow,HOTS,get HOTSCR(){return HOTSCR},go:i=>go(i),setMode:m=>setMode(m),get MQ(){return MQ}};
@@ -1557,7 +1560,7 @@ $('bXR').onclick=async()=>{sndInit();if(xrSession){xrSession.end();return}
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
   try{xrBase=await s.requestReferenceSpace('local-floor')}catch(e){xrBase=await s.requestReferenceSpace('local')}
   const k=VRS.indexOf(cur);vrGo(k>=0?k:0);
-  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;let r=null;try{const p=ev.frame.getPose(ev.inputSource.targetRaySpace,xrRef);if(p){const q=p.transform.matrix;r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]}}}catch(e){}if(!r)r=RAY[ev.inputSource.handedness];if(!r)return;const h=hotPick(r.o,r.d);if(h)selHot(h)});
+  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;let r=null;try{const p=ev.frame.getPose(ev.inputSource.targetRaySpace,xrRef);if(p){const q=p.transform.matrix;r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]}}}catch(e){}if(!r)r=RAY[ev.inputSource.handedness];if(!r)return;const h=hotPick(r.o,r.d);if(h&&performance.now()-(RAY.lastHot||0)>600)selHot(h)});
   s.addEventListener('visibilitychange',()=>{if(s.visibilityState==='visible'){VRH.refresh();VRH.quizDirty()}});s.addEventListener('inputsourceschange',()=>VRH.refresh());
   s.addEventListener('end',()=>{VRH.reset();window.__mqs=0;setTimeout(()=>{mqChip();renderInfo()},0);xrSession=null;panelInfo=null;$('bXR').textContent='Entrar en realidad virtual';last=performance.now();go(cur);requestAnimationFrame(frame)});
   $('bXR').textContent='Salir de realidad virtual';s.requestAnimationFrame(xrFrame)}catch(err){alert('No se pudo abrir la realidad virtual: '+err.message)}};
@@ -1570,7 +1573,8 @@ function xrFrame(t,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const
  {let ab=false;for(const src of s.inputSources){const gp=src.gamepad;if(gp&&gp.buttons[4]&&gp.buttons[4].pressed)ab=true}if(ab&&!abPrev)panelHide=!panelHide;abPrev=ab}
  const wp=P3(XW.x,XW.y,XW.f),rot=xrYaw-Math.PI/2,q=[0,Math.sin(rot/2),0,Math.cos(rot/2)];
  xrRef=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:wp[0],y:wp[1],z:wp[2]},{x:q[0],y:q[1],z:q[2],w:q[3]}).inverse);
- const pose=fr.getViewerPose(xrRef);if(!pose)return;HOV=null;for(const src of s.inputSources){try{const p=fr.getPose(src.targetRaySpace,xrRef);if(!p)continue;const q=p.transform.matrix,r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]};RAY[src.handedness]=r;const h=hotPick(r.o,r.d);if(h&&(!HOV||src.handedness==='right'))HOV=h}catch(e){}}if(window.__grpReady)grpWalkTick();VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const pose=fr.getViewerPose(xrRef);if(!pose)return;HOV=null;for(const src of s.inputSources){try{const p=fr.getPose(src.targetRaySpace,xrRef);if(!p)continue;const q=p.transform.matrix,r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]};RAY[src.handedness]=r;const h=hotPick(r.o,r.d);if(h&&(!HOV||src.handedness==='right'))HOV=h;
+   const gp=src.gamepad,tr=!!(gp&&gp.buttons[0]&&(gp.buttons[0].pressed||gp.buttons[0].value>.6)),k='trg'+src.handedness;if(tr&&!RAY[k]&&h&&!VRH.busy(r.o,r.d)){RAY.lastHot=performance.now();selHot(h)}RAY[k]=tr}catch(e){}}if(window.__grpReady)grpWalkTick();VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const p=v.transform.position;render(v.projectionMatrix,v.transform.inverse.matrix,[p.x,p.y,p.z],t/1000);VRH.draw(v.projectionMatrix,v.transform.inverse.matrix)}}
 
 </script>
