@@ -1047,7 +1047,8 @@ precision mediump float;in vec2 v;uniform sampler2D T;out vec4 o;void main(){o=t
   g.fillStyle='rgba(244,239,230,.55)';g.font='24px sans-serif';g.fillText('Gatillo sobre la ✕ para cerrar',48,H-28)}
  const PW=.62,PD=1.05;
  function sideTarget(side){const A=ANC();let a0,ang;if(A){const dx=A.x-hp[0],dz=A.z-hp[2],d=Math.hypot(dx,dz)||1;a0=Math.atan2(-dx,-dz);ang=Math.atan((A.r+.04)/d)}else{const l=Math.hypot(hf[0],hf[2])||1;a0=Math.atan2(-hf[0]/l,-hf[2]/l);ang=.2}
-  const a=a0+side*(ang+Math.atan(PW/2/PD)+.06);return{x:hp[0]-Math.sin(a)*PD,y:hp[1]-.22,z:hp[2]-Math.cos(a)*PD,yaw:a}}
+  // nunca más de ~29° hacia el costado: si la pieza es muy ancha, el cartel se acerca y queda delante de su borde, siempre a la vista
+  const want=ang+Math.atan(PW/2/PD)+.06,off=Math.min(want,.5),dd=off<want?PD*.86:PD,a=a0+side*off;return{x:hp[0]-Math.sin(a)*dd,y:hp[1]-.22,z:hp[2]-Math.cos(a)*dd,yaw:a}}
  function setPM(P,T){P.pos=T;P.yaw=T.yaw;P.M=mul(mul(tr(T.x,T.y,T.z),ry(T.yaw)),sc(PW,PW*P.H/P.W))}
  function placeP(P,off){P.side=off<0?1:-1;setPM(P,sideTarget(P.side));P.dirty=1}
  function quizOpen(b){qOn=!!b&&!!head;if(qOn){fOn=false;placeP(QP,-.5)}HUD.dirty=1;if(typeof mqChip==='function')mqChip()}

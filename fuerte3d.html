@@ -101,7 +101,7 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
 <div class="fq" id="fq" hidden aria-live="polite"></div>
 <div id="help" hidden><button id="hClose" style="float:right">Cerrar ✕</button><h2>Cómo se usa</h2>
 <h3>Preguntas</h3><ul><li>En cada espacio hay círculos con «?»: solo se ven los del lugar donde estás. Tocalos (o apuntalos con el gatillo en el visor) para responder. Primero aparece la pregunta y, al confirmar, la respuesta y el contexto.</li><li>Hay una sola pregunta abierta por vez: si dejás una pendiente, el botón «? Pregunta» te lleva de vuelta.</li><li><b>👥 En grupo:</b> la guía crea una sala y los visores entran con el código. Guiado: la guía mueve a todos y cierra la votación. Equipo: cada uno se mueve solo y la pregunta es del grupo. Libre: cada uno responde por su cuenta.</li></ul>
-<p style="font-size:12px;opacity:.7">Versión 14/12 12:00</p>
+<p style="font-size:12px;opacity:.7">Versión 14/12 12:30</p>
 <h3>En la computadora</h3><ul>
 <li><b>Recorrido guiado:</b> «Siguiente ▶» / «◀ Anterior» o las flechas del teclado. «▶ Automático» pasa solo cada 9 segundos (ideal para el televisor).</li>
 <li>Arrastrá con el mouse para girar alrededor de la vista.</li>
@@ -110,7 +110,7 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
 <li>Abrí esta página en el navegador del Quest (mismo enlace).</li>
 <li>Tocá «Entrar en realidad virtual».</li>
 <li>Son 5 paradas fijas: no hace falta caminar. En cada una hay un cartel abajo: bajá la mirada para leerlo. El botón A o X lo oculta y lo vuelve a mostrar.</li>
-<li>Palanca izquierda: caminar hacia donde mirás. Botón lateral (de agarre): correr.</li><li>Gatillo sobre un «?»: abrir la pregunta (el punto se agranda cuando lo apuntás). Botón B o Y: menú, con las paradas anterior y siguiente.</li>
+<li>Carteles «Ir a…» (a la altura de la cintura): apuntá y apretá el gatillo para saltar a otra parada. Cada cartel señala hacia donde queda esa parada.</li><li>Palanca izquierda: caminar hacia donde mirás. Botón lateral (de agarre): correr.</li><li>Gatillo sobre un «?»: abrir la pregunta (el punto se agranda cuando lo apuntás). Botón B o Y: menú, con las paradas anterior y siguiente.</li>
 <li>Mirá alrededor girando la cabeza o con la palanca derecha: el giro es continuo y más rápido cuanto más la inclinás.</li>
 <li>Para salir: botón Meta (Oculus) del control derecho.</li></ul>
 <p style="font-size:13px;opacity:.75">La realidad virtual todavía no se probó en un visor: si algo no responde, avisá.</p></div>
@@ -1215,6 +1215,19 @@ function drawHots(Pm,Vm,camW,t){HOTSCR=[];if(!window.__grpReady)return;const PV=
   const c=[0,0,0,0];for(let i=0;i<4;i++)c[i]=PV[i]*p[0]+PV[4+i]*p[1]+PV[8+i]*p[2]+PV[12+i];if(c[3]>0){const W=cv.clientWidth,H=cv.clientHeight,ph=Pm[5]*H/2;HOTSCR.push({id:h.id,x:(c[0]/c[3]*.5+.5)*W,y:(.5-c[1]/c[3]*.5)*H,r:Math.max(14,s*ph/c[3]*.55),p,s})}}
  gl.depthMask(true)}
 // el rayo de un control de RV contra los puntos visibles
+
+/* ---------- saltos en RV: carteles «Ir a…» chicos y semitransparentes, en la dirección real de cada parada (como en la Defensa) ---------- */
+const GON={1:'Ir a la plaza',2:'Ir al puente',3:'Ir al patio de armas',5:'Ir al baluarte',6:'Ir al río'};
+const T_GO={};for(const k in GON)T_GO[k]=texFrom(cnv(512,112,g=>{g.fillStyle='rgba(18,24,34,.86)';g.beginPath();g.roundRect(4,4,504,104,52);g.fill();g.strokeStyle='#e8c46a';g.lineWidth=5;g.stroke();g.fillStyle='#e8c46a';g.beginPath();g.moveTo(40,38);g.lineTo(62,56);g.lineTo(40,74);g.closePath();g.fill();let f=46;g.font='bold '+f+'px system-ui,sans-serif';while(g.measureText(GON[k]).width>400&&f>26){f-=2;g.font='bold '+f+'px system-ui,sans-serif'}g.fillStyle='#fff';g.textBaseline='middle';g.fillText(GON[k],80,58)}));
+let GOL=[],GOANC=null,GOHOV=-1;const GOSEP=.42;
+function updGo(){if(!xrSession||!canMove()){GOL=[];return}if(!GOANC||GOANC.c!==cur||Math.hypot(XW.x-GOANC.x,XW.y-GOANC.y)>7)GOANC={x:XW.x,y:XW.y,f:XW.f,c:cur};
+ const here=spaceNow(),L=[];for(const i of VRS){if(i===here)continue;const e=STOPS[i].e;L.push({i,a:Math.atan2(e[1]-GOANC.y,e[0]-GOANC.x)})}
+ for(let k=0;k<40&&L.length>1;k++){L.sort((p,q)=>p.a-q.a);for(let j=0;j<L.length;j++){const p=L[j],q=L[(j+1)%L.length];let df=q.a-p.a;if(j===L.length-1)df+=Math.PI*2;if(df<GOSEP){const m=(GOSEP-df)/2;p.a-=m;q.a+=m}}}
+ GOL=L.map(o=>({i:o.i,p:P3(GOANC.x+Math.cos(o.a)*2.2,GOANC.y+Math.sin(o.a)*2.2,GOANC.f+1.05),w:.6,h:.131}))}
+function goHitS(o,d){let best=-1,bt=1e9;for(const S of GOL){const c=[S.p[0]-o[0],S.p[1]-o[1],S.p[2]-o[2]],t=c[0]*d[0]+c[1]*d[1]+c[2]*d[2];if(t<0)continue;const q=c[0]*c[0]+c[1]*c[1]+c[2]*c[2]-t*t,r=S.w*.5;if(q<r*r&&t<bt){bt=t;best=S.i}}return best}
+function drawGo(camW){if(!GOL.length)return;gl.disable(gl.DEPTH_TEST);for(const S of GOL){const hv=GOHOV===S.i,k=hv?1.25:1,q=S.p;gl.bindTexture(gl.TEXTURE_2D,T_GO[S.i]);let fx=camW[0]-q[0],fz=camW[2]-q[2];const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;const rx=fz,rz=-fx;
+  gl.uniformMatrix4fv(TEX.u.uM,false,new Float32Array([rx*S.w*k,0,rz*S.w*k,0,0,S.h*k,0,0,fx,0,fz,0,q[0],q[1],q[2],1]));gl.uniform4fv(TEX.u.uK,[1,1,1,hv?1:.5]);gl.drawArrays(gl.TRIANGLES,0,6)}gl.enable(gl.DEPTH_TEST);gl.uniform4fv(TEX.u.uK,[1,1,1,1])}
+function goJump(i){const k=VRS.indexOf(i);if(k>=0)vrGo(k)}
 function hotPick(o,d){let best=null,ba=1e9;for(const h of HOTS){if(!hotVis(h))continue;const p=P3(...h.p),v=[p[0]-o[0],p[1]-o[1],p[2]-o[2]],L=Math.hypot(...v);if(L<.3)continue;const c=(v[0]*d[0]+v[1]*d[1]+v[2]*d[2])/L;if(c<=0)continue;const a=Math.acos(Math.min(1,c)),tol=Math.max(.06,Math.atan(hotSize(L)*.8/L));if(a<tol&&a<ba){ba=a;best=h.id}}return best}
 function hotRay(o,d){let best=null,bt=1e9;for(const h of HOTSCR){const v=[h.p[0]-o[0],h.p[1]-o[1],h.p[2]-o[2]],t=v[0]*d[0]+v[1]*d[1]+v[2]*d[2];if(t<=0)continue;const q=[o[0]+d[0]*t-h.p[0],o[1]+d[1]*t-h.p[1],o[2]+d[2]*t-h.p[2]];if(Math.hypot(...q)<h.s*.62&&t<bt){bt=t;best=h.id}}return best}
 function render(Pm,Vm,camW,t){RIGCAM=camW;if(HQ){shadowPass(t);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,SHT);gl.activeTexture(gl.TEXTURE0)}
@@ -1230,7 +1243,7 @@ function render(Pm,Vm,camW,t){RIGCAM=camW;if(HQ){shadowPass(t);gl.activeTexture(
  gl.useProgram(TEX.p);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniformMatrix4fv(TEX.u.uP,false,Pm);gl.uniformMatrix4fv(TEX.u.uV,false,Vm);gl.uniform1i(TEX.u.uT,0);gl.uniform3fv(TEX.u.uCam,camW);gl.uniform3fv(TEX.u.uFog,FOG);gl.uniform1f(TEX.u.uFn,FN);gl.uniform1f(TEX.u.uFf,FF);gl.uniform1f(TEX.u.uFogOn,0);
  gl.bindTexture(gl.TEXTURE_2D,T_CLOUD);gl.bindVertexArray(quad);gl.uniform4fv(TEX.u.uK,[1,1,1,.85]);
  for(const[x,y,z,s]of CLOUDS){const a=Math.atan2(camW[0]-x,camW[2]-z);gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.tr(x,y,z),M.ry(a)),M.sc(s,s*.45,1)));gl.drawArrays(gl.TRIANGLES,0,6)}
- const hv=xrSession||mode==='walk'||anim>=1;if(hv)drawHots(Pm,Vm,camW,t);else HOTSCR=[];gl.uniform4fv(TEX.u.uK,[1,1,1,1]);
+ const hv=xrSession||mode==='walk'||anim>=1;if(hv)drawHots(Pm,Vm,camW,t);else HOTSCR=[];if(xrSession)drawGo(camW);gl.uniform4fv(TEX.u.uK,[1,1,1,1]);
  if(xrSession||(mode==='tour'&&anim>=1))drawRefs(REFS.filter(r=>r.v.includes(cur)),camW,refObst(HOTSCR,camW,hd=>hotSize(hd)),Vm);
  if(panelInfo&&!panelHide&&!(window.__grpReady&&(VRH.qOn||VRH.fOn))){gl.depthMask(true);gl.uniform4fv(TEX.u.uK,[1,1,1,1]);gl.bindTexture(gl.TEXTURE_2D,panelTex);const p=panelInfo;gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.mul(M.tr(...P3(p.x,p.y,p.z)),M.ry(p.a)),M.rx(-.75)),M.sc(.9,.9*panelAsp,1)));gl.drawArrays(gl.TRIANGLES,0,6)}
  gl.depthMask(true);gl.disable(gl.BLEND)}
@@ -1300,7 +1313,7 @@ go(0);requestAnimationFrame(frame);
 /* ---------- realidad virtual simple: solo paradas fijas ---------- */
 let xrSession=null,xrBase=null,xrRef=null,vrI=0,xrYaw=0,snapLock=false,XW={x:0,y:0,f:0},HOV=null;const RAY={};
 let panelAsp=560/1024;
-function panelCanvas(i){const s=STOPS[VRS[i]],W=1024,foot='Palanca izquierda: caminar (botón lateral: correr) · gatillo sobre un «?»: pregunta · B o Y: menú y paradas';
+function panelCanvas(i){const s=STOPS[VRS[i]],W=1024,foot='Carteles «Ir a…»: saltar a otra parada · palanca izquierda: caminar (botón lateral: correr) · gatillo sobre un «?»: pregunta';
  const m=document.createElement('canvas').getContext('2d'),wrap=(t,w)=>{const o=[];let l='';for(const wd of t.split(' ')){const x=l?l+' '+wd:wd;if(m.measureText(x).width>w&&l){o.push(l);l=wd}else l=x}if(l)o.push(l);return o};
  let L=null;for(const k of[1,.92,.85,.8]){const tf=Math.round(58*k),bf=Math.round(36*k),ff=Math.round(32*k);m.font='bold '+tf+'px Georgia,serif';const tl=wrap(s.t,W-110);m.font=bf+'px Georgia,serif';const bl=wrap(s.p,W-110);m.font='bold '+ff+'px system-ui,sans-serif';const fl=wrap(foot,W-110);
   const need=94+tf+tl.length*(tf+10)+6+bf+bl.length*(bf+10)+20+fl.length*(ff+8)+62;L={k,tf,bf,ff,tl,bl,fl,need};if(need<=560)break}
@@ -1311,7 +1324,7 @@ function panelCanvas(i){const s=STOPS[VRS[i]],W=1024,foot='Palanca izquierda: ca
   y+=16-10+L.bf;g.font=L.bf+'px Georgia,serif';for(const l of L.bl){g.fillText(l,52,y);y+=L.bf+10}
   y+=20;g.fillStyle='#9b2d20';g.font='bold '+L.ff+'px system-ui,sans-serif';for(const l of L.fl){g.fillText(l,52,y);y+=L.ff+8}
   g.fillStyle='#6b5a48';g.font='28px system-ui,sans-serif';g.fillText('Botón A o X: ocultar o mostrar este cartel',52,H-40)})}
-function vrGo(i){vrI=(i+VRS.length)%VRS.length;cur=VRS[vrI];const s=STOPS[cur];const d=sub(s.g,s.e);xrYaw=Math.atan2(d[1],d[0]);XW={x:s.e[0],y:s.e[1],f:s.e[2]-1.65};
+function vrGo(i){GOANC=null;vrI=(i+VRS.length)%VRS.length;cur=VRS[vrI];const s=STOPS[cur];const d=sub(s.g,s.e);xrYaw=Math.atan2(d[1],d[0]);XW={x:s.e[0],y:s.e[1],f:s.e[2]-1.65};
  if(panelTex)gl.deleteTexture(panelTex);panelTex=texFrom(panelCanvas(vrI));const fl=s.e[2]-1.65;panelInfo={x:s.e[0]+Math.cos(xrYaw)*1.15,y:s.e[1]+Math.sin(xrYaw)*1.15,z:fl+.78,a:YAW(xrYaw)}}
 /* ---------- interfaz en el visor: Menú, Salir, Pregunta, pregunta y ficha, rayos de los controles, avisos y cuenta regresiva ---------- */
 const VRH=(()=>{
@@ -1506,7 +1519,7 @@ async function grpGo(host){const name=($('gname').value||'').trim()||(host?'Guí
  catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código, que la guía la haya creado y que estén en la misma red.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
 
 /* ---------- lo propio del Fuerte: moverse entre paradas, abrir un punto y mostrar pregunta o ficha ---------- */
-const FVER='14/12 12:00';
+const FVER='14/12 12:30';
 const canMove=()=>!(NET.on&&NET.S.mode==='guiado'&&!isGuide());
 function renderItems(){const lk=!canMove();for(const id of['prev','next','play','bWalk'])$(id).disabled=lk;[...$('dots').children].forEach(d=>d.style.pointerEvents=lk?'none':'');if(lk&&auto)stopAuto();if(lk&&mode==='walk')setMode0('tour')}
 function cardVis(){const show=!$('fq').hidden;$('card').style.display=mode==='tour'&&!show?'':'none'}
@@ -1560,7 +1573,7 @@ $('bXR').onclick=async()=>{sndInit();if(xrSession){xrSession.end();return}
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
   try{xrBase=await s.requestReferenceSpace('local-floor')}catch(e){xrBase=await s.requestReferenceSpace('local')}
   const k=VRS.indexOf(cur);vrGo(k>=0?k:0);
-  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;let r=null;try{const p=ev.frame.getPose(ev.inputSource.targetRaySpace,xrRef);if(p){const q=p.transform.matrix;r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]}}}catch(e){}if(!r)r=RAY[ev.inputSource.handedness];if(!r)return;const h=hotPick(r.o,r.d);if(h&&performance.now()-(RAY.lastHot||0)>600)selHot(h)});
+  s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;let r=null;try{const p=ev.frame.getPose(ev.inputSource.targetRaySpace,xrRef);if(p){const q=p.transform.matrix;r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]}}}catch(e){}if(!r)r=RAY[ev.inputSource.handedness];if(!r)return;if(performance.now()-(RAY.lastHot||0)<600)return;const gi=goHitS(r.o,r.d);if(gi>=0){goJump(gi);return}const h=hotPick(r.o,r.d);if(h)selHot(h)});
   s.addEventListener('visibilitychange',()=>{if(s.visibilityState==='visible'){VRH.refresh();VRH.quizDirty()}});s.addEventListener('inputsourceschange',()=>VRH.refresh());
   s.addEventListener('end',()=>{VRH.reset();window.__mqs=0;setTimeout(()=>{mqChip();renderInfo()},0);xrSession=null;panelInfo=null;$('bXR').textContent='Entrar en realidad virtual';last=performance.now();go(cur);requestAnimationFrame(frame)});
   $('bXR').textContent='Salir de realidad virtual';s.requestAnimationFrame(xrFrame)}catch(err){alert('No se pudo abrir la realidad virtual: '+err.message)}};
@@ -1573,8 +1586,8 @@ function xrFrame(t,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const
  {let ab=false;for(const src of s.inputSources){const gp=src.gamepad;if(gp&&gp.buttons[4]&&gp.buttons[4].pressed)ab=true}if(ab&&!abPrev)panelHide=!panelHide;abPrev=ab}
  const wp=P3(XW.x,XW.y,XW.f),rot=xrYaw-Math.PI/2,q=[0,Math.sin(rot/2),0,Math.cos(rot/2)];
  xrRef=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:wp[0],y:wp[1],z:wp[2]},{x:q[0],y:q[1],z:q[2],w:q[3]}).inverse);
- const pose=fr.getViewerPose(xrRef);if(!pose)return;HOV=null;for(const src of s.inputSources){try{const p=fr.getPose(src.targetRaySpace,xrRef);if(!p)continue;const q=p.transform.matrix,r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]};RAY[src.handedness]=r;const h=hotPick(r.o,r.d);if(h&&(!HOV||src.handedness==='right'))HOV=h;
-   const gp=src.gamepad,tr=!!(gp&&gp.buttons[0]&&(gp.buttons[0].pressed||gp.buttons[0].value>.6)),k='trg'+src.handedness;if(tr&&!RAY[k]&&h&&!VRH.busy(r.o,r.d)){RAY.lastHot=performance.now();selHot(h)}RAY[k]=tr}catch(e){}}if(window.__grpReady)grpWalkTick();VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const pose=fr.getViewerPose(xrRef);if(!pose)return;HOV=null;if(window.__grpReady)updGo();GOHOV=-1;for(const src of s.inputSources){try{const p=fr.getPose(src.targetRaySpace,xrRef);if(!p)continue;const q=p.transform.matrix,r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]};RAY[src.handedness]=r;const gi=goHitS(r.o,r.d),h=gi<0?hotPick(r.o,r.d):null;if(gi>=0)GOHOV=gi;if(h&&(!HOV||src.handedness==='right'))HOV=h;
+   const gp=src.gamepad,tr=!!(gp&&gp.buttons[0]&&(gp.buttons[0].pressed||gp.buttons[0].value>.6)),k='trg'+src.handedness;if(tr&&!RAY[k]&&(gi>=0||h)&&!VRH.busy(r.o,r.d)){RAY.lastHot=performance.now();if(gi>=0)goJump(gi);else selHot(h)}RAY[k]=tr}catch(e){}}if(window.__grpReady)grpWalkTick();VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const p=v.transform.position;render(v.projectionMatrix,v.transform.inverse.matrix,[p.x,p.y,p.z],t/1000);VRH.draw(v.projectionMatrix,v.transform.inverse.matrix)}}
 
 </script>
