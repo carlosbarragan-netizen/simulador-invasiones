@@ -482,7 +482,9 @@ const LQ=(()=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=
 let SHOWPINS=true;
 const nrm3=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 // en el visor: punto, línea y cartel que mira siempre hacia quien mira
-function drawPins3D(PV,B,eye,unit){const o=OBJS[cur],D=PINS[o.id];if(!D||!SHOWPINS)return;gl.disable(gl.DEPTH_TEST);
+// en los mapas, las referencias fijas se ocultan mientras el recorrido destaca un detalle (el rótulo del paso ya lo explica)
+function pinsOff(o){return !!(o.canv&&TOUR&&TOUR.yr==o.canv&&(TOURS[TOUR.yr][TOUR.i].a!=='all'||performance.now()-TOUR.t0<1400))}
+function drawPins3D(PV,B,eye,unit){const o=OBJS[cur],D=PINS[o.id];if(!D||!SHOWPINS||pinsOff(o))return;gl.disable(gl.DEPTH_TEST);
  for(const[p,t,n]of D.p){const pw=M.tp(B,...p).slice(0,3);const nn=nrm3(n),lw=M.tp(B,p[0]+nn[0]*D.k,p[1]+nn[1]*D.k+.06,p[2]+nn[2]*D.k).slice(0,3);const nw=nrm3(sub3(M.tp(B,p[0]+nn[0],p[1]+nn[1],p[2]+nn[2]).slice(0,3),pw));
   const toE=sub3(eye,pw);if(nw[0]*toE[0]+nw[1]*toE[1]+nw[2]*toE[2]<-.15*Math.hypot(...toE))continue;
   const f=nrm3(sub3(eye,lw)),r=nrm3(cross3([0,1,0],f)),u=cross3(f,r);
@@ -491,7 +493,7 @@ function drawPins3D(PV,B,eye,unit){const o=OBJS[cur],D=PINS[o.id];if(!D||!SHOWPI
   const T=pinTex(t),w=.17*unit,h=w/T.asp;gl.useProgram(QP.p);gl.uniformMatrix4fv(QP.u.uPV,false,PV);gl.uniform3fv(QP.u.uC,lw);gl.uniform3fv(QP.u.uR,r.map(x=>x*w));gl.uniform3fv(QP.u.uU,u.map(x=>x*h));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.tex);gl.uniform1i(QP.u.uT,0);gl.bindVertexArray(QUAD);gl.drawArrays(gl.TRIANGLES,0,6)}
  gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);gl.useProgram(LIT.p)}
 // en pantalla: carteles HTML con su línea
-function pinsHTML(PV,B,cp){const o=OBJS[cur],D=PINS[o.id],L=$('lbls');if(mode!=='obj'||!D||!SHOWPINS){if(L.dataset.p){L.innerHTML='';L.dataset.p=''}return}
+function pinsHTML(PV,B,cp){const o=OBJS[cur],D=PINS[o.id],L=$('lbls');if(mode!=='obj'||!D||!SHOWPINS||pinsOff(o)){if(L.dataset.p){L.innerHTML='';L.dataset.p=''}return}
  const W=cv.clientWidth,H=cv.clientHeight;const sp=v=>{const w=M.tp(PV,...v);return w[3]<=0?null:[(w[0]/w[3]*.5+.5)*W,(1-(w[1]/w[3]*.5+.5))*H]};
  // los carteles van en dos columnas, a los costados de la pieza, para no taparla nunca
  const vis=[];for(const[p,t,n]of D.p){const pw=M.tp(B,...p).slice(0,3),nn=nrm3(n),nw=nrm3(sub3(M.tp(B,p[0]+nn[0],p[1]+nn[1],p[2]+nn[2]).slice(0,3),pw)),toE=sub3(cp,pw);
@@ -839,7 +841,7 @@ function tourGo(yr,i,play){const L=TOURS[yr];i=(i+L.length)%L.length;const from=
 function tourStop(){TOUR=null;tourUI()}
 function tourView(){if(!TOUR)return[0,0,MAPW,MAPH];const k=Math.min(1,(performance.now()-TOUR.t0)/1400),e=k*k*(3-2*k);return TOUR.from.map((v,j)=>v+(TOUR.to[j]-v)*e)}
 let TLAST=0;
-function tourTick(){if(!TOUR)return;const o=OBJS[cur];if(mode!=='obj'||o.canv!==TOUR.yr){TOUR=null;tourUI();return}const n=performance.now();if(TOUR.play&&n-TOUR.t0>STEPT*1000){if(TOUR.i>=TOURS[TOUR.yr].length-1){TOUR.play=false;tourUI();VRH.MEN.dirty=1}else{tourGo(TOUR.yr,TOUR.i+1);return}}
+function tourTick(){if(!TOUR)return;const o=OBJS[cur];if(mode!=='obj'||o.canv!==TOUR.yr){TOUR=null;tourUI();return}const n=performance.now();if(TOUR.play&&n-TOUR.t0>STEPT*1000){if(TOUR.i>=TOURS[TOUR.yr].length-1){TOUR.play=false;tourUI();VRH.MEN.dirty=1;if(TOUR.yr==1806){tourNextMap();return}}else{tourGo(TOUR.yr,TOUR.i+1);return}}
  if(n-TLAST<33)return;TLAST=n;const W=DYN.width,H=DYN.height,v=tourView(),L=TOURS[TOUR.yr],st=L[TOUR.i],sx=W/v[2],sy=H/v[3];
  dg.drawImage(MAPBASE[TOUR.yr],v[0],v[1],v[2],v[3],0,0,W,H);
  if(st.a!=='all'){const r=stepRect(st),x=(r[0]-v[0])*sx,y=(r[1]-v[1])*sy,w=r[2]*sx,h=r[3]*sy,k=Math.min(1,(n-TOUR.t0)/1400),pul=.5+.5*Math.sin(n/260);
@@ -855,7 +857,9 @@ function tourTick(){if(!TOUR)return;const o=OBJS[cur];if(mode!=='obj'||o.canv!==
  gl.bindTexture(gl.TEXTURE_2D,T_DYN);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,DYN);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}
 function tourUI(){const b=document.getElementById('tplay');if(!b)return;const on=TOUR&&TOUR.yr===OBJS[cur].canv;b.textContent=!on?'▶ Recorrer el mapa':TOUR.play?'❚❚ Pausa':'▶ Seguir';document.getElementById('tstop').hidden=!on;const c=document.getElementById('tcap');if(c)c.textContent=on?(TOUR.i+1)+' de '+TOURS[TOUR.yr].length+': '+TOURS[TOUR.yr][TOUR.i].t:'Paso a paso, como cuando se explica un cuadro: primero el conjunto, después cada parte y al final todo otra vez.'}
 function tourToggle(){const yr=OBJS[cur].canv;if(!yr)return;if(!TOUR||TOUR.yr!==yr){objRot=0;if(!xrSession){yaw=0;pitch=.05;dist=Math.min(dist,3.3);auto=false;idle=-999}tourGo(yr,0,true)}else{TOUR.play=!TOUR.play;if(TOUR.play)TOUR.t0=performance.now()-1400;tourUI()}}
-function tourStep(d){const yr=OBJS[cur].canv;if(!yr)return;if(!TOUR||TOUR.yr!==yr){objRot=0;tourGo(yr,d>0?0:TOURS[yr].length-1,false)}else tourGo(yr,TOUR.i+d,false)}
+// al terminar el recorrido de 1806 se pasa solo al mapa de 1807 (y, si ya se respondió su pregunta, arranca su recorrido)
+function tourNextMap(){if(NET.on&&NET.S.mode==='guiado'&&!isGuide())return false;const j=OBJS.findIndex(o=>o.id==='mapa1807');if(j<0||!selObj(j))return false;TOUR=null;if(hasRes('mapa1807'))setTimeout(()=>{if(OBJS[cur].id==='mapa1807'&&!TOUR)tourToggle()},400);return true}
+function tourStep(d){const yr=OBJS[cur].canv;if(!yr)return;if(TOUR&&TOUR.yr==1806&&d>0&&TOUR.i>=TOURS[1806].length-1){tourNextMap();return}if(!TOUR||TOUR.yr!==yr){objRot=0;tourGo(yr,d>0?0:TOURS[yr].length-1,false)}else tourGo(yr,TOUR.i+d,false)}
 
 const OBJS=[
  {id:'canon',n:'Cañón',ped:.5,ty:.95,d:3.2,draw(t){drawM(CANNON.carr,M.tr(0,.5,0));drawM(CANNON.barrel,M.mul(M.mul(M.tr(0,1.27,-.05),M.rx(-Math.PI/2+.06)),M.tr(0,-.55,0)));drawM(LINSTOCK,M.id())},
@@ -1230,7 +1234,7 @@ VRH.setAnchor(()=>{if(!anchor)return null;const o=OBJS[cur],scl=mode==='obj'?(o.
 const musRot=()=>{if(mode==='obj'&&OBJS[cur].canv&&hasRes(OBJS[cur].id)){tourStep(1);return}if(mode==='obj')objRot+=Math.PI/4;else mapRot+=Math.PI/4},musNext=()=>{if(mode==='obj'){selObj((cur+1)%OBJS.length)}else{ROUTE=ROUTE==='1807'?'1806':'1807';renderItems();renderInfo()}};
 window.VRH=VRH;VRH.setBanner(()=>NET.on&&NET.S.restartAt?{t:'Las preguntas se reinician en',n:Math.max(0,Math.ceil((NET.S.restartAt-Date.now())/1000))}:null);VRH.setItems(()=>[...(NET.on?[{t:'Grupo · sala '+NET.code+' · modo '+MODES[NET.S.mode]},...(isGuide()?[[...['guiado','equipo','libre'].map(m=>({l:MODES[m],sel:NET.S.mode===m,fn:()=>toHost({k:'mode',m,i:cur})})),{l:'↺ Reiniciar',fn:()=>toHost({k:'reset'}),close:1}]]:[])]:[]),...(mode==='obj'&&OBJS[cur].canv?[{t:'Recorrer el mapa paso a paso'},[{l:'◀ Anterior',fn:()=>tourStep(-1)},{l:TOUR&&TOUR.yr===OBJS[cur].canv?(TOUR.play?'❚❚ Pausa':'▶ Seguir'):'▶ Recorrer',fn:tourToggle},{l:'Siguiente ▶',fn:()=>tourStep(1)}]]:[]),{t:'Ver'},[{l:'Objetos',sel:mode==='obj',fn:()=>setMode('obj')},{l:'Maqueta 1807',sel:mode==='map',fn:()=>setMode('map')}],[{l:'↻ Girar',fn:musRot},{l:mode==='obj'?'Siguiente objeto ▶':'Cambiar recorrido',fn:musNext},{l:SHOWPINS?'Referencias: sí':'Referencias: no',fn:()=>$('pinb').click()}]]);
 /* ---------- realidad virtual y mixta ---------- */
-let xrSession=null,xrRef=null,xrBase=null,xrMode=null,anchor=null,MW={x:0,z:0},HP=null,MWK='';
+let GRIP=null,xrSession=null,xrRef=null,xrBase=null,xrMode=null,anchor=null,MW={x:0,z:0},HP=null,MWK='';
 // palanca izquierda: caminar hacia la pieza o alrededor (con el botón lateral, más rápido); límites: no se atraviesa la pieza ni se aleja demasiado
 function xrWalk(dt,srcs){const k=mode+cur;if(k!==MWK){MWK=k;MW={x:0,z:0}}if(!HP||!anchor||VRH.open)return;let mx=0,my=0,run=false;for(const src of srcs){const gp=src.gamepad;if(!gp||gp.axes.length<4)continue;if(gp.buttons[1]&&gp.buttons[1].pressed)run=true;if(src.handedness==='left'){mx=gp.axes[2];my=gp.axes[3]}}
  if(Math.hypot(mx,my)<.15)return;const sp=(run?2.2:.9)*dt,f=HP.f,r=[-f[1],f[0]];let dx=(f[0]*-my+r[0]*mx)*sp,dz=(f[1]*-my+r[1]*mx)*sp;
@@ -1240,12 +1244,13 @@ function xrWalk(dt,srcs){const k=mode+cur;if(k!==MWK){MWK=k;MW={x:0,z:0}}if(!HP|
 if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){xrMode='immersive-vr';$('xrb').hidden=false;$('xrb').textContent='Ver en realidad virtual'}else return navigator.xr.isSessionSupported('immersive-ar').then(v=>{if(v){xrMode='immersive-ar';$('xrb').hidden=false;$('xrb').textContent='Ver sobre la mesa (realidad mixta)'}})}).catch(()=>{})}
 $('xrb').addEventListener('click',async()=>{if(xrSession){xrSession.end();return}
  try{const s=await navigator.xr.requestSession(xrMode,{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl,{alpha:true})});try{xrBase=await s.requestReferenceSpace('local-floor')}catch(e){xrBase=await s.requestReferenceSpace('local')}xrRef=xrBase;
-  anchor=null;MW={x:0,z:0};HP=null;MWK='';setTimeout(()=>VRH.toast('Palanca izquierda: caminar · botón lateral: más rápido · palanca derecha: girar la pieza'),1500);$('xrb').textContent='Salir';$('lbls').innerHTML='';
+  anchor=null;MW={x:0,z:0};HP=null;MWK='';GRIP=null;setTimeout(()=>VRH.toast('Palanca izquierda: caminar (con el botón lateral, más rápido) · botón lateral izquierdo: siguiente pieza · palanca derecha: girar'),1500);$('xrb').textContent='Salir';$('lbls').innerHTML='';
   s.addEventListener('select',ev=>{if(VRH.select(ev,xrRef))return;if(mode==='obj'&&OBJS[cur].canv&&hasRes(OBJS[cur].id))tourStep(1)});
   s.addEventListener('visibilitychange',()=>{if(s.visibilityState==='visible'){VRH.refresh();VRH.quizDirty()}});s.addEventListener('inputsourceschange',()=>VRH.refresh());
   s.addEventListener('end',()=>{VRH.reset();window.__mqs=0;setTimeout(mqChip,0);xrSession=null;$('xrb').textContent=xrMode==='immersive-ar'?'Ver sobre la mesa (realidad mixta)':'Ver en realidad virtual';requestAnimationFrame(frame)});
   s.requestAnimationFrame(xrFrame)}catch(e){$('err').hidden=false;$('err').textContent='No se pudo abrir la realidad virtual desde esta página. Probá abrirla directamente en el navegador del visor.';setTimeout(()=>$('err').hidden=true,6000)}});
 function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const dt=Math.min(.05,(now-last)/1000);last=now;tAcc+=dt;padSpin(dt,s.inputSources);tourTick();if(mode==='obj'&&!OBJS[cur].canv)objRot+=dt*(PINS[OBJS[cur].id]?.1:.25);
+ for(const src of s.inputSources){const gp=src.gamepad;if(!gp||src.handedness!=='left'||!gp.buttons[1])continue;const b=gp.buttons[1].pressed,mv=gp.axes.length>=4&&Math.hypot(gp.axes[2],gp.axes[3])>.3;if(b&&!GRIP)GRIP={t:now,mv:false};if(GRIP&&mv)GRIP.mv=true;if(!b&&GRIP){if(!GRIP.mv&&now-GRIP.t<700&&!VRH.open)musNext();GRIP=null}}
  xrWalk(dt,s.inputSources);xrRef=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:-MW.x,y:0,z:-MW.z}));
  const pose=fr.getViewerPose(xrRef);if(!pose)return;{const m=pose.transform.matrix,fl=Math.hypot(m[8],m[10])||1;HP={x:m[12],z:m[14],f:[-m[8]/fl,-m[10]/fl]}}VRH.frame(s,fr,xrRef,pose);if(!window.__mqs){window.__mqs=1;VRH.quizSync();mqChip()}const hm=pose.transform.matrix;
  if(!anchor){const f=[-hm[8],0,-hm[10]],l=Math.hypot(f[0],f[2])||1;anchor={x:hm[12]+f[0]/l*.75,y:Math.max(.5,hm[13]-.55),z:hm[14]+f[2]/l*.75,yaw:Math.atan2(f[0]/l,f[2]/l)}}
@@ -1260,7 +1265,7 @@ $('gcin').addEventListener('keydown',e=>{if(e.key==='Enter')grpGo(false)});docum
 if(location.hash==='#grupo')setTimeout(grpOpen,300);if(/[?&]sala=(\d{4})/.test(location.search)){const c=location.search.match(/sala=(\d{4})/)[1];setTimeout(()=>{grpOpen();$('gcin').value=c},300)}
 $('pinb').addEventListener('click',()=>{SHOWPINS=!SHOWPINS;$('pinb').setAttribute('aria-pressed',SHOWPINS);$('pinb').textContent=SHOWPINS?'Referencias: sí':'Referencias: no'});
 setMode('obj');requestAnimationFrame(frame);
-window.__m={setMode,sel:i=>selObj(i),MRES,get MQ(){return MQ},get NET(){return NET},resOf,mqActive,get cur(){return cur},get MW(){return MW},get anchor(){return anchor},route:r=>{ROUTE=r;renderInfo()},cam:o=>{if(o.yaw!==undefined)yaw=o.yaw;if(o.pitch!==undefined)pitch=o.pitch;if(o.dist)dist=o.dist;auto=false;idle=-999}};
+window.__m={setMode,sel:i=>selObj(i),MRES,get MQ(){return MQ},get NET(){return NET},resOf,mqActive,get cur(){return cur},get MW(){return MW},tour:()=>TOUR,tourStep:d=>tourStep(d),pinsOff:()=>pinsOff(OBJS[cur]),get anchor(){return anchor},route:r=>{ROUTE=r;renderInfo()},cam:o=>{if(o.yaw!==undefined)yaw=o.yaw;if(o.pitch!==undefined)pitch=o.pitch;if(o.dist)dist=o.dist;auto=false;idle=-999}};
 
 }
 </script>
