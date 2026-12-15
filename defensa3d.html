@@ -121,7 +121,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </div>
 <div class="gdlg" id="gdlg" hidden role="dialog" aria-labelledby="gdlgh"><div class="card">
  <h2 id="gdlgh">Jugar en grupo</h2>
- <p>Hasta 4 visores y una guía en la misma escena. La guía crea la sala y los demás se unen con el código.</p>
+ <p>Hasta 4 visores y un guía en la misma escena. El guía crea la sala y los demás se unen con el código.</p>
  <label for="gname">Tu nombre</label><input id="gname" maxlength="14" autocomplete="off" placeholder="Por ejemplo: Ana">
  <div class="row"><button id="ghost">Crear sala (guía)</button></div>
  <label for="gcin">Código de la sala</label><input id="gcin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
@@ -269,7 +269,7 @@ function updGo(camP){if(!GOANC||Math.hypot(camP[0]-GOANC[0],camP[2]-GOANC[1])>7)
  const R=xrSession?2.2:2.6,fy=curFloor();GOL=L.map(o=>({...o,x:GOANC[0]+Math.sin(o.a)*R,y:fy+1.05,z:GOANC[1]+Math.cos(o.a)*R,w:.6,h:.131}))}
 function goHitS(o,d){let best=null,bt=1e9;for(const S of GOL){const c=[S.x-o[0],S.y-o[1],S.z-o[2]],t=c[0]*d[0]+c[1]*d[1]+c[2]*d[2];if(t<0)continue;const q=c[0]*c[0]+c[1]*c[1]+c[2]*c[2]-t*t,r=S.w*.5;if(q<r*r&&t<bt){bt=t;best={i:S.i,t}}}return best}
 function goHit(o,d){const h=goHitS(o,d);return h?h.i:-1}
-function goTo(i){if(goLocked()){toast('En modo Guiado, la guía mueve al grupo');return}panel=null;setVP(i)}
+function goTo(i){if(goLocked()){toast('En modo Guiado, el guía mueve al grupo');return}panel=null;setVP(i)}
 const T_TELE=texFrom(cnv(128,128,(g)=>{const r=g.createRadialGradient(64,64,10,64,64,62);r.addColorStop(0,'rgba(120,190,255,.0)');r.addColorStop(.7,'rgba(120,190,255,.55)');r.addColorStop(.85,'rgba(200,230,255,.9)');r.addColorStop(1,'rgba(120,190,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)}));
 const T_WHITE=texFrom(cnv(4,4,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)}));
 const T_UK=texFrom(cnv(120,80,(g,W,H)=>{g.fillStyle='#1f3f8f';g.fillRect(0,0,W,H);g.strokeStyle='#fff';g.lineWidth=16;g.beginPath();g.moveTo(0,0);g.lineTo(W,H);g.moveTo(W,0);g.lineTo(0,H);g.stroke();g.strokeStyle='#c8102e';g.lineWidth=5;g.stroke();g.fillStyle='#fff';g.fillRect(0,H*.36,W,H*.28);g.fillRect(W*.42,0,W*.16,H);g.fillStyle='#c8102e';g.fillRect(0,H*.42,W,H*.16);g.fillRect(W*.46,0,W*.08,H)}));
@@ -931,9 +931,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;updQChip();i
 /* =====================================================================
    MODO EN GRUPO (hasta 4 visores + guía)
    Una gafa o computadora crea la sala (guía) y las demás se unen con un código de 4 cifras.
-   La guía es la "anfitriona": guarda el estado del equipo y lo reparte a todos.
+   El guía es el "anfitrión": guarda el estado del equipo y lo reparte a todos.
    Conexión: PeerJS (WebRTC) por internet; con ?net=local, BroadcastChannel (pruebas en una sola computadora).
-   Modos: Guiado (la guía mueve al grupo), Equipo (cada uno se mueve por su cuenta y las preguntas se responden en conjunto), Libre (cada uno por su cuenta, con sus propias preguntas).
+   Modos: Guiado (el guía mueve al grupo), Equipo (cada uno se mueve por su cuenta y las preguntas se responden en conjunto), Libre (cada uno por su cuenta, con sus propias preguntas).
    ===================================================================== */
 const GCOL=['#e0a526','#2bb3a3','#d9487c','#7a6cf0','#5fb84a','#e06a2b'];
 const MODES={guiado:'Guiado',equipo:'Equipo',libre:'Libre'};
@@ -968,9 +968,9 @@ async function netStart(host,code,name){NET.host=host;NET.code=code;NET.name=nam
 function bcSend(to,d){NET.bc.postMessage({from:NET.id,to,d})}
 function toHost(d){if(NET.host)hostRecv(NET.id,d);else if(LOCAL)bcSend('g'+NET.code,{...d,id:NET.id});else if(NET.hconn&&NET.hconn.open)NET.hconn.send(d)}
 function toAll(d){if(LOCAL){for(const id in NET.S.members)if(id!==NET.id)bcSend(id,d)}else for(const id in NET.conns){const c=NET.conns[id];if(c.open)c.send(d)}clientRecv(d)}
-function netLost(){grpStatus('Se perdió la conexión con la guía.');NET.on=false;grpUI()}
+function netLost(){grpStatus('Se perdió la conexión con el guía.');NET.on=false;grpUI()}
 
-/* ---------- anfitriona (guía): estado del equipo ---------- */
+/* ---------- anfitrión (guía): estado del equipo ---------- */
 function hostInit(){const S=NET.S;S.members={};S.members[NET.id]={name:NET.name,color:GCOL[0],slot:0,guide:1,score:0};S.vp=vp;publish()}
 function publish(){toAll({k:'st',S:NET.S,t:tAcc})}
 function hostLeave(id){if(!id||!NET.S.members[id])return;const n=NET.S.members[id].name;delete NET.S.members[id];delete NET.conns[id];toAll({k:'toast',m:n+' salió de la sala'});publish()}
@@ -1020,7 +1020,7 @@ function clientRecv(d){if(!d)return;
  if(d.k==='open'){const it=TXT.find(x=>x.id===d.t);if(it)openInfo0(it);return}
  if(d.k==='res'){if(d.to&&d.to!==NET.id)return;const Z=QZ[d.t];showResult(d.ok,Z,d);return}
  if(d.k==='over'){showOver(d.r,d.bar);return}
- if(d.k==='full'){grpStatus('La sala ya tiene 4 visores y la guía.');return}}
+ if(d.k==='full'){grpStatus('La sala ya tiene 4 visores y el guía.');return}}
 // vuelve todo a cero en este visor: marcas, paneles, preguntas y la película desde el principio
 function doRestart(){found.clear();for(const k in SOLO_RES)delete SOLO_RES[k];for(const k in LASTRES)delete LASTRES[k];panel=null;QLOCAL=null;quizHide();tHold=0;tAcc=0;lastCyc=1e9;resetBattle();$('cnt').textContent=0;vrHudDirty=1}
 // estado de cada punto: sin ver, visto, pregunta abierta, bien o mal
@@ -1058,7 +1058,7 @@ function myPick(){const S=NET.S,q=S.q;if(QLOCAL)return QLOCAL.pick;if(!q)return 
 function canForce(){const S=NET.S;if(QLOCAL)return QLOCAL.pick!==null;const q=S.q;if(!q)return false;if(S.mode==='equipo')return q.team!==null;return isGuide()&&Object.keys(q.ans).length>0}
 function quizState(){const S=NET.S,q=S.q;if(!QLOCAL&&(!NET.on||!q))return;const pk=myPick();$('qo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.o===pk));
  $('qclear').disabled=pk===null||pk===undefined;$('qforce').disabled=!canForce();
- $('qforce').textContent=QLOCAL?'Confirmar respuesta':S.mode==='guiado'?(isGuide()?'Cerrar la votación':'La guía cierra la votación'):'Confirmar ya';
+ $('qforce').textContent=QLOCAL?'Confirmar respuesta':S.mode==='guiado'?(isGuide()?'Cerrar la votación':'El guía cierra la votación'):'Confirmar ya';
  let st='';if(QLOCAL)st=QLOCAL.pick===null?(QLOCAL.solo?'Elegí una opción y confirmala. Después vas a ver la respuesta y el contexto.':'Elegí una opción y confirmala. Cuenta para vos y para el equipo.'):'Podés borrarla o confirmarla.';else if(S.mode==='equipo')st=q.team===null?'Decide quien responda primero. Después, cualquiera puede corregir.':(S.members[q.by]||{}).name+' eligió la '+'ABC'[q.team]+'. Pueden corregir, borrarla o confirmar ya.';else st=Object.keys(q.ans).length+' de '+Object.keys(S.members).length+' votaron. Gana la opción más votada.';
  $('qst').textContent=st;qpDirty=1}
 function answer(o){if(QLOCAL){QLOCAL.pick=o;quizState();return}const q=NET.S.q;if(!q)return;toHost({k:'ans',t:q.t,o})}
@@ -1072,7 +1072,7 @@ function sndOK(ok){if(!sndReady())return;const c=SND.ctx,o=sndOut(0,1.6,0),t=c.c
 
 /* ---------- integración con la escena ---------- */
 function setVP(i){if(!NET.on||i===vp||NET.S.mode!=='guiado'){setVP0(i);return}
- if(NET.S.mode==='guiado'&&!isGuide()){toast('En modo Guiado, la guía mueve al grupo');return}toHost({k:'vp',i})}
+ if(NET.S.mode==='guiado'&&!isGuide()){toast('En modo Guiado, el guía mueve al grupo');return}toHost({k:'vp',i})}
 // pregunta activa de este jugador (o del grupo, en Equipo y Guiado): mientras exista, los otros puntos con pregunta quedan bloqueados para él
 function activeQ(){if(QLOCAL&&!QLOCAL.sent)return QLOCAL.t;if(NET.on&&NET.S.mode!=='libre'&&NET.S.q)return NET.S.q.t;return null}
 function qTitle(t){const it=TXT.find(x=>x.id===t);return it?it.t:''}
@@ -1141,11 +1141,11 @@ function grpRayHit(o,d){if(!qpanel||$('quiz').hidden)return null;const P=qpanel,
 /* ---------- ventana para crear o unirse a una sala ---------- */
 function grpOpen(){$('gdlg').hidden=false;$('gname').focus()}
 async function grpGo(host){const name=($('gname').value||'').trim()||(host?'Guía':'Visor');let code=host?String(1000+Math.floor(Math.random()*9000)):($('gcin').value||'').replace(/\D/g,'').slice(0,4);
- if(!host&&code.length!==4){grpStatus('Escribí el código de 4 números que muestra la guía.');return}
+ if(!host&&code.length!==4){grpStatus('Escribí el código de 4 números que muestra el guía.');return}
  try{localStorage.setItem('grpname',name)}catch(e){}
  grpStatus(host?'Creando la sala…':'Buscando la sala '+code+'…');
  try{await netStart(host,code,name);$('gdlg').hidden=true;$('intro').hidden=true;try{sndInit()}catch(e){}grpUI();toast(host?'Sala '+code+' creada. Pasá el código a los visores.':'Te uniste a la sala '+code);$('gbtn').textContent='👥 Sala '+code}
- catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código y que la guía la haya creado.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
+ catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código y que el guía la haya creado.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
 
 window.NET=NET;$('gbtn').onclick=()=>{if(NET.on){$('gpan').hidden=!$('gpan').hidden;return}try{$('gname').value=localStorage.getItem('grpname')||''}catch(e){}grpOpen()};
 $('qx').onclick=quizClose;$('qchip').onclick=quizReopen;$('qclear').onclick=quizClear;$('qforce').onclick=quizForce;
@@ -1174,12 +1174,12 @@ function drawMenu(P){const g=P.g,W=P.W,H=P.H;g.fillStyle='rgba(20,24,30,.96)';rb
  g.fillStyle='#e8c46a';g.font='bold 48px Georgia,serif';g.fillText('Menú',48,82);pBtn(P,[920,24,80,80],'✕',menuClose,{fs:40});
  const lab=(t,y)=>{g.fillStyle='rgba(255,255,255,.7)';g.font='bold 26px sans-serif';g.fillText(t.toUpperCase(),48,y)};
  const lk=goLocked();lab('Ir a otro lugar',148);if(!lk)VPN.forEach((n,i)=>pBtn(P,[48+(i%2)*476,164+Math.floor(i/2)*106,452,92],(vp===i?'● ':'')+n,()=>{menuClose();goTo(i)},{sel:vp===i}));
- if(lk){g.fillStyle='#fff';g.font='bold 32px sans-serif';g.fillText('Estás en: '+VPN[vp],48,214);g.fillStyle='#ffcf6a';g.font='26px sans-serif';g.fillText('Modo Guiado: la guía decide a dónde va el grupo.',48,262)}
+ if(lk){g.fillStyle='#fff';g.font='bold 32px sans-serif';g.fillText('Estás en: '+VPN[vp],48,214);g.fillStyle='#ffcf6a';g.font='26px sans-serif';g.fillText('Modo Guiado: el guía decide a dónde va el grupo.',48,262)}
  lab('Escena',436);const gp=!NET.on||isGuide();
  pBtn(P,[48,452,296,92],paused?'▶ Seguir':'❚❚ Pausa',()=>$('pause').click(),{en:gp});pBtn(P,[364,452,296,92],SND.on?'Sonido: sí':'Sonido: no',()=>$('snd').click());pBtn(P,[680,452,296,92],SHOWREFS?'Referencias: sí':'Referencias: no',()=>$('refb')&&$('refb').click());
  lab('Grupo',590);if(NET.on){const S=NET.S;g.fillStyle='#fff';g.font='28px sans-serif';fitText(g,'Sala '+NET.code+' · Modo '+MODES[S.mode]+' · Defensa de la calle: '+S.bar,48,628,920);
   if(isGuide()){['guiado','equipo','libre'].forEach((m,i)=>pBtn(P,[48+i*232,646,216,84],MODES[m],()=>toHost({k:'mode',m,vp}),{sel:S.mode===m,fs:30}));pBtn(P,[744,646,232,84],S.restartAt?'Reiniciando…':'↺ Reiniciar',()=>{toHost({k:'reset'});menuClose()},{en:!S.restartAt,fs:30})}
-  else{g.fillStyle='rgba(255,255,255,.7)';g.font='24px sans-serif';g.fillText('La guía elige el modo y puede reiniciar el desafío.',48,672)}}
+  else{g.fillStyle='rgba(255,255,255,.7)';g.font='24px sans-serif';g.fillText('El guía elige el modo y puede reiniciar el desafío.',48,672)}}
  else{g.fillStyle='rgba(255,255,255,.75)';g.font='26px sans-serif';g.fillText('Para jugar en grupo, uní la sala desde el navegador',48,628);g.fillText('antes de entrar en realidad virtual («En grupo»).',48,662)}
  g.fillStyle='rgba(255,255,255,.62)';g.font='24px sans-serif';g.fillText('Palanca izquierda: caminar · botón lateral: correr · palanca derecha: girar',48,782);g.fillText('Gatillo: elegir · botón B o Y: abrir y cerrar este menú',48,814);
  pBtn(P,[48,852,452,120],'Volver a la escena',menuClose);pBtn(P,[524,852,452,120],'Salir de la RV',()=>{menuClose();xrSession&&xrSession.end&&xrSession.end()},{red:1})}

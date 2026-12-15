@@ -82,7 +82,7 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
 </div>
 <div class="gdlg" id="gdlg" hidden role="dialog" aria-labelledby="gdlgh"><div class="card">
  <h2 id="gdlgh">Museo en grupo</h2>
- <p>Hasta 4 visores y una guía mirando las mismas piezas. La guía crea la sala y los demás se unen con el código.</p>
+ <p>Hasta 4 visores y un guía mirando las mismas piezas. El guía crea la sala y los demás se unen con el código.</p>
  <label for="gname">Tu nombre</label><input id="gname" maxlength="14" autocomplete="off" placeholder="Por ejemplo: Ana">
  <div class="row"><button id="ghost">Crear sala (guía)</button></div>
  <label for="gcin">Código de la sala</label><input id="gcin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
@@ -100,7 +100,7 @@ body.embed #title{display:none}body.embed #top{top:64px}body.embed #card{bottom:
 <button class="mqchip" id="mqchip" hidden><span class="qd">?</span><span id="mqchipt"></span><b>Responder</b></button>
 <div class="fq" id="fq" hidden aria-live="polite"></div>
 <div id="help" hidden><button id="hClose" style="float:right">Cerrar ✕</button><h2>Cómo se usa</h2>
-<h3>Preguntas</h3><ul><li>En cada espacio hay círculos con «?»: solo se ven los del lugar donde estás. Tocalos (o apuntalos con el gatillo en el visor) para responder. Primero aparece la pregunta y, al confirmar, la respuesta y el contexto.</li><li>Hay una sola pregunta abierta por vez: si dejás una pendiente, el botón «? Pregunta» te lleva de vuelta.</li><li><b>👥 En grupo:</b> la guía crea una sala y los visores entran con el código. Guiado: la guía mueve a todos y cierra la votación. Equipo: cada uno se mueve solo y la pregunta es del grupo. Libre: cada uno responde por su cuenta.</li></ul>
+<h3>Preguntas</h3><ul><li>En cada espacio hay círculos con «?»: solo se ven los del lugar donde estás. Tocalos (o apuntalos con el gatillo en el visor) para responder. Primero aparece la pregunta y, al confirmar, la respuesta y el contexto.</li><li>Hay una sola pregunta abierta por vez: si dejás una pendiente, el botón «? Pregunta» te lleva de vuelta.</li><li><b>👥 En grupo:</b> el guía crea una sala y los visores entran con el código. Guiado: el guía mueve a todos y cierra la votación. Equipo: cada uno se mueve solo y la pregunta es del grupo. Libre: cada uno responde por su cuenta.</li></ul>
 <p style="font-size:12px;opacity:.7">Versión 14/12 16:00</p>
 <h3>En la computadora</h3><ul>
 <li><b>Recorrido guiado:</b> «Siguiente ▶» / «◀ Anterior» o las flechas del teclado. «▶ Automático» pasa solo cada 9 segundos (ideal para el televisor).</li>
@@ -1453,9 +1453,9 @@ async function netStart(host,code,name){NET.host=host;NET.code=code;NET.name=nam
 function bcSend(to,d){NET.bc.postMessage({from:NET.id,to,d})}
 function toHost(d){if(!NET.on)return;if(NET.host)hostRecv(NET.id,d);else if(LOCAL)bcSend('g'+NET.code,{...d,id:NET.id});else if(NET.hconn&&NET.hconn.open)NET.hconn.send(d)}
 function toAll(d){if(LOCAL){for(const id in NET.S.members)if(id!==NET.id)bcSend(id,d)}else for(const id in NET.conns){const c=NET.conns[id];if(c.open)c.send(d)}clientRecv(d)}
-function netLost(){grpStatus('Se perdió la conexión con la guía.');mqToast('Se perdió la conexión con la guía.');NET.on=false;grpUI();renderItems();renderInfo()}
+function netLost(){grpStatus('Se perdió la conexión con el guía.');mqToast('Se perdió la conexión con el guía.');NET.on=false;grpUI();renderItems();renderInfo()}
 
-/* ---------- anfitriona (guía) ---------- */
+/* ---------- anfitrión (guía) ---------- */
 function hostInit(){const S=NET.S;S.members={};S.members[NET.id]={name:NET.name,color:GCOL[0],slot:0,guide:1,score:0,at:cur};S.cur=cur;NET.joined=1;setInterval(hostTick,250);publish()}
 function publish(){toAll({k:'st',S:NET.S})}
 function hostLeave(id){if(!id||!NET.S.members[id])return;const n=NET.S.members[id].name;delete NET.S.members[id];delete NET.conns[id];toAll({k:'toast',m:n+' salió de la sala'});publish()}
@@ -1488,10 +1488,10 @@ function clientRecv(d){if(!d)return;
  if(d.k==='st'){const prev=NET.S.seq||0;NET.S=d.S;NET.S.res=NET.S.res||{};if((d.S.seq||0)!==prev&&NET.joined){MQ=null;MQRES=null;for(const k in MRES)delete MRES[k];VRH.fichaOpen(false)}
   if(!NET.joined&&NET.S.members[NET.id]){NET.joined=1;if(NET.S.mode==='guiado')setCur(NET.S.cur);else toHost({k:'at',i:cur})}
   grpUI();{const qt=NET.S.q&&NET.S.q.t;if(qt&&qt!==NET.lastQ){FQOPEN=true;SEL=qt}NET.lastQ=qt}const sig=JSON.stringify([NET.S.mode,NET.S.q,NET.S.res,NET.S.seq]);if(sig!==NET.sig){NET.sig=sig;renderItems();renderInfo();VRH.quizSync();VRH.quizDirty()}else mqStatus();mqChip();return}
- if(d.k==='goCur'){if(d.i!==cur){setCur(d.i);mqToast((d.by||'La guía')+' llevó al grupo a «'+STOPS[d.i].t+'»')}return}
+ if(d.k==='goCur'){if(d.i!==cur){setCur(d.i);mqToast((d.by||'El guía')+' llevó al grupo a «'+STOPS[d.i].t+'»')}return}
  if(d.k==='toast'){if(d.ex&&d.ex===NET.id)return;mqToast(d.m,d.c);return}
  if(d.k==='res'){if(d.to&&d.to!==NET.id)return;showRes(d.t,d.ok);return}
- if(d.k==='full'){grpStatus('La sala ya tiene 4 visores y la guía.')}}
+ if(d.k==='full'){grpStatus('La sala ya tiene 4 visores y el guía.')}}
 
 /* ---------- preguntas ---------- */
 let TO=null;function mqToast(m,c){VRH.toast(m,c);let t=$('mtoast');if(!t){t=document.createElement('div');t.id='mtoast';t.className='mtoast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.style.borderLeftColor=c||'#e0a526';t.classList.add('on');clearTimeout(TO);TO=setTimeout(()=>t.classList.remove('on'),3800)}
@@ -1499,7 +1499,7 @@ function mqPick(o){const id=mqActive()||SEL;if(!QZM[id]||hasRes(id))return;if(te
  if(!MQ||MQ.id!==id||MQ.sent)MQ={id,pick:null};MQ.pick=o;renderInfo();VRH.quizDirty()}
 function mqClear(){if(teamMode()){const q=NET.S.q;if(q)toHost({k:'clear',t:q.t});return}if(!MQ)return;MQ.pick=null;renderInfo();VRH.quizDirty()}
 function canConfirm(){if(teamMode()){const q=NET.S.q;if(!q)return false;return NET.S.mode==='equipo'?q.team!==null:isGuide()&&Object.keys(q.ans).length>0}return!!MQ&&MQ.pick!==null&&!MQ.sent}
-function confirmLabel(){if(!teamMode())return'✔ Confirmar respuesta';if(NET.S.mode==='equipo')return'✔ Confirmar ya';return isGuide()?'✔ Cerrar la votación':'La guía cierra la votación'}
+function confirmLabel(){if(!teamMode())return'✔ Confirmar respuesta';if(NET.S.mode==='equipo')return'✔ Confirmar ya';return isGuide()?'✔ Cerrar la votación':'El guía cierra la votación'}
 function mqConfirm(){if(!canConfirm())return;if(teamMode()){toHost({k:'force',t:NET.S.q.t});return}
  const id=MQ.id;if(NET.on){toHost({k:'ans',t:id,o:MQ.pick});if(MQ)MQ.sent=1;renderInfo();VRH.quizDirty();return}
  MRES[id]=MQ.pick===QZM[id].c;MQ=null;showRes(id,MRES[id])}
@@ -1523,10 +1523,10 @@ function grpUI(){const S=NET.S,p=$('gpan');p.hidden=!NET.on;if(!NET.on){$('gbtn'
 setInterval(()=>{if(NET.on&&NET.S.restartAt)$('grstn').textContent=Math.max(0,Math.ceil((NET.S.restartAt-Date.now())/1000))},250);
 function grpOpen(){try{$('gname').value=localStorage.getItem('grpname')||''}catch(e){}$('gdlg').hidden=false;$('gname').focus()}
 async function grpGo(host){const name=($('gname').value||'').trim()||(host?'Guía':'Visor');const code=host?String(1000+Math.floor(Math.random()*9000)):($('gcin').value||'').replace(/\D/g,'').slice(0,4);
- if(!host&&code.length!==4){grpStatus('Escribí el código de 4 números que muestra la guía.');return}try{localStorage.setItem('grpname',name)}catch(e){}
+ if(!host&&code.length!==4){grpStatus('Escribí el código de 4 números que muestra el guía.');return}try{localStorage.setItem('grpname',name)}catch(e){}
  grpStatus(host?'Creando la sala…':'Buscando la sala '+code+'…');
  try{await netStart(host,code,name);$('gdlg').hidden=true;const ii=$('intro');if(ii)ii.hidden=true;grpUI();mqToast(host?'Sala '+code+' creada. Pasá el código a los visores.':'Te uniste a la sala '+code);$('gbtn').textContent='👥 Sala '+code;MQ=null;renderItems();renderInfo()}
- catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código, que la guía la haya creado y que estén en la misma red.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
+ catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código, que el guía la haya creado y que estén en la misma red.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
 
 /* ---------- lo propio del Fuerte: moverse entre paradas, abrir un punto y mostrar pregunta o ficha ---------- */
 const FVER='15/12 00:45';
@@ -1543,12 +1543,12 @@ function renderInfo(){const a=mqActive();let html='';
  else if(!a&&SEL&&hasRes(SEL)&&FQOPEN)html=ficha(SEL);
  const f=$('fq');f.hidden=!html;if(html)f.innerHTML='<button class="fqx" id="fqx" aria-label="Cerrar">✕</button>'+html;cardVis();mqChip()}
 function setMode0(m){setModeRaw(m)}
-// moverse a una parada (todos en Guiado, si lo hace la guía)
+// moverse a una parada (todos en Guiado, si lo hace el guía)
 function setCur(i){if(xrSession){const k=VRS.indexOf(i);vrGoRaw(k>=0?k:VRS.reduce((b,v,j)=>Math.abs(v-i)<Math.abs(VRS[b]-i)?j:b,0))}else{if(mode!=='tour')setModeRaw('tour');goRaw(i)}renderInfo();VRH.quizSync();if(NET.on)toHost({k:'at',i})}
 function reportAt(){if(!NET.on)return;const i=mode==='tour'&&!xrSession?cur:spaceNow();if(NET.S.mode==='guiado'&&isGuide())toHost({k:'cur',i});else toHost({k:'at',i})}
 // tocar un punto: si hay una pregunta abierta en otro, primero esa
 function selHot(id){const h=hotById(id),a=mqActive();
- if(NET.on&&NET.S.mode==='guiado'&&!isGuide()&&!hasRes(id)&&a!==id){mqToast('En modo Guiado, la guía abre las preguntas.');return false}
+ if(NET.on&&NET.S.mode==='guiado'&&!isGuide()&&!hasRes(id)&&a!==id){mqToast('En modo Guiado, el guía abre las preguntas.');return false}
  if(a&&a!==id&&!hasRes(id)){mqToast((teamMode()?'El grupo está respondiendo «':'Primero respondé la pregunta de «')+hotById(a).n+'».');mqGoActive();return false}
  SEL=id;FQOPEN=true;
  if(!hasRes(id)){if(teamMode())toHost({k:'open',t:id});else if(!MQ||MQ.sent||MQ.id!==id)MQ={id,pick:null};renderInfo();VRH.quizSync();VRH.quizOpen(true)}
@@ -1560,9 +1560,9 @@ function showRes(id,ok){const was=VRH.qOn||(FQOPEN&&(SEL===id||mqActive()===id))
 function mqChip(){const a=mqActive(),c=$('mqchip');const show=!!a&&!xrSession&&$('fq').hidden;c.hidden=!show;if(show)$('mqchipt').textContent=(teamMode()?'Pregunta del grupo: «':'Pregunta pendiente: «')+hotById(a).n+'»';VRH.HUD.dirty=1}
 
 const goRaw=go,vrGoRaw=vrGo,setModeRaw=setMode;
-go=function(i){const n=(i+STOPS.length)%STOPS.length;if(n!==cur&&!canMove()){mqToast('En modo Guiado, la guía mueve al grupo.');return}goRaw(i);reportAt();renderInfo()};
-vrGo=function(i){const k=(i+VRS.length)%VRS.length;if(VRS[k]!==cur&&!canMove()){mqToast('En modo Guiado, la guía mueve al grupo.');return}vrGoRaw(i);reportAt();VRH.quizSync()};
-setMode=function(m){if(m==='walk'&&!canMove()){mqToast('En modo Guiado, la guía mueve al grupo.');return}setModeRaw(m);cardVis();reportAt()};
+go=function(i){const n=(i+STOPS.length)%STOPS.length;if(n!==cur&&!canMove()){mqToast('En modo Guiado, el guía mueve al grupo.');return}goRaw(i);reportAt();renderInfo()};
+vrGo=function(i){const k=(i+VRS.length)%VRS.length;if(VRS[k]!==cur&&!canMove()){mqToast('En modo Guiado, el guía mueve al grupo.');return}vrGoRaw(i);reportAt();VRH.quizSync()};
+setMode=function(m){if(m==='walk'&&!canMove()){mqToast('En modo Guiado, el guía mueve al grupo.');return}setModeRaw(m);cardVis();reportAt()};
 let lastSp=-1;function grpWalkTick(){if(!NET.on||(!xrSession&&mode!=='walk'))return;const s=spaceNow();if(s!==lastSp){lastSp=s;reportAt()}}
 // tocar un punto en el navegador (sin arrastrar)
 {let pdn=null;cv.addEventListener('pointerdown',e=>{pdn=[e.clientX,e.clientY]});
@@ -1576,7 +1576,7 @@ if(location.hash==='#grupo')setTimeout(grpOpen,300);if(/[?&]sala=(\d{4})/.test(l
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());
 window.VRH=VRH;VRH.setBanner(()=>NET.on&&NET.S.restartAt?{t:'Las preguntas se reinician en',n:Math.max(0,Math.ceil((NET.S.restartAt-Date.now())/1000))}:null);
 VRH.setItems(()=>[...(NET.on?[{t:'Grupo · sala '+NET.code+' · modo '+MODES[NET.S.mode]},...(isGuide()?[[...['guiado','equipo','libre'].map(m=>({l:MODES[m],sel:NET.S.mode===m,fn:()=>toHost({k:'mode',m,i:cur})})),{l:'↺ Reiniciar',fn:()=>toHost({k:'reset'}),close:1}]]:[])]:[]),
- {t:'Recorrido · parada '+(vrI+1)+' de '+VRS.length+(canMove()?'':' · la guía mueve al grupo')+' · versión '+FVER},...(canMove()?[[{l:'◀ Parada anterior',fn:()=>vrGo(vrI-1)},{l:'Siguiente parada ▶',fn:()=>vrGo(vrI+1)}]]:[]),
+ {t:'Recorrido · parada '+(vrI+1)+' de '+VRS.length+(canMove()?'':' · el guía mueve al grupo')+' · versión '+FVER},...(canMove()?[[{l:'◀ Parada anterior',fn:()=>vrGo(vrI-1)},{l:'Siguiente parada ▶',fn:()=>vrGo(vrI+1)}]]:[]),
  [...(canMove()?[{l:'Volver a empezar',fn:()=>vrGo(0)}]:[]),{l:panelHide?'Mostrar el cartel':'Ocultar el cartel',fn:()=>{panelHide=!panelHide}},{l:SND.on?'Sonido: sí':'Sonido: no',fn:()=>sndTog()}]]);
 window.__grpReady=true;renderItems();renderInfo();
 window.__f={selHot,get NET(){return NET},get cur(){return cur},resOf,mqActive,spaceNow,HOTS,get HOTSCR(){return HOTSCR},go:i=>go(i),setMode:m=>setMode(m),get MQ(){return MQ}};
