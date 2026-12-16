@@ -1545,7 +1545,7 @@ async function grpGo(host){const name=($('gname').value||'').trim()||(host?'Guí
  catch(e){NET.on=false;const t=e&&(e.type||e.message);grpStatus(t==='nolib'?'No se pudo cargar la conexión (¿internet bloqueado?).':t==='unavailable-id'?'Ese código está en uso; probá de nuevo.':t==='peer-unavailable'||t==='nohost'?'No se encontró la sala '+code+'. Revisá el código, que el guía la haya creado y que estén en la misma red.':'No se pudo conectar ('+t+'). Revisá que la red permita la conexión.')}}
 
 /* ---------- lo propio del Fuerte: moverse entre paradas, abrir un punto y mostrar pregunta o ficha ---------- */
-const FVER='15/12 00:45';
+const FVER='16/12 12:40';
 const canMove=()=>!(NET.on&&NET.S.mode==='guiado'&&!isGuide());
 function renderItems(){const lk=!canMove();for(const id of['prev','next','play','bWalk'])$(id).disabled=lk;[...$('dots').children].forEach(d=>d.style.pointerEvents=lk?'none':'');if(lk&&auto)stopAuto();if(lk&&mode==='walk')setMode0('tour')}
 function cardVis(){const show=!$('fq').hidden;$('card').style.display=mode==='tour'&&!show?'':'none'}
@@ -1616,8 +1616,8 @@ function xrFrame(t,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const
   if(Math.hypot(mx,my)>.15&&xrRef){const vp=fr.getViewerPose(xrRef);if(vp){const m=vp.transform.matrix;let fx=-m[8],fy=m[10];const fl=Math.hypot(fx,fy)||1;fx/=fl;fy/=fl;const rx=fy,ry=-fx,sp=(run?5.2:2.2)*xdt*Math.min(1,Math.hypot(mx,my));
    const q=stepTo(XW.x,XW.y,XW.x+(fx*-my+rx*mx)*sp,XW.y+(fy*-my+ry*mx)*sp,cur);XW.x=q[0];XW.y=q[1];XW.f=confined(cur)?STOPS[cur].e[2]-1.65:groundZ(q[0],q[1])}}}
  {let ab=false;for(const src of s.inputSources){const gp=src.gamepad;if(gp&&gp.buttons[4]&&gp.buttons[4].pressed)ab=true}if(ab&&!abPrev)panelHide=!panelHide;abPrev=ab}
- // si la Quest no informa la altura del piso (sin límite configurado o con el piso sin calibrar), la vista quedaba a ras del suelo: se ubican los ojos a 1,60 m
- if(!xrFrame.fl){const vb=fr.getViewerPose(xrBase);if(vb){xrFrame.fl=1;const y=vb.transform.position.y;if(y<.5)xrBase=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:0,y:y-1.6,z:0}))}}
+ // los ojos siempre a 1,60 m sobre el piso de la escena, informe lo que informe la Quest (sin límite, piso mal calibrado o sentado): se mide a los 12 cuadros, cuando el seguimiento ya se estabilizó
+ if((xrFrame.fl||0)<12){const vb=fr.getViewerPose(xrBase);if(vb&&++xrFrame.fl===12){const y=vb.transform.position.y;if(Math.abs(y-1.6)>.05)xrBase=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:0,y:y-1.6,z:0}))}}
  const wp=P3(XW.x,XW.y,XW.f),rot=xrYaw-Math.PI/2,q=[0,Math.sin(rot/2),0,Math.cos(rot/2)];
  xrRef=xrBase.getOffsetReferenceSpace(new XRRigidTransform({x:wp[0],y:wp[1],z:wp[2]},{x:q[0],y:q[1],z:q[2],w:q[3]}).inverse);
  const pose=fr.getViewerPose(xrRef);if(!pose)return;{const m=pose.transform.matrix;MYPOSE=[m[12],m[13],m[14],Math.atan2(m[8],m[10])]}HOV=null;if(window.__grpReady)updGo();GOHOV=-1;for(const src of s.inputSources){try{const p=fr.getPose(src.targetRaySpace,xrRef);if(!p)continue;const q=p.transform.matrix,r={o:[q[12],q[13],q[14]],d:[-q[8],-q[9],-q[10]]};RAY[src.handedness]=r;const gi=goHitS(r.o,r.d),h=gi<0?hotPick(r.o,r.d):null;if(gi>=0)GOHOV=gi;if(h&&(!HOV||src.handedness==='right')&&!VRH.btnAt(r.o,r.d))HOV=h;
