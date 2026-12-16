@@ -1208,7 +1208,7 @@ if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupporte
 $('vrb').addEventListener('click',async()=>{sndInit();
  if(xrSession){xrSession.end();return}
  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xrSession=s;await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
-  try{baseRef=await s.requestReferenceSpace('local-floor')}catch(e){baseRef=await s.requestReferenceSpace('local')}
+  try{baseRef=await s.requestReferenceSpace('local-floor')}catch(e){baseRef=await s.requestReferenceSpace('local')}xrFrame.fl=0;
   $('intro').hidden=true;setVP(vp);$('vrb').textContent='Salir de la realidad virtual';
   s.addEventListener('select',ev=>{const pose=ev.frame.getPose(ev.inputSource.targetRaySpace,xrRef);if(!pose)return;const m=pose.transform.matrix,o=[m[12],m[13],m[14]],d=[-m[8],-m[9],-m[10]];
    const hh=pHit(P_HUD,o,d);if(hh){const B=P_HUD.B[hh.b];if(B&&B.fn)B.fn();return}
@@ -1218,7 +1218,10 @@ $('vrb').addEventListener('click',async()=>{sndInit();
    const it=hitTest(o,d);if(it){openInfo(it)}else panel=null});
   s.addEventListener('end',()=>{xrSession=null;xrRef=null;panel=null;MENU_ON=false;HEADM=null;GOANC=null;$('vrb').textContent='Entrar en realidad virtual';requestAnimationFrame(frame)});
   s.requestAnimationFrame(xrFrame)}catch(e){$('err').hidden=false;$('err').textContent='No se pudo entrar en realidad virtual desde esta página. Probá abrirla directamente en el navegador del visor.';setTimeout(()=>$('err').hidden=true,6000)}});
-function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused){if(tHold>0)tHold-=dt;else{tAcc+=dt;step(dt,tAcc)}}grpTick(dt);
+function xrFrame(now,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);
+ // si la Quest no informa la altura del piso (sin límite configurado o con el piso sin calibrar), la vista quedaba a ras del suelo: se ubican los ojos a 1,60 m
+ if(!xrFrame.fl&&baseRef){const vb=fr.getViewerPose(baseRef);if(vb){xrFrame.fl=1;const y=vb.transform.position.y;if(y<.5){baseRef=baseRef.getOffsetReferenceSpace(new XRRigidTransform({x:0,y:y-1.6,z:0}));xrSetRef()}}}
+ const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused){if(tHold>0)tHold-=dt;else{tAcc+=dt;step(dt,tAcc)}}grpTick(dt);
  if(!xrRef)return;const pose=fr.getViewerPose(xrRef);if(!pose)return;const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(...FOG,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const hm=pose.transform.matrix;HEADM=new Float32Array(hm);headPos=[hm[12],hm[13],hm[14]];headFwd=[-hm[8],-hm[9],-hm[10]];sndListener(headPos,headFwd);xrSticks(s,dt);updGo(headPos);quizFollow();updQChip();vrUIUpdate();
  const ctrl=[];let hH=-1,hM=-1,hG=-1;for(const src of s.inputSources){if(!src.targetRaySpace)continue;const p=fr.getPose(src.targetRaySpace,xrRef);if(!p)continue;const m=p.transform.matrix,o=[m[12],m[13],m[14]],d=[-m[8],-m[9],-m[10]];const pk=vrPick(o,d);let hit=null;if(pk){if(pk.k==='hud'){hit=pk.h.p;if(pk.h.b>=0)hH=pk.h.b}else if(pk.k==='menu'){hit=pk.h.p;if(pk.h.b>=0)hM=pk.h.b}else{hit=pk.p;if(pk.k==='go')hG=pk.i}}ctrl.push({m:new Float32Array(m),hit})}
