@@ -737,8 +737,15 @@ function openInfo0(it){if(!$('quiz').hidden&&QOPEN&&QOPEN.t!==it.id){toast('Prim
 /* ---------- panel en el mundo (para RV) ---------- */
 const PC=document.createElement('canvas');PC.width=1024;PC.height=640;const pg=PC.getContext('2d');const T_PANEL=gl.createTexture();let panel=null;
 function wrap(t,x,y,w,lh){const words=t.split(' ');let line='';for(const wd of words){const test=line?line+' '+wd:wd;if(pg.measureText(test).width>w&&line){pg.fillText(line,x,y);y+=lh;line=wd}else line=test}if(line){pg.fillText(line,x,y);y+=lh}return y}
-function drawPanel(title,html){pg.clearRect(0,0,1024,640);pg.fillStyle='rgba(24,20,17,.94)';pg.beginPath();pg.roundRect?pg.roundRect(8,8,1008,624,36):pg.rect(8,8,1008,624);pg.fill();pg.strokeStyle='rgba(232,196,106,.8)';pg.lineWidth=4;pg.stroke();pg.fillStyle='#e8c46a';pg.font='bold 52px Georgia, serif';let y=wrap(title,56,96,912,58)+8;pg.fillStyle='#f4efe6';pg.font='34px sans-serif';const txt=html.replace(/<\/p>/g,'\n').replace(/<[^>]+>/g,'').split('\n').map(s=>s.trim()).filter(Boolean);for(const p of txt){if(y>600)break;y=wrap(p,56,y,912,44)+14}
- pg.fillStyle='rgba(244,239,230,.55)';pg.font='26px sans-serif';pg.fillText('Gatillo en otro lugar para cerrar',56,612);gl.bindTexture(gl.TEXTURE_2D,T_PANEL);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,PC);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
+function drawPanel(title,html){const txt=html.replace(/<\/p>/g,'\n').replace(/<[^>]+>/g,'').split('\n').map(s=>s.trim()).filter(Boolean),W=1024;
+ // se achica la letra hasta que todo entra; si aun así no alcanza, el cartel crece hacia abajo: nunca se corta ni se omite una frase
+ const ln=(t,w)=>{const o=[];let l='';for(const wd of String(t).split(' ')){const x=l?l+' '+wd:wd;if(pg.measureText(x).width>w&&l){o.push(l);l=wd}else l=x}if(l)o.push(l);return o};
+ const lay=k=>{const tf=Math.round(52*k),tl=Math.round(58*k),bf=Math.round(34*k),bl=Math.round(44*k);pg.font='bold '+tf+'px Georgia, serif';const T=ln(title,912);let y=40+tf+(T.length-1)*tl+22;pg.font=bf+'px sans-serif';const B=txt.map(p=>ln(p,912));for(const ls of B)y+=ls.length*bl+14;return{tf,tl,bf,bl,T,B,need:y+60}};
+ let L=null;for(const k of[1,.92,.85,.78,.72,.66]){L=lay(k);if(L.need<=640)break}const H=Math.max(640,Math.min(1400,L.need));if(PC.height!==H)PC.height=H;
+ pg.clearRect(0,0,W,H);pg.fillStyle='rgba(24,20,17,.94)';pg.beginPath();pg.roundRect?pg.roundRect(8,8,W-16,H-16,36):pg.rect(8,8,W-16,H-16);pg.fill();pg.strokeStyle='rgba(232,196,106,.8)';pg.lineWidth=4;pg.stroke();
+ pg.textAlign='left';pg.textBaseline='alphabetic';pg.fillStyle='#e8c46a';pg.font='bold '+L.tf+'px Georgia, serif';let y=40+L.tf;L.T.forEach((l,i)=>pg.fillText(l,56,y+i*L.tl));y+=(L.T.length-1)*L.tl+22;
+ pg.fillStyle='#f4efe6';pg.font=L.bf+'px sans-serif';for(const ls of L.B){for(const l of ls){y+=L.bl;pg.fillText(l,56,y-L.bl+L.bf)}y+=14}
+ pg.fillStyle='rgba(244,239,230,.55)';pg.font='26px sans-serif';pg.fillText('Gatillo en otro lugar para cerrar',56,H-28);gl.bindTexture(gl.TEXTURE_2D,T_PANEL);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,PC);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
 let headPos=[0,0,0],headFwd=[0,0,-1];
 function showPanel(it){if(!xrSession)return;drawPanel(TAGS[it.tag]+' · '+it.t,infoHTML(it));const f=[headFwd[0],0,headFwd[2]];const l=Math.hypot(f[0],f[2])||1;const a=Math.atan2(-f[0]/l,-f[2]/l)+.55;panel={x:headPos[0]-Math.sin(a)*1.3,y:headPos[1]-.42,z:headPos[2]-Math.cos(a)*1.3,yaw:a}}
 
@@ -919,7 +926,7 @@ function render(P,V,camP,t,ctrl){RIGCAM=camP;if(HQ){shadowPass(t);gl.activeTextu
  if(!window.NOMARK){gl.bindTexture(gl.TEXTURE_2D,T_NORTE);bill(T_NORTE,0,7.6,-34,2.3,[1,1,1,.9*cfade([0,7.6,-34],camP,V,.2)],camP,.9);bill(T_SUR,0,7.6,36,2.3,[1,1,1,.9*cfade([0,7.6,36],camP,V,.2)],camP,.9)}
  if(!window.NOMARK)VPS.forEach((v,i)=>{if(!showGo(i))return;gl.bindTexture(gl.TEXTURE_2D,T_TELE);gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.tr(v.x,v.fy+.03,v.z),M.rx(-Math.PI/2)),M.sc(1.4,1.4,1)));gl.uniform4fv(TEX.u.uK,[1,1,1,.8+Math.sin(t*3)*.1]);gl.drawArrays(gl.TRIANGLES,0,6);});if(!window.NOMARK){const lk=goLocked();for(const S of GOL){const k=GOHOV===S.i?1.25:1;bill(T_GO[S.i],S.x,S.y,S.z,S.w*k,[1,1,1,lk?.3:GOHOV===S.i?1:.5],camP,S.h*k)}}
  drawAvatarNames(camP);grpDrawVR(camP);vrUIDraw();
- if(panel){gl.bindTexture(gl.TEXTURE_2D,T_PANEL);gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.tr(panel.x,panel.y,panel.z),M.ry(panel.yaw)),M.sc(1.1,.69,1)));gl.uniform4fv(TEX.u.uK,[1,1,1,1]);gl.drawArrays(gl.TRIANGLES,0,6)}
+ if(panel){gl.bindTexture(gl.TEXTURE_2D,T_PANEL);gl.uniformMatrix4fv(TEX.u.uM,false,M.mul(M.mul(M.tr(panel.x,panel.y,panel.z),M.ry(panel.yaw)),M.sc(1.1,1.1*PC.height/PC.width,1)));gl.uniform4fv(TEX.u.uK,[1,1,1,1]);gl.drawArrays(gl.TRIANGLES,0,6)}
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND)}
 
 window.__seek=T=>{while(tAcc<T){tAcc+=.05;step(.05,tAcc)}};
