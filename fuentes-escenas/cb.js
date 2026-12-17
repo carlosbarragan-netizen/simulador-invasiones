@@ -90,7 +90,7 @@ function frame(){if(xrSession)return;requestAnimationFrame(frame);const t=tick()
  let C;
  if(phase==='bien')C=CH.camBien(PT);else if(phase==='fin-bien')C=CH.camBien(CH.okDur);
  else if(phase==='mal')C=camList(malShots(),PT);else if(phase==='fin-mal')C=camList(malShots(),19);
- else C=camList(CH.SH.intro,phase==='pregunta'?99:phase==='inicio'?0:PT);
+ else{const ti=phase==='pregunta'?99:phase==='inicio'?0:PT;C=CH.camIntro?CH.camIntro(ti):camList(CH.SH.intro,ti)}
  if(window.__CAM)C={e:__CAM.e.slice(),c:__CAM.c.slice()};
  if(phase==='inicio'||phase==='intro'||phase==='pregunta'){const d=[C.c[0]-C.e[0],C.c[1]-C.e[1],C.c[2]-C.e[2]],a=Math.atan2(d[0],-d[2])+yawO,h=Math.hypot(d[0],d[2]),pp=Math.atan2(d[1],h)+pitchO;C.c=[C.e[0]+Math.sin(a)*Math.cos(pp)*100,C.e[1]+Math.sin(pp)*100,C.e[2]-Math.cos(a)*Math.cos(pp)*100]}
  const P=M.persp(window.__CAM?(__CAM.f||.95):phase==='mal'&&PT>11?.62:.95,cvv.width/cvv.height,.05,9000),V=lookAt(C.e,C.c);drawWorld(P,V,C.e,t,false)}
