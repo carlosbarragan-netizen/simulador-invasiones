@@ -562,6 +562,10 @@ function drawRigAb(R,x,y,z,face,p){const legs={l:R.legL,r:R.legR};const R2=Objec
 function wristM(x,y,z,face,p,side){const W=M.mul(M.tr(x,y,z),M.ry(face));const sx=side<0?-.215:.215,s=side<0?(-.08-(p.sL||0)):(.08+(p.sR||0)),a=side<0?(p.aL||0):(p.aR||0),e=side<0?(p.eL??.18):(p.eR??.18);
  const T=M.mul(W,M.mul(M.mul(M.tr(sx,1.39,0),M.rz(s)),M.rx(a)));return M.mul(T,M.mul(M.mul(M.tr(0,-.3,0),M.rx(e)),M.tr(0,-.25,0)))}
 
+// riendas: de las manos del jinete a la boca del caballo (caballo con la cabeza hacia -z de su malla)
+const REIN=mk(g=>{g.rod([0,0,0],[0,0,1],.008,'#2a1c12',4)});
+function drawReins(hx,hy,hz,hface,ry,rz,rface,p){const mo=M.mul(M.mul(M.tr(hx,hy,hz),M.ry(hface)),M.tr(0,1.74,-1.22));const m=[mo[12],mo[13],mo[14]];
+ for(const sd of[-1,1]){const W=wristM(hx,ry,rz,rface,p,sd);const a=[W[12],W[13]-.04,W[14]],d=[m[0]-a[0],m[1]-a[1],m[2]-a[2]],l=Math.hypot(...d);const yaw=Math.atan2(d[0],d[2]),pit=-Math.asin(d[1]/l);drawM(REIN,M.mul(M.mul(M.mul(M.tr(...a),M.ry(yaw)),M.rx(pit)),M.sc(1,1,l)))}}
 /* ---------- mallas del paisaje ---------- */
 const N0=(x,z)=>Math.sin(x*.071+z*.033)*.5+Math.sin(x*.023-z*.051)*.5+Math.sin(x*.19+z*.13)*.2;
 function groundY(x,z){if(z<0)return WY-.25+z*.02;const b=ss(0,7,z)*.35,bar=ss(40,90,z)*2.2,und=N0(x,z)*.18*ss(6,20,z);return -.2+b+bar+und}
@@ -638,12 +642,12 @@ function boatState(b,t){const k=clamp((t-b.delay)/b.dur,0,1),e=k<.5?2*k*k:1-Math
 function drawBoat(b,t){const s=boatState(b,t);const W=M.mul(M.mul(M.tr(s.x,WY+s.bob,s.z),M.ry(s.yaw)),M.rx(Math.sin(t*.9+b.ph)*.02));drawM(BOAT,W);
  const ph=t*2*Math.PI/2.3+b.ph,st=s.rowing?1:0;
  const benches=[-2.6,-1.4,-.2,1,2.2];
- for(let i=0;i<benches.length;i++){const zb=benches[i];for(const sd of[-1,1]){const pose={lL:-1.45,lR:-1.45,kL:-1.4,kR:-1.4,lean:st*.32*Math.sin(ph),aL:-1.05-st*.35*Math.cos(ph),aR:-1.05-st*.35*Math.cos(ph),eL:.35+st*.3*Math.sin(ph),eR:.35+st*.3*Math.sin(ph),sL:-.12,sR:-.12,hx:.05};
+ for(let i=0;i<benches.length;i++){const zb=benches[i];for(const sd of[-1,1]){const u=st?(1-Math.cos(ph))/2:.4;const pose={lL:-1.45,lR:-1.45,kL:-1.4,kR:-1.4,lean:.32-.48*u,aL:-1.3+.85*u,aR:-1.3+.85*u,eL:-.12-1.05*u,eR:-.12-1.05*u,sL:-.12,sR:-.12,hx:.05};
    const lp=M.mul(W,M.tr(sd*.42,0,zb));const wp=[lp[12],lp[13],lp[14]];drawRig(b.crew,wp[0],wp[1]+.16-.92,wp[2],s.yaw+Math.PI,pose);
-   const O=M.mul(W,M.mul(M.mul(M.tr(sd*.98,.6,zb+.35),M.ry(sd*(.12+st*.42*Math.sin(ph)))),M.rz(sd*(-.22-st*.13*Math.cos(ph)))));drawM(OAR,sd<0?M.mul(O,M.sc(-1,1,1)):O)}}
+   const O=M.mul(W,M.mul(M.mul(M.tr(sd*.98,.6,zb+.35),M.ry(sd*(.12+(st?.42*(1-2*u):0)))),M.rz(sd*(-.22-(st?.13*Math.sin(ph):0)))));drawM(OAR,sd<0?M.mul(O,M.sc(-1,1,1)):O)}}
  // oficial de pie en la popa y dos soldados con fusil en la proa
- {const p=M.mul(W,M.tr(0,0,-3.75));drawRig(MESH.off,p[12],p[13]+.4-0,p[14],s.yaw,{hy:Math.sin(t*.4+b.ph)*.3})}
- for(const sd of[-1,1]){const p=M.mul(W,M.tr(sd*.38,0,3.35));drawRig(MESH.gb,p[12],p[13]+.16-.92,p[14],s.yaw,{lL:-1.45,lR:-1.45,kL:-1.4,kR:-1.4})}}
+ {const p=M.mul(W,M.tr(0,0,-3.75));drawRig(MESH.off,p[12],p[13]+.4-0,p[14],s.yaw,{hy:Math.sin(t*.4+b.ph)*.3,eL:-.25,eR:-.25})}
+ for(const sd of[-1,1]){const p=M.mul(W,M.tr(sd*.38,0,3.35));drawRig(MESH.gb,p[12],p[13]+.16-.92,p[14],s.yaw,{lL:-1.45,lR:-1.45,kL:-1.4,kR:-1.4,eL:-.3,eR:-.3})}}
 
 /* ---------- guion de cámara (computadora) ---------- */
 // cada plano: [inicio, fin, ojo0, mira0, ojo1, mira1]
@@ -692,9 +696,9 @@ const snd={ctx:null,ambG:null,init(){if(this.ctx)return;try{this.ctx=new (window
 function setLit(P,V,camP){gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,P);gl.uniformMatrix4fv(LIT.u.uV,false,V);gl.uniform3fv(LIT.u.uSun,SUNV);gl.uniform3fv(LIT.u.uCam,camP);gl.uniform3fv(LIT.u.uFog,[.82,.82,.79]);gl.uniform1f(LIT.u.uFn,120);gl.uniform1f(LIT.u.uFf,3200);gl.uniform1f(LIT.u.uFlash,0);setTint(null)}
 function texDraw(P,V,camP,tex,model,k,fog){gl.useProgram(TEX.p);gl.uniformMatrix4fv(TEX.u.uP,false,P);gl.uniformMatrix4fv(TEX.u.uV,false,V);gl.uniformMatrix4fv(TEX.u.uM,false,model);gl.uniform4fv(TEX.u.uK,k||[1,1,1,1]);gl.uniform3fv(TEX.u.uCam,camP);gl.uniform3fv(TEX.u.uFog,[.82,.82,.79]);gl.uniform1f(TEX.u.uFn,120);gl.uniform1f(TEX.u.uFf,3200);gl.uniform1f(TEX.u.uFogOn,fog?1:0);gl.uniform1i(TEX.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)}
 function riderPose(t){// pose del paisano montado según la fase
- const p={lL:-.6,lR:-.6,kL:-.62,kR:-.62,ab:.42,aL:-.35,aR:-.35,eL:.9,eR:.9,sL:.05,sR:.05,lean:.06,hx:-.05,hy:Math.sin(t*.3)*.15};
+ const p={lL:-.6,lR:-.6,kL:-.62,kR:-.62,ab:.42,aL:-.62,aR:-.62,eL:-.78,eR:-.78,sL:-.14,sR:-.14,lean:.1,hx:-.05,hy:Math.sin(t*.3)*.15};
  const pt=phase==='intro'?PT:phase==='pregunta'?99:-1;
- if(pt>=0){const k=ease((pt-5.2)/1.2)*(phase==='intro'?1:1-ease((PT-3)/1.2));p.aR=lerp(-.35,-1.55,k);p.eR=lerp(.9,.05,k);p.sR=lerp(.05,-.05,k);p.hy=lerp(p.hy,-.25,k);p.tw=-.18*k}
+ if(pt>=0){const k=ease((pt-5.2)/1.2)*(phase==='intro'?1:1-ease((PT-3)/1.2));p.aR=lerp(-.62,-1.5,k);p.eR=lerp(-.78,-.06,k);p.sR=lerp(-.14,-.05,k);p.hy=lerp(p.hy,-.25,k);p.tw=-.18*k}
  return p}
 function drawWorld(P,V,camP,t,vr){gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
  // cielo
@@ -706,16 +710,16 @@ function drawWorld(P,V,camP,t,vr){gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FA
  for(const s of SHIPS)drawM(SHIP,M.mul(SHIPW(s.x+Math.sin(t*.2)*.0,s.z,s.yaw,s.s),M.rz(Math.sin(t*.35+s.x)*.004)));
  // paisano: montado (intro, pregunta, bien y el paneo); de pie y arrestado (resto de «mal»)
  const malB=phase==='mal'&&PT>=6.5||phase==='fin-mal';
- if(!malB){const hp={t,seed:1.3};drawAnimal(HORSE,RIDER.x,groundY(RIDER.x,RIDER.z),RIDER.z,0,hp);drawRigAb(MESH.gau,RIDER.x,groundY(RIDER.x,RIDER.z)+.8,RIDER.z+.05,Math.PI,riderPose(t))}
+ if(!malB){const hp={t,seed:1.3},gy0=groundY(RIDER.x,RIDER.z),rpz=riderPose(t);drawAnimal(HORSE,RIDER.x,gy0,RIDER.z,0,hp);drawRigAb(MESH.gau,RIDER.x,gy0+.76,RIDER.z-.06,Math.PI,rpz);drawReins(RIDER.x,gy0,RIDER.z,0,gy0+.76,RIDER.z-.06,Math.PI,rpz)}
  else{const T=phase==='fin-mal'?19:PT;
   // caballo atado más atrás; paisano de pie con las manos adelante; soldado que llega y pone los grilletes; otro soldado con fusil
   drawAnimal(HORSE,-1.2,groundY(-1.2,6.2),6.2,-.9,{t,seed:1.3,graze:1});
-  const hk=ease((T-11.4)/1.3);const rp={aL:lerp(0,-1.32,hk),aR:lerp(0,-1.32,hk),eL:lerp(.18,.12,hk),eR:lerp(.18,.12,hk),sL:lerp(0,-.28,hk),sR:lerp(0,-.28,hk),hx:lerp(0,.22,hk),hy:-.1};
+  const hk=ease((T-11.4)/1.3);const rp={aL:lerp(0,-1.32,hk),aR:lerp(0,-1.32,hk),eL:lerp(-.25,-.15,hk),eR:lerp(-.25,-.15,hk),sL:lerp(0,-.28,hk),sR:lerp(0,-.28,hk),hx:lerp(0,.22,hk),hy:-.1};
   const ry=faceTo(1,0),ry2=faceTo(-1,0),gy=groundY(ARR.rx,ARR.rz);drawRig(MESH.gau,ARR.rx,gy,ARR.rz,ry,rp);
   const wk=ease((T-7)/3.6),sx=lerp(ARR.sx+5,ARR.sx-2.25,wk),walking=T>7&&T<10.6,ph=T*6.2;
-  const reach=ease((T-12.6)/1.2)*(1-ease((T-15.4)/.8));const sp=walking?{lL:Math.sin(ph)*.42,lR:-Math.sin(ph)*.42,aL:-Math.sin(ph)*.25,aR:Math.sin(ph)*.25,bob:Math.abs(Math.cos(ph))*.04}:{aL:-1.25*reach,aR:-1.25*reach,eL:.35*reach,eR:.35*reach,sL:-.25*reach,sR:-.25*reach,lean:.15*reach,hx:.3*reach};
+  const reach=ease((T-12.6)/1.2)*(1-ease((T-15.4)/.8));const sp=walking?{lL:Math.sin(ph)*.42,lR:-Math.sin(ph)*.42,aL:-Math.sin(ph)*.25,aR:Math.sin(ph)*.25,eL:-.3,eR:-.3,bob:Math.abs(Math.cos(ph))*.04}:{aL:-1.25*reach,aR:-1.25*reach,eL:-.25-.2*reach,eR:-.25-.2*reach,sL:-.25*reach,sR:-.25*reach,lean:.15*reach,hx:.3*reach};
   drawRig(MESH.fijoH,sx,groundY(sx,ARR.sz),ARR.sz,ry2,sp);
-  const gx=lerp(ARR.sx+7,ARR.sx-.2,ease((T-8)/3.6));drawRig(MESH.fijo,gx,groundY(gx,ARR.sz+1.3),ARR.sz+1.3,ry2,T>8&&T<11.6?{lL:Math.sin(ph+1)*.4,lR:-Math.sin(ph+1)*.4,bob:Math.abs(Math.cos(ph+1))*.04}:{});
+  const gx=lerp(ARR.sx+7,ARR.sx-.2,ease((T-8)/3.6));drawRig(MESH.fijo,gx,groundY(gx,ARR.sz+1.3),ARR.sz+1.3,ry2,T>8&&T<11.6?{lL:Math.sin(ph+1)*.4,lR:-Math.sin(ph+1)*.4,eL:-.3,eR:-.3,bob:Math.abs(Math.cos(ph+1))*.04}:{eL:-.3,eR:-.3});
   drawAnimal(HORSE2,ARR.sx+6,groundY(ARR.sx+6,ARR.sz+4),ARR.sz+4,faceTo(-1,0),{t,seed:4});
   // grilletes en las muñecas y la cadena
   if(T>=13.6){const WL=wristM(ARR.rx,gy,ARR.rz,ry,rp,-1),WR=wristM(ARR.rx,gy,ARR.rz,ry,rp,1);drawM(IRON,WL);drawM(IRON,WR);const a=[WL[12],WL[13]-.03,WL[14]],b=[WR[12],WR[13]-.03,WR[14]];
