@@ -47,9 +47,9 @@ const snd={on:true,ctx:null,ambG:null,init(){if(this.ctx)return;try{this.ctx=new
  splash(){this.noise(900,.12,.4)},drum(){this.noise(140,.35,.18)}};
 
 /* ---------- dibujo ---------- */
-const FOG=[.82,.82,.79];
-function setLit(P,V,camP){gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,P);gl.uniformMatrix4fv(LIT.u.uV,false,V);gl.uniform3fv(LIT.u.uSun,SUNV);gl.uniform3fv(LIT.u.uCam,camP);gl.uniform3fv(LIT.u.uFog,FOG);gl.uniform1f(LIT.u.uFn,120);gl.uniform1f(LIT.u.uFf,3200);gl.uniform1f(LIT.u.uFlash,0);setTint(null)}
-function texDraw(P,V,camP,tex,model,k,fog){gl.useProgram(TEX.p);gl.uniformMatrix4fv(TEX.u.uP,false,P);gl.uniformMatrix4fv(TEX.u.uV,false,V);gl.uniformMatrix4fv(TEX.u.uM,false,model);gl.uniform4fv(TEX.u.uK,k||[1,1,1,1]);gl.uniform3fv(TEX.u.uCam,camP);gl.uniform3fv(TEX.u.uFog,FOG);gl.uniform1f(TEX.u.uFn,120);gl.uniform1f(TEX.u.uFf,3200);gl.uniform1f(TEX.u.uFogOn,fog?1:0);gl.uniform1i(TEX.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)}
+const FOG=CH.light?CH.light.fog:[.82,.82,.79],LSUN=CH.light?CH.light.sun:SUNV,LFN=CH.light?CH.light.fn:120,LFF=CH.light?CH.light.ff:3200;
+function setLit(P,V,camP){gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,P);gl.uniformMatrix4fv(LIT.u.uV,false,V);gl.uniform3fv(LIT.u.uSun,LSUN);gl.uniform3fv(LIT.u.uCam,camP);gl.uniform3fv(LIT.u.uFog,FOG);gl.uniform1f(LIT.u.uFn,LFN);gl.uniform1f(LIT.u.uFf,LFF);gl.uniform1f(LIT.u.uFlash,0);setTint(null)}
+function texDraw(P,V,camP,tex,model,k,fog){gl.useProgram(TEX.p);gl.uniformMatrix4fv(TEX.u.uP,false,P);gl.uniformMatrix4fv(TEX.u.uV,false,V);gl.uniformMatrix4fv(TEX.u.uM,false,model);gl.uniform4fv(TEX.u.uK,k||[1,1,1,1]);gl.uniform3fv(TEX.u.uCam,camP);gl.uniform3fv(TEX.u.uFog,FOG);gl.uniform1f(TEX.u.uFn,LFN);gl.uniform1f(TEX.u.uFf,LFF);gl.uniform1f(TEX.u.uFogOn,fog?1:0);gl.uniform1i(TEX.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)}
 // cartel que mira a la cámara (humo, etc.)
 function billboard(P,V,camP,tex,x,y,z,w,h,alpha){const yaw=Math.atan2(camP[0]-x,camP[2]-z);texDraw(P,V,camP,tex,M.mul(M.mul(M.tr(x,y,z),M.ry(yaw)),M.sc(w,h,1)),[1,1,1,alpha],true);gl.bindVertexArray(QUAD.vao);gl.drawArrays(gl.TRIANGLES,0,QUAD.n)}
 function drawArrest(t){const T=phase==='fin-mal'?19:PT,A=curArrest(),R=CH.R0,d=A.d,p=A.p;
@@ -88,7 +88,7 @@ function tick(){const t=now();PT=t-T0;
   const f=PT>6.1&&PT<6.9?1-Math.abs(PT-6.5)/.4:PT>18.2?ease((PT-18.2)/.8):0;seedFade(f*.95);if(PT>19.2){setPhase('fin-mal')}}
  if(phase==='fin-mal')seedFade(.55);if(phase!=='mal'&&phase!=='fin-mal'&&FADE)seedFade(0);
  if(CH.onTick)CH.onTick(t);return t}
-function frame(){if(xrSession)return;requestAnimationFrame(frame);const t=tick();resize();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cvv.width,cvv.height);gl.clearColor(.8,.8,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+function frame(){if(xrSession)return;requestAnimationFrame(frame);const t=tick();resize();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cvv.width,cvv.height);gl.clearColor(FOG[0],FOG[1],FOG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  let C;
  if(phase==='bien')C=CH.camBien(PT);else if(phase==='fin-bien')C=CH.camBien(CH.okDur);
  else if(phase==='mal')C=camList(malShots(),PT);else if(phase==='fin-mal')C=camList(malShots(),19);

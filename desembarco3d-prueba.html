@@ -56,7 +56,7 @@ button.main:hover{background:#f1d283}
 .mtoast{position:fixed;right:14px;top:70px;max-width:min(360px,80vw);background:rgba(20,24,30,.94);border-left:6px solid #e0a526;border-radius:10px;padding:10px 14px;z-index:9;opacity:0;transform:translateY(-8px);transition:.3s;pointer-events:none}.mtoast.on{opacity:1;transform:none}
 #opts button[aria-pressed=true]{background:var(--gold);color:#1d160d}#opts button[aria-pressed=true] b{color:#1d160d}
 #qst{font-size:14px;opacity:.8;margin:10px 0 0}#qok{margin-top:10px}button:disabled{opacity:.45;cursor:not-allowed}
-#arrsub{font-style:italic;margin:4px 0 0}
+#arrsub{font-family:Bitter,Georgia,serif;font-weight:700;font-size:clamp(22px,3.2vw,34px);line-height:1.15;color:#7a1f1f;margin:6px 0 0}
 @media (max-width:640px){.card{padding:16px}#bar .tag{display:none}}
 </style>
 </head>
@@ -864,9 +864,9 @@ const snd={on:true,ctx:null,ambG:null,init(){if(this.ctx)return;try{this.ctx=new
  splash(){this.noise(900,.12,.4)},drum(){this.noise(140,.35,.18)}};
 
 /* ---------- dibujo ---------- */
-const FOG=[.82,.82,.79];
-function setLit(P,V,camP){gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,P);gl.uniformMatrix4fv(LIT.u.uV,false,V);gl.uniform3fv(LIT.u.uSun,SUNV);gl.uniform3fv(LIT.u.uCam,camP);gl.uniform3fv(LIT.u.uFog,FOG);gl.uniform1f(LIT.u.uFn,120);gl.uniform1f(LIT.u.uFf,3200);gl.uniform1f(LIT.u.uFlash,0);setTint(null)}
-function texDraw(P,V,camP,tex,model,k,fog){gl.useProgram(TEX.p);gl.uniformMatrix4fv(TEX.u.uP,false,P);gl.uniformMatrix4fv(TEX.u.uV,false,V);gl.uniformMatrix4fv(TEX.u.uM,false,model);gl.uniform4fv(TEX.u.uK,k||[1,1,1,1]);gl.uniform3fv(TEX.u.uCam,camP);gl.uniform3fv(TEX.u.uFog,FOG);gl.uniform1f(TEX.u.uFn,120);gl.uniform1f(TEX.u.uFf,3200);gl.uniform1f(TEX.u.uFogOn,fog?1:0);gl.uniform1i(TEX.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)}
+const FOG=CH.light?CH.light.fog:[.82,.82,.79],LSUN=CH.light?CH.light.sun:SUNV,LFN=CH.light?CH.light.fn:120,LFF=CH.light?CH.light.ff:3200;
+function setLit(P,V,camP){gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,P);gl.uniformMatrix4fv(LIT.u.uV,false,V);gl.uniform3fv(LIT.u.uSun,LSUN);gl.uniform3fv(LIT.u.uCam,camP);gl.uniform3fv(LIT.u.uFog,FOG);gl.uniform1f(LIT.u.uFn,LFN);gl.uniform1f(LIT.u.uFf,LFF);gl.uniform1f(LIT.u.uFlash,0);setTint(null)}
+function texDraw(P,V,camP,tex,model,k,fog){gl.useProgram(TEX.p);gl.uniformMatrix4fv(TEX.u.uP,false,P);gl.uniformMatrix4fv(TEX.u.uV,false,V);gl.uniformMatrix4fv(TEX.u.uM,false,model);gl.uniform4fv(TEX.u.uK,k||[1,1,1,1]);gl.uniform3fv(TEX.u.uCam,camP);gl.uniform3fv(TEX.u.uFog,FOG);gl.uniform1f(TEX.u.uFn,LFN);gl.uniform1f(TEX.u.uFf,LFF);gl.uniform1f(TEX.u.uFogOn,fog?1:0);gl.uniform1i(TEX.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)}
 // cartel que mira a la cámara (humo, etc.)
 function billboard(P,V,camP,tex,x,y,z,w,h,alpha){const yaw=Math.atan2(camP[0]-x,camP[2]-z);texDraw(P,V,camP,tex,M.mul(M.mul(M.tr(x,y,z),M.ry(yaw)),M.sc(w,h,1)),[1,1,1,alpha],true);gl.bindVertexArray(QUAD.vao);gl.drawArrays(gl.TRIANGLES,0,QUAD.n)}
 function drawArrest(t){const T=phase==='fin-mal'?19:PT,A=curArrest(),R=CH.R0,d=A.d,p=A.p;
@@ -905,7 +905,7 @@ function tick(){const t=now();PT=t-T0;
   const f=PT>6.1&&PT<6.9?1-Math.abs(PT-6.5)/.4:PT>18.2?ease((PT-18.2)/.8):0;seedFade(f*.95);if(PT>19.2){setPhase('fin-mal')}}
  if(phase==='fin-mal')seedFade(.55);if(phase!=='mal'&&phase!=='fin-mal'&&FADE)seedFade(0);
  if(CH.onTick)CH.onTick(t);return t}
-function frame(){if(xrSession)return;requestAnimationFrame(frame);const t=tick();resize();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cvv.width,cvv.height);gl.clearColor(.8,.8,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+function frame(){if(xrSession)return;requestAnimationFrame(frame);const t=tick();resize();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cvv.width,cvv.height);gl.clearColor(FOG[0],FOG[1],FOG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  let C;
  if(phase==='bien')C=CH.camBien(PT);else if(phase==='fin-bien')C=CH.camBien(CH.okDur);
  else if(phase==='mal')C=camList(malShots(),PT);else if(phase==='fin-mal')C=camList(malShots(),19);
@@ -960,9 +960,9 @@ const VRK=(()=>{
    grow(P,L.need,560);const W=P.W,H=P.H;g.clearRect(0,0,W,H);g.fillStyle='rgba(24,20,17,.95)';rr(g,[6,6,W-12,H-12],34);g.fill();g.strokeStyle='#8fd39a';g.lineWidth=5;g.stroke();
    let y=80;g.fillStyle='#8fd39a';g.font='bold '+Math.round(40*L.k)+'px Georgia,serif';L.tl.forEach(l=>{g.fillText(l,48,y);y+=Math.round(48*L.k)});y+=10;g.fillStyle='#f4efe6';g.font=Math.round(30*L.k)+'px sans-serif';L.bl.forEach(l=>{g.fillText(l,48,y);y+=Math.round(40*L.k)});y+=24;
    if(canAgain&&next){btn(P,[48,y,454,90],'↻ Volver a empezar','again',restart);btn(P,[522,y,454,90],CH.next.label,'next',goNext,{green:1})}else if(canAgain)btn(P,[48,y,928,90],'↻ Volver a empezar','again',restart);else{g.fillStyle='rgba(244,239,230,.7)';g.font='28px sans-serif';g.fillText('La guía puede volver a empezar la escena.',48,y+50)}}
-  else{const tt=CH.arrestTitle||'Arresto por brindar información falsa sobre el invasor',sub=CH.arrestSub||'';let L;for(const k of[1,.9,.82]){g.font='bold '+Math.round(52*k)+'px Georgia,serif';const tl=wrapL(g,tt,880);g.font='italic '+Math.round(32*k)+'px Georgia,serif';const sl=sub?wrapL(g,sub,880):[];L={k,tl,sl,need:110+tl.length*Math.round(62*k)+(sl.length?20+sl.length*Math.round(42*k):0)+50+90+40};if(L.need<=700)break}
+  else{const tt=CH.arrestTitle||'Arresto por brindar información falsa sobre el invasor',sub=CH.arrestSub||'';let L;for(const k of[1,.9,.82]){g.font='bold '+Math.round(52*k)+'px Georgia,serif';const tl=wrapL(g,tt,880);const sl=sub?wrapL(g,sub,880):[];L={k,tl,sl,need:110+(tl.length+sl.length)*Math.round(62*k)+(sl.length?10:0)+50+90+40};if(L.need<=700)break}
    grow(P,L.need,560);const W=P.W,H=P.H;g.clearRect(0,0,W,H);g.fillStyle='#f4ead2';rr(g,[8,8,W-16,H-16],10);g.fill();g.strokeStyle='#7a1f1f';g.lineWidth=10;g.stroke();g.textAlign='center';
-   let y=120;g.fillStyle='#7a1f1f';g.font='bold '+Math.round(52*L.k)+'px Georgia,serif';L.tl.forEach(l=>{g.fillText(l,W/2,y);y+=Math.round(62*L.k)});if(L.sl.length){y+=10;g.fillStyle='#3a2418';g.font='italic '+Math.round(32*L.k)+'px Georgia,serif';L.sl.forEach(l=>{g.fillText(l,W/2,y);y+=Math.round(42*L.k)})}g.textAlign='left';y+=24;
+   let y=120;g.fillStyle='#7a1f1f';g.font='bold '+Math.round(52*L.k)+'px Georgia,serif';L.tl.forEach(l=>{g.fillText(l,W/2,y);y+=Math.round(62*L.k)});if(L.sl.length){y+=10;g.fillStyle='#7a1f1f';g.font='bold '+Math.round(52*L.k)+'px Georgia,serif';L.sl.forEach(l=>{g.fillText(l,W/2,y);y+=Math.round(62*L.k)})}g.textAlign='left';y+=24;
    if(canAgain){const i=P.B.length,hv=P.hov===i;P.B.push({r:[W/2-240,y,480,90],id:'again',fn:restart});g.fillStyle=hv?'rgba(122,31,31,.3)':'rgba(122,31,31,.12)';rr(g,[W/2-240,y,480,90],18);g.fill();if(hv){g.strokeStyle='#7fc4ff';g.lineWidth=6;g.stroke()}g.fillStyle='#2a1a10';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText('↻ Volver a intentar',W/2,y+57);g.textAlign='left'}
    else{g.fillStyle='#3a2418';g.font='28px sans-serif';g.textAlign='center';g.fillText('La guía puede volver a empezar la escena.',W/2,y+50);g.textAlign='left'}}}
  function dCP(P){const g=P.g;g.font='32px sans-serif';const ls=wrapL(g,capT,900);grow(P,ls.length*42+56,100);const W=P.W,H=P.H;g.clearRect(0,0,W,H);g.fillStyle='rgba(24,20,17,.9)';rr(g,[4,4,W-8,H-8],26);g.fill();g.fillStyle='#f4efe6';g.textAlign='center';g.font='32px sans-serif';ls.forEach((l,i)=>g.fillText(l,W/2,48+i*42));g.textAlign='left'}
@@ -1041,7 +1041,7 @@ function xrFrame(tt,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);cons
    const nx=XW.x+(fx*-my+rx*mx)*sp,nz=XW.z+(fz*-my+rz*mx)*sp;if(walkOK(nx,nz)){XW.x=nx;XW.z=nz}else if(walkOK(nx,XW.z))XW.x=nx;else if(walkOK(XW.x,nz))XW.z=nz;xrApply()}}}
  const pose=fr.getViewerPose(xrRef);if(!pose)return;{const m=pose.transform.matrix;MYPOSE=[m[12],m[13],m[14],Math.atan2(m[8],m[10])]}grpPoseTick();
  VRK.frame(s,fr,pose);const hm=pose.transform.matrix,head=[hm[12],hm[13],hm[14]],fwd=[-hm[8],-hm[9],-hm[10]];
- const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(.8,.8,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(FOG[0],FOG[1],FOG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const cutF=Math.max(0,1-(t-vrCutT)/.7),fadeV=Math.max(cutF,phase==='mal'?(PT>18.2?ease((PT-18.2)/.8)*.9:0):phase==='fin-mal'?.55:0);
  for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const P=v.projectionMatrix,V=v.transform.inverse.matrix,cp=[v.transform.position.x,v.transform.position.y,v.transform.position.z];
   drawWorld(P,V,cp,t,true);

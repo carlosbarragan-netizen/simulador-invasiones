@@ -41,6 +41,7 @@ const OXEN=animal({kind:'ox',col:'#6e4a30'}),OXEN2=animal({kind:'ox',col:'#8a6a4
 const HCOL=['#3a2a20','#2a2420','#5a3a24','#6b4a2e','#8a6a48','#c9b48a'];const HM={};const hmesh=(c,saddle)=>HM[c+saddle]||(HM[c+saddle]=animal({kind:'horse',col:c,saddle:saddle||null,bridle:1,mane:hex(c,-.35)}));
 MESH.drag=rig({buttons:'#d4b24c',must:1,skin:'#e8c19b',hair:'#3a2a1e',torso:'#c9a646',torsoF:y=>y>1.388?'#1f3f8f':'#c9a646',thigh:'#ece7db',shin:'#1b1b1b',sleeve:'#c9a646',cuff:'#1f3f8f',hat:'bicorne',sword:1,tails:1,lapel:'#1f3f8f'});// dragón de escolta
 MESH.vir=rig({buttons:'#d4b24c',skin:'#efc9a4',hair:'#d8d4cc',torso:'#2b3f73',torsoF:y=>y>1.388?'#b3242a':'#2b3f73',thigh:'#ece7db',shin:'#ece7db',sleeve:'#2b3f73',cuff:'#b3242a',hat:'bicorne',epaul:1,lapel:'#b3242a',sword:1});
+MESH.vec=rig({buttons:'#3a3a3a',skin:'#d9a983',hair:'#3a2a1e',must:1,torso:'#efe9dc',torsoF:(y,a)=>y<.97?'#3a3a44':(Math.abs(Math.sin(a))>.35&&y<1.38)?'#5a3a2a':'#efe9dc',thigh:'#3a3a44',shoe:'#2a2420',sleeve:'#efe9dc',hat:'round',musket:1,belts:'#8a6a48'});// vecino armado, de civil
 MESH.vend=rig({skin:'#5a3826',hair:'#120c09',torso:'#f1ece2',sleeve:'#f1ece2',skirt:'#9a3a2a',hat:'scarf',scarf:'#e0a030',manton:'#3e5a74'});
 
 /* ---------- el cortejo: [tipo, distancia detrás de la cabeza, datos] ---------- */
@@ -96,7 +97,7 @@ function drawVend(t,bien){const T=phase==='fin-bien'?CH.okDur:PT;let th=GTH,pose
  if(bien&&T>12){const s=SOLD(T);th=Math.atan2(s.y-VY,s.x-VX);const r=ACT[(T%9)<4.5?'talk':'point'](T,1.7,null).p;pose={...pose,...r,aL:-2.75,eL:.55,hy:(T%9)<4.5?0:.5}}
  else if(phase==='intro'||phase==='pregunta'){const h=pathAtS(corHead(now()-CH._t0)-14);th=Math.atan2(h[1]-VY,h[0]-VX);pose.hy=0}
  drawRig(MESH.vend,...P3(VX,VY,0),YAW(th),{...pose,id:'vend'});drawM(BASKET,M.tr(...P3(VX,VY,1.78)))}
-function drawSoldier(T){const s=SOLD(T);const pose=s.walk?{...walkPose(T*5,.34),eR:.3}:{...idlePose(T,5),...ACT[(T%9)<4.5?'look':'talk'](T,2.3,null).p,eR:.3};drawRig(MESH.fijo,...P3(s.x,s.y,0),YAW(s.th),{...pose,id:'sold'})}
+function drawSoldier(T){const s=SOLD(T);const pose=s.walk?{...walkPose(T*5,.34),eR:.3}:{...idlePose(T,5),...ACT[(T%9)<4.5?'look':'talk'](T,2.3,null).p,eR:.3};drawRig(MESH.vec,...P3(s.x,s.y,0),YAW(s.th),{...pose,id:'sold'})}
 
 /* ---------- el capítulo ---------- */
 const VW=P3(VX,VY,0),G3=P3(0,65,0);
@@ -113,16 +114,17 @@ const CH={id:'sobremonte',title:'El virrey deja el Fuerte · 1806',
  okTitle:'Sobremonte abandonó la ciudad con el tesoro real y se refugió en Córdoba',
  okHTML:'A fines de junio de 1806, mientras los británicos avanzaban sobre Buenos Aires, el virrey Sobremonte dejó la ciudad con los caudales reales y se dirigió a Córdoba por el Camino Real, pasando por Luján. Los británicos alcanzaron el tesoro en Luján y lo enviaron a Londres, donde lo pasearon por las calles en carros. La ciudad cayó el 27 de junio, pero el 12 de agosto de 1806 fue reconquistada.',
  okVR:'El virrey Sobremonte dejó Buenos Aires con los caudales reales y se refugió en Córdoba. Los británicos alcanzaron el tesoro en Luján y lo enviaron a Londres. La ciudad cayó el 27 de junio y fue reconquistada el 12 de agosto de 1806.',
- next:null,sky:null,water:null,
+ next:null,sky:null,water:null,light:{sun:norm3([-.28,.56,-.78]),fog:hex('#dde3e2'),fn:160,ff:1700},
  R0:{x:VW[0],z:VW[2],hf:0,mesh:MESH.vend,H:null},
  arrest(i){const o=CH.opts[i]||CH.opts[0],a=o.arr||CH.opts[0].arr,w=P3(a.x,a.y,0);const l=Math.hypot(a.dx,a.dz),d=[a.dx/l,a.dz/l];return{rx:w[0],rz:w[2],dx:a.dx,dz:a.dz,horse:null}},
  panShot(){const e1=P3(VX-2.2,VY+2.6,0),c=P3(VX,VY,0);return[0,6.5,[e1[0],1.0,e1[2]],[c[0],1.2,c[2]],[e1[0]+.3,1.75,e1[2]+.3],[c[0],1.6,c[2]]]},
- drawBack(P,V,camP,t){gl.useProgram(WP.p);gl.uniformMatrix4fv(WP.u.uP,false,P);gl.uniformMatrix4fv(WP.u.uV,false,V);gl.uniform3fv(WP.u.uSun,SUNV);gl.uniform3fv(WP.u.uCam,camP);gl.uniform3fv(WP.u.uFog,FOG);gl.uniform1f(WP.u.uFn,150);gl.uniform1f(WP.u.uFf,2600);gl.uniform1f(WP.u.uTime,t);gl.uniform1f(WP.u.uHQ,0);gl.bindVertexArray(SKYW.vao);gl.drawArrays(gl.TRIANGLES,0,SKYW.n);gl.bindVertexArray(WORLD.vao);gl.drawArrays(gl.TRIANGLES,0,WORLD.n)},
+ drawBack(P,V,camP,t){gl.useProgram(WP.p);gl.uniformMatrix4fv(WP.u.uP,false,P);gl.uniformMatrix4fv(WP.u.uV,false,V);gl.uniform3fv(WP.u.uSun,LSUN);gl.uniform3fv(WP.u.uCam,camP);gl.uniform3fv(WP.u.uFog,FOG);gl.uniform1f(WP.u.uFn,LFN);gl.uniform1f(WP.u.uFf,LFF);gl.uniform1f(WP.u.uTime,t);gl.uniform1f(WP.u.uHQ,0);gl.bindVertexArray(SKYW.vao);gl.drawArrays(gl.TRIANGLES,0,SKYW.n);gl.bindVertexArray(WORLD.vao);gl.drawArrays(gl.TRIANGLES,0,WORLD.n)},
  drawStatic(t){drawPlaza(t)},
  drawR0(t){drawVend(t,phase==='bien'||phase==='fin-bien')},
  drawObservers(t,malB){if(malB){const A=curArrest();drawM(BASKET,M.tr(A.rx+A.p[0]*.7,0,A.rz+A.p[1]*.7))}},
  drawExtras(t){drawCortege(phase==='inicio'?0:(now()-CH._t0));if(phase==='bien'||phase==='fin-bien')drawSoldier(phase==='fin-bien'?CH.okDur:PT)},
- drawFx(P,V,camP,t){gl.disable(gl.BLEND);gl.depthMask(true);gl.useProgram(FFLAGP.p);gl.uniformMatrix4fv(FFLAGP.u.uP,false,P);gl.uniformMatrix4fv(FFLAGP.u.uV,false,V);gl.uniform1f(FFLAGP.u.uTime,t);gl.uniform3fv(FFLAGP.u.uCam,camP);gl.uniform3fv(FFLAGP.u.uFog,FOG);gl.uniform1f(FFLAGP.u.uFn,150);gl.uniform1f(FFLAGP.u.uFf,2600);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FT_FLAG);gl.uniform1i(FFLAGP.u.uT,0);gl.uniformMatrix4fv(FFLAGP.u.uM,false,FLAGM);gl.bindVertexArray(FFLAGMESH.vao);gl.drawArrays(gl.TRIANGLES,0,FFLAGMESH.n);gl.enable(gl.BLEND);gl.depthMask(false)},
+ drawFx(P,V,camP,t){gl.disable(gl.BLEND);gl.depthMask(true);gl.useProgram(FFLAGP.p);gl.uniformMatrix4fv(FFLAGP.u.uP,false,P);gl.uniformMatrix4fv(FFLAGP.u.uV,false,V);gl.uniform1f(FFLAGP.u.uTime,t);gl.uniform3fv(FFLAGP.u.uCam,camP);gl.uniform3fv(FFLAGP.u.uFog,FOG);gl.uniform1f(FFLAGP.u.uFn,LFN);gl.uniform1f(FFLAGP.u.uFf,LFF);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FT_FLAG);gl.uniform1i(FFLAGP.u.uT,0);gl.uniformMatrix4fv(FFLAGP.u.uM,false,FLAGM);gl.bindVertexArray(FFLAGMESH.vao);gl.drawArrays(gl.TRIANGLES,0,FFLAGMESH.n);gl.enable(gl.BLEND);gl.depthMask(false);
+  for(const[x,y,z,s]of CLOUDS){const a=Math.atan2(camP[0]-x,camP[2]-z);texDraw(P,V,camP,T_CLOUD,M.mul(M.mul(M.tr(x,y,z),M.ry(a)),M.sc(s,s*.45,1)),[1,1,1,.85],false);gl.bindVertexArray(QUAD.vao);gl.drawArrays(gl.TRIANGLES,0,QUAD.n)}},
  // cámara de la computadora: 1) detrás de la vendedora; 2) junto al puente, pasa el carruaje; 3) sobre el hombro de la vendedora, pasan las carretas
  camIntro(t){const E=(x,y,h)=>P3(x,y,h);if(t>=24||t<7){const k=t>=24?1:ease(t/7);return{e:L3(E(-68,80,1.75),E(-65,78,1.7),k),c:L3(E(-12,64,3.5),E(-20,64,2.5),k)}}
   if(t<15){const k=ease((t-7)/8);return{e:L3(E(-44,57,1.5),E(-46,58,1.6),k),c:L3(E(-16,66,2.2),E(-30,66,1.8),k)}}
@@ -136,7 +138,7 @@ const CH={id:'sobremonte',title:'El virrey deja el Fuerte · 1806',
  _t0:performance.now()/1000,
  onPhase(p){if(p==='intro')CH._t0=now();CH._c1=CH._c2=0},
  onTick(t){const tc=now()-CH._t0;if((phase==='intro'||phase==='pregunta'||phase==='bien')&&t-(CH._hv||0)>.42){CH._hv=t;const h=pathAtS(corHead(tc)-14),dd=Math.hypot(h[0]-VX,h[1]-VY);if(dd<70)snd.noise(1200+Math.random()*500,.05*Math.max(.15,1-dd/70),.06)}
-  if(phase==='bien'){if(PT>12&&!CH._c1){CH._c1=1;cap('La vendedora le cuenta a un soldado del Regimiento Fijo lo que vio: el virrey se va con el tesoro real, rumbo a Córdoba.')}
+  if(phase==='bien'){if(PT>12&&!CH._c1){CH._c1=1;cap('La vendedora le cuenta a un vecino armado lo que vio: el virrey se va con el tesoro real, rumbo a Córdoba.')}
    if(PT>18.5&&!CH._c2){CH._c2=1;cap('«La ciudad podrá caer, señora, pero los valientes que la reconquisten sabrán valorar lo que usted me ha contado.»')}}}};
 // cielo del Fuerte (degradé, sin luz) y bandera de España en el mástil
 const SKYW=(()=>{const g=new G();const R=[];for(let k=0;k<=12;k++){const t=k/12*Math.PI/2;R.push([Math.sin(t)*1700-60,Math.cos(t)*2400+1,Math.cos(t)*2400+1])}

@@ -3,7 +3,7 @@
 /* Coordenadas de plano: x = este (río), y = norte, z = arriba. En WebGL: [x, z, -y]. */
 const P3=(x,y,z)=>[x,z,-y];
 const MID={none:0,cal:1,piedra:2,madera:3,teja:4,pasto:5,tierra:6,agua:7,hierro:8,cielo:9,calL:10};
-const me=id=>0;// sin materiales del Fuerte: el motor de estas escenas usa solo el color
+const me=id=>(id||0)/16;// los mismos materiales (texturas) que en la escena del Fuerte
 const WG=new G();
 const cc=c=>typeof c==='string'?hex(c):c;
 const jit=c=>{const k=(rnd()-.5)*.04;return[c[0]+k,c[1]+k,c[2]+k]};
