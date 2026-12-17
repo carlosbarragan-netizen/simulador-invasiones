@@ -36,7 +36,7 @@ button.main:hover{background:#f1d283}
 #opts button b{color:var(--gold);margin-right:4px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 #arrest{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:6;pointer-events:none}
-#arrest div{pointer-events:auto;background:#f4ead2;color:#2a1a10;border:3px solid #7a1f1f;outline:6px double #f4ead2;border-radius:6px;padding:26px 30px;max-width:min(620px,90vw);text-align:center;font-family:Bitter,Georgia,serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#arrest>div{pointer-events:auto;background:#f4ead2;color:#2a1a10;border:3px solid #7a1f1f;outline:6px double #f4ead2;border-radius:6px;padding:26px 30px;max-width:min(620px,90vw);text-align:center;font-family:Bitter,Georgia,serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #arrest h2{font-size:clamp(22px,3.2vw,34px);color:#7a1f1f}
 #arrest .row{justify-content:center}
 #arrest button{color:#2a1a10;border-color:#7a1f1f;background:rgba(122,31,31,.08);font-family:"Atkinson Hyperlegible",sans-serif}
@@ -44,6 +44,19 @@ button.main:hover{background:#f1d283}
 #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(20,16,12,.55),rgba(10,8,6,.92));z-index:8}
 #start .card{position:static;transform:none}
 #err{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--glass);padding:20px;border-radius:12px;z-index:9}
+.gdlg{position:fixed;inset:0;background:rgba(10,8,6,.6);display:flex;align-items:center;justify-content:center;z-index:40}
+.gdlg .box{background:#f6f1e7;color:#221a12;border-radius:18px;max-width:430px;width:calc(100% - 32px);padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.4)}.gdlg h2{margin:0 0 6px;color:#221a12}
+.gdlg input{width:100%;font-size:20px;padding:10px 12px;border:2px solid #b9a98f;border-radius:10px;background:#fff;color:#1a140e;color-scheme:light}
+.gdlg .row{margin-top:14px}.gdlg button{font-size:16px;padding:12px 14px;border-radius:12px;border:0;background:#2b5d8a;color:#fff;font-weight:700;min-height:48px}.gdlg button.sec{background:#d9cdb8;color:#221a12}
+.gdlg .stat{min-height:20px;color:#8a2b1e;font-size:14px;margin-top:10px}.gdlg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.gpan{position:fixed;left:12px;top:70px;width:260px;background:rgba(20,24,30,.92);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;z-index:7;border:1px solid var(--line)}.gpan .code{font:700 26px monospace;letter-spacing:4px;color:#e8c46a}
+.gpan #gmodes{display:flex;gap:6px;margin:8px 0}.gpan #gmodes button{padding:6px 10px;font-size:13px}.gpan #gmodes button[aria-pressed=true]{background:#e8c46a;color:#1a1a1a}.gpan small{display:block;opacity:.7;margin-top:4px}
+.gpan ul{list-style:none;margin:8px 0;padding:0}.gpan li{display:flex;align-items:center;gap:8px;padding:3px 0}.gpan li i{width:12px;height:12px;border-radius:50%;flex:none}.gpan li span{flex:1}.gpan li b{font-size:12px;opacity:.85}
+#gbtn{background:#2b5d8a;border-color:#2b5d8a;color:#fff}
+.mtoast{position:fixed;right:14px;top:70px;max-width:min(360px,80vw);background:rgba(20,24,30,.94);border-left:6px solid #e0a526;border-radius:10px;padding:10px 14px;z-index:9;opacity:0;transform:translateY(-8px);transition:.3s;pointer-events:none}.mtoast.on{opacity:1;transform:none}
+#opts button[aria-pressed=true]{background:var(--gold);color:#1d160d}#opts button[aria-pressed=true] b{color:#1d160d}
+#qst{font-size:14px;opacity:.8;margin:10px 0 0}#qok{margin-top:10px}button:disabled{opacity:.45;cursor:not-allowed}
+#arrsub{font-style:italic;margin:4px 0 0}
 @media (max-width:640px){.card{padding:16px}#bar .tag{display:none}}
 </style>
 </head>
@@ -55,6 +68,7 @@ button.main:hover{background:#f1d283}
  <a class="btn" href="index.html" aria-label="Volver al inicio">⌂ Inicio</a>
  <h1 id="ttl">/*TITLE*/</h1>
  <span class="tag">Escena experimental</span>
+ <button id="gbtn">👥 En grupo</button>
  <button id="vrb" hidden>Entrar en realidad virtual</button>
 </header>
 <div id="cap" class="off" aria-live="polite"></div>
@@ -64,7 +78,7 @@ button.main:hover{background:#f1d283}
   <div class="kick" id="skick"></div>
   <h2 id="stitle"></h2>
   <p id="stext"></p>
-  <div class="row"><button class="main" id="go">Empezar</button><button id="go2" hidden>Empezar en realidad virtual</button></div>
+  <div class="row"><button class="main" id="go">Empezar</button><button id="go2" hidden>Empezar en realidad virtual</button><button id="gstart">👥 En grupo</button></div>
  </div>
 </div>
 
@@ -72,6 +86,7 @@ button.main:hover{background:#f1d283}
  <div class="kick">Pregunta</div>
  <h2 id="qt"></h2>
  <div id="opts"></div>
+ <p id="qst" hidden></p><button class="main" id="qok" hidden>✔ Cerrar la votación</button>
 </div>
 
 <div class="card" id="okcard" hidden role="dialog" aria-labelledby="okt">
@@ -82,10 +97,28 @@ button.main:hover{background:#f1d283}
 </div>
 
 <div id="arrest" hidden><div>
- <h2>Arresto por brindar información falsa sobre el invasor</h2>
+ <h2 id="arrt">Arresto por brindar información falsa sobre el invasor</h2>
+ <p id="arrsub" hidden></p>
  <div class="row"><button id="again2">Volver a intentar</button><a class="btn" href="index.html" style="color:#2a1a10;border-color:#7a1f1f">⌂ Inicio</a></div>
 </div></div>
 
+<div class="gdlg" id="gdlg" hidden role="dialog" aria-labelledby="gdlgh"><div class="box">
+ <h2 id="gdlgh">Escena en grupo</h2>
+ <p>Hasta 4 visores y la guía viven la misma escena. La guía crea la sala desde su computadora y los demás se unen con el código.</p>
+ <label for="gname">Tu nombre</label><input id="gname" maxlength="14" autocomplete="off" placeholder="Por ejemplo: Ana">
+ <div class="row"><button id="ghost">Crear sala (guía)</button></div>
+ <label for="gcin">Código de la sala</label><input id="gcin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+ <div class="row"><button id="gjoin">Unirme</button><button class="sec" id="gcancel">Cancelar</button></div>
+ <div class="stat" id="gstat" aria-live="polite"></div>
+</div></div>
+<div class="gpan" id="gpan" hidden aria-live="polite">
+ <div>Sala <span class="code" id="gcode"></span></div>
+ <div>Modo: <b id="gmode"></b><small id="ghint"></small></div>
+ <div id="gmodes"><button data-m="guiado">Guiado</button><button data-m="equipo">Equipo</button><button data-m="libre">Libre</button></div>
+ <ul id="gmem"></ul>
+ <button id="greset">↻ Volver a empezar</button>
+</div>
+<div class="mtoast" id="mtoast" role="status"></div>
 <script>
 {
 /*CORE*/

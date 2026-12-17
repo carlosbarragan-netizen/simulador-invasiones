@@ -52,7 +52,8 @@ function drawColumn(t,P,V){const h=colHead(t),moving=h<CLEN-3.01,ph=t*5.2,face=f
 /* ---------- compañías de soldados livianos (una pieza por compañía) para dar la sensación de 1.600 hombres ----------
    Cerca de la cámara cada hombre es una figura articulada; lejos, la compañía entera (6 filas de 4) es una sola pieza.
    Tres cuadros: pierna izquierda adelante, derecha adelante y quietos. */
-function liteMan(g,x,z,fr,kind){const sw=fr*.17,coat=kind==='art'?'#22304f':'#a3221c',wh='#e6e1d3',bk='#1b1a19';
+function liteMan(g,x,z,fr,kind){// figura lejana (más de 90 m): pocas piezas
+ const sw=fr*.17,coat=kind==='art'?'#22304f':'#a3221c',wh='#e6e1d3',bk='#1b1a19';
  for(const sd of[-1,1]){const lx=x+sd*.09,fz=z+sd*sw,hip=[lx,.88,z];
   if(kind==='hl'){g.rod(hip,[lx,.06,fz],.06,'#cdb89a',4);g.rod([lx,.42,z+(fz-z)*.55],[lx,.06,fz],.065,'#9b2f2a',4)}
   else{const kn=[lx,.42,z+(fz-z)*.55];g.rod(hip,kn,.07,wh,4);g.rod(kn,[lx,.05,fz],.072,bk,4)}
@@ -65,13 +66,54 @@ function liteMan(g,x,z,fr,kind){const sw=fr*.17,coat=kind==='art'?'#22304f':'#a3
  g.ell(x,1.53,z,.095,.11,.1,'#d2a07c',6,4);
  if(kind==='hl'){g.ell(x,1.66,z,.14,.07,.14,bk,6,3);g.ell(x+.05,1.75,z-.02,.08,.11,.08,bk,5,3)}
  else{g.cyl(x,1.6,z-.01,.105,.21,bk,6);g.ell(x,1.83,z+.04,.03,.06,.03,kind==='art'?'#c33':'#eee',4,3)}}
+/* figura de distancia media (26 a 90 m): cuerpo redondeado, cara con ojos, cejas, nariz y boca, manos, mochila, faldones y vueltas,
+   fusil al hombro izquierdo y el brazo derecho que acompaña el paso; cuatro tiempos de marcha y pequeñas diferencias entre uno y otro */
+const SKN2=['#d9a983','#c8956e','#e0b593','#b98462','#d3a07a'];
+function manMid(g,x,z,fr,kind,v){const W=fr<4,ph=fr*Math.PI/2,sL=W?Math.sin(ph)*.2:0,lift=W?Math.max(0,Math.cos(ph))*.07:0,liftR=W?Math.max(0,-Math.cos(ph))*.07:0;
+ const s=v.h,hy=v.hy,coat=kind==='art'?'#24335a':'#a8241d',fac=kind==='art'?'#b8312a':kind==='hl'?'#e6d6a4':'#e8dcb4',wh='#ece7da',bk='#17150f',skin=SKN2[v.sk];
+ const Y=y=>y*s,P=(a,b,c)=>[x+a,Y(b),z+c];
+ // piernas
+ for(const sd of[-1,1]){const lx=sd*.095,f=sd<0?sL:-sL,lf=sd<0?lift:liftR,hip=P(lx,.9,0),kn=P(lx,.5,f*.5+lf*1.2),an=P(lx,.1+lf,f);
+  if(kind==='hl'){g.rod(hip,kn,.066,skin,5);g.rod(kn,an,.06,'#b8463d',5);g.rod(P(lx,.36+lf*.6,f*.35+lf),an,.062,'#efe6d6',5,.06)}
+  else{g.rod(hip,kn,.075,wh,5,.068);g.rod(kn,an,.068,kind==='art'?wh:'#26231e',5,.07)}
+  g.ell(an[0],an[1]-.03,an[2]+.05,.055,.04,.11,bk,6,3)}
+ // cuerpo: casaca redondeada, faldones con vueltas blancas, cinturones cruzados y chapa, solapas, cuello y charreteras
+ if(kind==='hl'){g.lathe(x,Y(.5),z,[[0,.2,.16],[.2,.205,.165],[.4,.19,.15]],'#22342a',8,[0,0]);g.box(x-.05,Y(.62),z+.15,x+.05,Y(.8),z+.19,'#f2efe6')}
+ g.lathe(x,Y(.84),z,[[0,.185,.125],[.18,.178,.12],[.38,.2,.13],[.54,.215,.13],[.62,.13,.09]],coat,8,[1,0]);
+ g.box(x-.16,Y(.6),z-.15,x+.16,Y(.9),z-.1,coat);g.box(x-.16,Y(.6),z-.152,x-.05,Y(.88),z-.148,wh);g.box(x+.05,Y(.6),z-.152,x+.16,Y(.88),z-.148,wh);
+ g.box(x-.045,Y(.95),z+.118,x+.045,Y(1.4),z+.135,fac);
+ for(const sd of[-1,1]){g.rod(P(-.15*sd,1.42,.128),P(.16*sd,.94,.128),.021,wh,4);g.rod(P(-.15*sd,1.42,-.128),P(.16*sd,.94,-.128),.021,wh,4)}
+ g.box(x-.035,Y(1.14),z+.13,x+.035,Y(1.2),z+.142,'#d8b04a');
+ g.cyl(x,Y(1.44),z,.075,Y(.07),fac,8);for(const sd of[-1,1])g.ell(x+sd*.21,Y(1.43),z,.07,.03,.08,wh,6,3);
+ // mochila con manta enrollada y cantimplora
+ g.box(x-.15,Y(1.02),z-.25,x+.15,Y(1.36),z-.13,'#2a2219');g.cyl(x-.17,Y(1.41),z-.19,.05,.34,'#6b6f7a',6,undefined,'x');g.ell(x+.16,Y(.98),z-.06,.06,.07,.03,'#5b7f9b',6,3);
+ // brazos: el izquierdo sostiene el fusil al hombro; el derecho acompaña el paso
+ const sh=[P(-.22,1.38,0),P(.22,1.38,0)],sa=-sL*.9;
+ const eL=P(-.27,1.13,.05),hL=P(-.2,1.05,.1);g.rod(sh[0],eL,.058,coat,5);g.rod(eL,hL,.052,coat,5);g.ell(hL[0],hL[1],hL[2],.045,.05,.045,skin,6,3);
+ const eR=P(.26,1.12,sa*.4),hR=P(.25,.9,sa);g.rod(sh[1],eR,.058,coat,5);g.rod(eR,hR,.052,coat,5);g.ell(hR[0],hR[1]-.02,hR[2],.045,.055,.045,skin,6,3);
+ g.rod(P(-.19,.98,.12),P(-.1,2.04,-.17),.022,'#3b2a1c',5);g.rod(P(-.1,2.04,-.17),P(-.09,2.33,-.21),.008,'#bdbdbd',3);
+ // cabeza: cuello, cara con ojos, cejas, nariz y boca (girada apenas), pelo con coleta
+ const hx=x,hyY=Y(1.57),cs=Math.cos(hy),sn=Math.sin(hy),F=(a,b,c)=>[hx+a*cs+c*sn,hyY+b,z-a*sn+c*cs];
+ g.cyl(x,Y(1.45),z,.055,Y(.08),skin,6);g.ell(hx,hyY,z,.093,.112,.1,skin,8,5);
+ g.ell(...F(0,.03,-.03),.097,.09,.09,v.hair,7,4);g.rod(F(0,0,-.09),F(0,-.14,-.12),.025,v.hair,4);
+ for(const sd of[-1,1]){g.ell(...F(sd*.034,.012,.088),.017,.012,.01,'#f4f1ea',5,3);g.ell(...F(sd*.034,.012,.095),.009,.009,.006,'#2b211b',4,2);g.ell(...F(sd*.036,.04,.09),.024,.007,.008,v.hair,4,2);g.ell(...F(sd*.095,0,0),.018,.03,.016,skin,4,3)}
+ g.ell(...F(0,-.01,.1),.014,.028,.022,skin,5,3);g.ell(...F(0,-.055,.088),.028,.007,.008,'#8a4a3c',5,2);
+ if(v.mus)g.ell(...F(0,-.04,.093),.035,.009,.01,v.hair,5,2);
+ // sombrero: chacó con chapa y penacho, o bonete escocés con banda a cuadros y plumas
+ if(kind==='hl'){g.cyl(x,Y(1.64),z,.104,.05,'#c9c3b4',10);for(let i=0;i<8;i++){const a=i/8*6.283;g.box(x+Math.sin(a)*.1-.012,Y(1.645),z+Math.cos(a)*.1-.012,x+Math.sin(a)*.1+.012,Y(1.685),z+Math.cos(a)*.1+.012,'#b02a24')}
+  g.ell(x,Y(1.74),z-.01,.14,.08,.14,bk,8,4);g.ell(x+.08,Y(1.82),z-.02,.07,.11,.07,bk,6,4);g.ell(x+.05,Y(1.86),z+.02,.05,.08,.05,'#222',6,3)}
+ else{g.cyl(x,Y(1.63),z-.01,.1,Y(.22),bk,10,.105);g.box(x-.05,Y(1.66),z+.093,x+.05,Y(1.78),z+.107,'#d8b04a');g.box(x-.1,Y(1.625),z+.05,x+.1,Y(1.635),z+.17,bk);g.ell(x,Y(1.9),z+.06,.028,.07,.028,kind==='art'?'#c43':'#f2f0ea',5,3)}}
 const CR=6,CF=4,RSP=1.35,FSP=.95,CLENG=CR*RSP+2.5;// filas, hileras, separación y largo de una compañía
 const LITE={};for(const k of['line','hl','art'])LITE[k]=[1,-1,0].map(fr=>mk(g=>{seed=k.length*17+fr*3+50;for(let r=0;r<CR;r++)for(let f=0;f<CF;f++)liteMan(g,(f-1.5)*FSP+(rnd()-.5)*.08,(2.5-r)*RSP+(rnd()-.5)*.1,fr,k)}));
+const MIDM={};for(const k of['line','hl','art']){seed=k.length*31+7;const V=[];for(let r=0;r<CR;r++)for(let f=0;f<CF;f++)V.push({dx:(rnd()-.5)*.08,dz:(rnd()-.5)*.1,h:.95+rnd()*.09,hy:(rnd()-.5)*.5,sk:Math.floor(rnd()*SKN2.length),hair:rnd()<.5?'#2b1d14':rnd()<.5?'#5a3b22':'#7a5a38',mus:rnd()<.3});
+ MIDM[k]=[0,1,2,3,4].map(fr=>mk(g=>{let n=0;for(let r=0;r<CR;r++)for(let f=0;f<CF;f++){const v=V[n++];manMid(g,(f-1.5)*FSP+v.dx,(2.5-r)*RSP+v.dz,fr,k,v)}}))}
 function drawCompany(x,z,face,kind,moving,ph,id){const y=groundY(x,z),fx=Math.sin(face),fz=Math.cos(face);
  if(RIGCAM&&Math.hypot(x-RIGCAM[0],y-RIGCAM[1],z-RIGCAM[2])<26){// de cerca: figuras articuladas
   for(let r=0;r<CR;r++)for(let f=0;f<CF;f++){const a=(2.5-r)*RSP,b=(f-1.5)*FSP,px=x+fx*a+fz*b,pz=z+fz*a-fx*b;
    drawRig((r+f+id)%3?MESH.gb:MESH.row,px,groundY(px,pz),pz,face+Math.PI,moving?walkP(ph,.38):{eL:-.3,eR:-.3,hy:Math.sin(r*1.3+f+id)*.25})}return}
- const fr=moving?(Math.sin(ph)>0?0:1):2,bob=moving?Math.abs(Math.cos(ph))*.03:0;drawM(LITE[kind][fr],M.mul(M.tr(x,y+bob,z),M.ry(face)))}
+ const dc=RIGCAM?Math.hypot(x-RIGCAM[0],y-RIGCAM[1],z-RIGCAM[2]):999,bob=moving?Math.abs(Math.cos(ph))*.03:0,W=M.mul(M.tr(x,y+bob,z),M.ry(face));
+ if(dc<90){const q=((Math.floor(ph/(Math.PI/2)+.5)%4)+4)%4;drawM(MIDM[kind][moving?q:4],W);return}
+ const fr=moving?(Math.sin(ph)>0?0:1):2;drawM(LITE[kind][fr],W)}
 // dos columnas: la más cercana a la loma (con los Highlanders del 71 adelante) y otra más atrás, a 26 m
 const COLS=[{lat:0,lag:0,end:CLEN-3,n:30,kind:i=>i<10?'hl':'line'},{lat:26,lag:34,end:CLEN-12,n:24,kind:i=>i===5||i===6?'art':'line'}];
 function flagAt(P,V,t){const h=colHead(t),x=CP0[0]+CDIR[0]*(h+1.5)+CLAT[0]*1.2,z=CP0[1]+CDIR[1]*(h+1.5)+CLAT[1]*1.2,y=groundY(x,z);drawM(POLE,M.tr(x,y,z));flagDraw(P,V,M.mul(M.mul(M.tr(x,y+2.1,z),M.ry(faceTo(CDIR[0],CDIR[1])+Math.PI/2)),M.sc(.9,.9,.9)),t)}
@@ -108,7 +150,7 @@ const CH={id:'riachuelo',title:'Hacia el Riachuelo · 1806',
  okTitle:'Cruzaron igual el Riachuelo y ese mismo día entraron en Buenos Aires',
  okHTML:'El 26 de junio de 1806, el coronel Pedro de Arce salió a frenar a los británicos con unos cientos de jinetes y milicianos, que se retiraron casi sin combatir. El 27, en el Puente de Gálvez, los defensores se dispersaron y quemaron el puente, pero los británicos cruzaron igual el Riachuelo, en botes y lanchas, y ese mismo día entraron en Buenos Aires casi sin resistencia.',
  okVR:'El 27 de junio de 1806, en el Puente de Gálvez, los defensores se dispersaron y quemaron el puente. Pero los británicos cruzaron igual el Riachuelo, en botes y lanchas, y ese mismo día entraron en Buenos Aires casi sin resistencia.',
- next:null,
+ next:{href:'sobremonte3d.html',label:'Seguir: el virrey deja el Fuerte ▸'},
  sky:skyTex('#7d8793','#a7adb3','#cfcfca','#d8d4cb',.35),water:WATR,waterBase:[.40,.34,.25],foam:0,
  R0:{x:0,z:38,hf:-.5,mesh:MESH.gau,H:HORSE},
  arrest(i){const o=CH.opts[i]||CH.opts[2],a=o.arr||CH.opts[2].arr;const l=Math.hypot(a.dx,a.dz),d=[a.dx/l,a.dz/l],p=[-d[1],d[0]];return{rx:a.rx,rz:a.rz,dx:a.dx,dz:a.dz,horse:[a.rx-d[0]*3.4-p[0]*2.2,a.rz-d[1]*3.4-p[1]*2.2,-.9]}},
