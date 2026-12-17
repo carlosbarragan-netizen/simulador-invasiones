@@ -1266,7 +1266,12 @@ const OXEN=animal({kind:'ox',col:'#6e4a30'}),OXEN2=animal({kind:'ox',col:'#8a6a4
 const HCOL=['#3a2a20','#2a2420','#5a3a24','#6b4a2e','#8a6a48','#c9b48a'];const HM={};const hmesh=(c,saddle)=>HM[c+saddle]||(HM[c+saddle]=animal({kind:'horse',col:c,saddle:saddle||null,bridle:1,mane:hex(c,-.35)}));
 MESH.drag=rig({buttons:'#d4b24c',must:1,skin:'#e8c19b',hair:'#3a2a1e',torso:'#c9a646',torsoF:y=>y>1.388?'#1f3f8f':'#c9a646',thigh:'#ece7db',shin:'#1b1b1b',sleeve:'#c9a646',cuff:'#1f3f8f',hat:'bicorne',sword:1,tails:1,lapel:'#1f3f8f'});// dragón de escolta
 MESH.vir=rig({buttons:'#d4b24c',skin:'#efc9a4',hair:'#d8d4cc',torso:'#2b3f73',torsoF:y=>y>1.388?'#b3242a':'#2b3f73',thigh:'#ece7db',shin:'#ece7db',sleeve:'#2b3f73',cuff:'#b3242a',hat:'bicorne',epaul:1,lapel:'#b3242a',sword:1});
-MESH.vec=rig({buttons:'#3a3a3a',skin:'#d9a983',hair:'#3a2a1e',must:1,torso:'#efe9dc',torsoF:(y,a)=>y<.97?'#3a3a44':(Math.abs(Math.sin(a))>.35&&y<1.38)?'#5a3a2a':'#efe9dc',thigh:'#3a3a44',shoe:'#2a2420',sleeve:'#efe9dc',hat:'round',musket:1,belts:'#8a6a48'});// vecino armado, de civil
+MESH.vec=rig({buttons:'#3a3a3a',skin:'#d9a983',hair:'#3a2a1e',must:1,torso:'#efe9dc',torsoF:(y,a)=>y<.97?'#3a3a44':(Math.abs(Math.sin(a))>.35&&y<1.38)?'#5a3a2a':'#efe9dc',thigh:'#3a3a44',shoe:'#2a2420',sleeve:'#efe9dc',hat:'round'});// vecino armado, de civil
+// su cinturón con el sable a la izquierda y la pistola adelante (la figura mira hacia -z de su malla; su izquierda es -x)
+const VECARMS=mk(g=>{g.lathe(0,.95,0,[[0,.19,.135],[.07,.19,.135]],'#4a3020',14,[0,0]);g.box(-.04,.95,-.142,.04,1.02,-.13,'#c9a646');
+ g.rod([-.2,.98,.02],[-.3,.36,.36],.022,'#2a1d14',6);g.rod([-.3,.36,.36],[-.31,.3,.39],.024,'#b8a070',6);g.rod([-.2,.98,.02],[-.19,1.0,-.03],.026,'#b8a070',6);
+ g.rod([-.19,1.0,-.03],[-.16,1.13,-.12],.018,'#3a2a1e',5);g.lathe(-.19,1.0,-.04,[[0,.045,.045],[.012,.045,.045]],'#b8a070',10,[1,1]);g.rod([-.16,1.13,-.12],[-.18,.99,-.17],.007,'#b8a070',4);
+ g.rod([.08,1.0,-.165],[.1,.8,-.15],.018,'#5a5a5e',6);g.rod([.08,1.0,-.165],[.05,1.13,-.24],.03,'#5a3d26',6);g.ell(.045,1.15,-.25,.034,.028,.034,'#5a3d26',6,4);g.box(.06,.97,-.2,.1,1.0,-.165,'#b8a070');g.rod([.08,.99,-.19],[.1,.96,-.22],.006,'#5a5a5e',4)});
 MESH.vend=rig({skin:'#5a3826',hair:'#120c09',torso:'#f1ece2',sleeve:'#f1ece2',skirt:'#9a3a2a',hat:'scarf',scarf:'#e0a030',manton:'#3e5a74'});
 
 /* ---------- el cortejo: [tipo, distancia detrás de la cabeza, datos] ---------- */
@@ -1322,7 +1327,7 @@ function drawVend(t,bien){const T=phase==='fin-bien'?CH.okDur:PT;let th=GTH,pose
  if(bien&&T>12){const s=SOLD(T);th=Math.atan2(s.y-VY,s.x-VX);const r=ACT[(T%9)<4.5?'talk':'point'](T,1.7,null).p;pose={...pose,...r,aL:-2.75,eL:.55,hy:(T%9)<4.5?0:.5}}
  else if(phase==='intro'||phase==='pregunta'){const h=pathAtS(corHead(now()-CH._t0)-14);th=Math.atan2(h[1]-VY,h[0]-VX);pose.hy=0}
  drawRig(MESH.vend,...P3(VX,VY,0),YAW(th),{...pose,id:'vend'});drawM(BASKET,M.tr(...P3(VX,VY,1.78)))}
-function drawSoldier(T){const s=SOLD(T);const pose=s.walk?{...walkPose(T*5,.34),eR:.3}:{...idlePose(T,5),...ACT[(T%9)<4.5?'look':'talk'](T,2.3,null).p,eR:.3};drawRig(MESH.vec,...P3(s.x,s.y,0),YAW(s.th),{...pose,id:'sold'})}
+function drawSoldier(T){const s=SOLD(T);const pose=s.walk?{...walkPose(T*5,.34),eR:.3}:{...idlePose(T,5),...ACT[(T%9)<4.5?'look':'talk'](T,2.3,null).p,eR:.3};drawRig(MESH.vec,...P3(s.x,s.y,0),YAW(s.th),{...pose,id:'sold'});drawM(VECARMS,M.mul(M.tr(...P3(s.x,s.y,pose.bob||0)),M.ry(YAW(s.th))))}
 
 /* ---------- el capítulo ---------- */
 const VW=P3(VX,VY,0),G3=P3(0,65,0);
