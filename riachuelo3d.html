@@ -808,7 +808,7 @@ function drawArrest(t){const T=phase==='fin-mal'?19:PT,A=curArrest(),R=CH.R0,d=A
  // caballo del paisano atado detrás; paisano de pie con las manos adelante; soldado que llega y pone los grilletes; otro soldado con fusil
  drawAnimal(R.H,A.horse[0],groundY(A.horse[0],A.horse[1]),A.horse[1],A.horse[2],{t,seed:1.3,graze:1});
  const hk=ease((T-11.4)/1.3);const rp={aL:lerp(0,-1.32,hk),aR:lerp(0,-1.32,hk),eL:lerp(-.25,-.15,hk),eR:lerp(-.25,-.15,hk),sL:lerp(0,-.28,hk),sR:lerp(0,-.28,hk),hx:lerp(0,.22,hk),hy:-.1};
- const ry=faceTo(d[0],d[1]),ry2=faceTo(-d[0],-d[1]),gy=groundY(A.rx,A.rz);drawRig(R.mesh,A.rx,gy,A.rz,ry,rp);
+ const ry=faceTo(d[0],d[1]),ry2=faceTo(-d[0],-d[1])+Math.PI,gy=groundY(A.rx,A.rz);drawRig(R.mesh,A.rx,gy,A.rz,ry,rp);
  const wk=ease((T-7)/3.6),f=lerp(4+5,4-2.25,wk),sx=A.rx+d[0]*f,sz=A.rz+d[1]*f,walking=T>7&&T<10.6,ph=T*6.2;
  const reach=ease((T-12.6)/1.2)*(1-ease((T-15.4)/.8));const sp=walking?{lL:Math.sin(ph)*.42,lR:-Math.sin(ph)*.42,aL:-Math.sin(ph)*.25,aR:Math.sin(ph)*.25,eL:-.3,eR:-.3,bob:Math.abs(Math.cos(ph))*.04}:{aL:-1.25*reach,aR:-1.25*reach,eL:-.25-.2*reach,eR:-.25-.2*reach,sL:-.25*reach,sR:-.25*reach,lean:.15*reach,hx:.3*reach};
  drawRig(MESH.fijoH,sx,groundY(sx,sz),sz,ry2,sp);

@@ -1322,9 +1322,11 @@ function drawPlaza(t){for(const c of CANNONS)drawM(CANON,M.mul(M.tr(...P3(c.x,c.
 /* ---------- la vendedora y, si acierta, el soldado que la escucha ---------- */
 const GTH=Math.atan2(65-VY,0-VX);// rumbo de la vendedora hacia el portón
 const SX0=-40,SY0=80;// de dónde viene el soldado
-const SOLD=t=>{const k=ease((t-9)/5),tx=VX+Math.cos(GTH+.5)*1.25,ty=VY+Math.sin(GTH+.5)*1.25;return{x:lerp(SX0,tx,k),y:lerp(SY0,ty,k),th:k<1?Math.atan2(ty-SY0,tx-SX0):Math.atan2(VY-ty,VX-tx),walk:t>9&&t<14}};
+const SOLD=t=>{const k=ease((t-4.5)/5),tx=VX+Math.cos(GTH+.5)*1.25,ty=VY+Math.sin(GTH+.5)*1.25;return{x:lerp(SX0,tx,k),y:lerp(SY0,ty,k),th:k<1?Math.atan2(ty-SY0,tx-SX0):Math.atan2(VY-ty,VX-tx),walk:t>4.5&&t<9.5}};
+// dónde conversan: punto medio y lado desde donde se ven las dos caras
+const CIV=[VX+Math.cos(GTH+.5)*1.25,VY+Math.sin(GTH+.5)*1.25],MIDC=[(VX+CIV[0])/2,(VY+CIV[1])/2],PERP=GTH+.5-Math.PI/2,TWO=d=>[MIDC[0]+Math.cos(PERP)*d,MIDC[1]+Math.sin(PERP)*d];
 function drawVend(t,bien){const T=phase==='fin-bien'?CH.okDur:PT;let th=GTH,pose={...idlePose(t,3.1),aL:-2.75,eL:.55,hy:Math.sin(t*.35)*.35};
- if(bien&&T>12){const s=SOLD(T);th=Math.atan2(s.y-VY,s.x-VX);const r=ACT[(T%9)<4.5?'talk':'point'](T,1.7,null).p;pose={...pose,...r,aL:-2.75,eL:.55,hy:(T%9)<4.5?0:.5}}
+ if(bien&&T>8){const s=SOLD(T);th=Math.atan2(s.y-VY,s.x-VX);const r=ACT[(T%9)<4.5?'talk':'point'](T,1.7,null).p;pose={...pose,...r,aL:-2.75,eL:.55,hy:(T%9)<4.5?0:.5}}
  else if(phase==='intro'||phase==='pregunta'){const h=pathAtS(corHead(now()-CH._t0)-14);th=Math.atan2(h[1]-VY,h[0]-VX);pose.hy=0}
  drawRig(MESH.vend,...P3(VX,VY,0),YAW(th),{...pose,id:'vend'});drawM(BASKET,M.tr(...P3(VX,VY,1.78)))}
 function drawSoldier(T){const s=SOLD(T);const pose=s.walk?{...walkPose(T*5,.34),eR:.3}:{...idlePose(T,5),...ACT[(T%9)<4.5?'look':'talk'](T,2.3,null).p,eR:.3};drawRig(MESH.vec,...P3(s.x,s.y,0),YAW(s.th),{...pose,id:'sold'});drawM(VECARMS,M.mul(M.tr(...P3(s.x,s.y,pose.bob||0)),M.ry(YAW(s.th))))}
@@ -1360,16 +1362,17 @@ const CH={id:'sobremonte',title:'El virrey deja el Fuerte · 1806',
   if(t<15){const k=ease((t-7)/8);return{e:L3(E(-44,57,1.5),E(-46,58,1.6),k),c:L3(E(-16,66,2.2),E(-30,66,1.8),k)}}
   const k=ease((t-15)/9);return{e:L3(E(VX-2,VY+2.2,1.62),E(VX-2.4,VY+2,1.62),k),c:L3(E(-30,64,1.4),E(-45,64,1.4),k)}},
  SH:{intro:[[0,1,[0,0,0],[0,0,-1],[0,0,0],[0,0,-1]]]},
- camBien(t){const E=(x,y,h)=>P3(x,y,h);if(t<9){const k=ease(t/9);return{e:L3(E(-60,82,2.2),E(-66,84,2.6),k),c:L3(E(-110,58,2),E(-124,30,2),k)}}
-  if(t<20){const s=SOLD(t),k=ease((t-9)/11);return{e:L3(E(VX-6,VY+4,1.7),E(VX-4,VY+3.2,1.65),k),c:[...L3(E(s.x,s.y,1.4),E(VX,VY,1.45),k)]}}
-  const k=ease((t-20)/12);return{e:L3(E(VX+1.2,VY-2.6,1.6),E(VX+.6,VY-2.2,1.6),k),c:E(VX-.3,VY+.6,1.5)}},
- VR:{pan:(()=>{const a=P3(VX-2.6,VY+2.2,0),b=P3(VX,VY,0);return[a[0],a[2],b[0],b[2]]})(),main:(()=>{const a=P3(VX-2.2,VY+2.4,0),b=P3(-10,64,0);return[a[0],a[2],b[0],b[2]]})(),bien:(()=>{const a=P3(VX+1.8,VY-1.8,0),b=P3(VX-.6,VY+.8,0);return[a[0],a[2],b[0],b[2]]})()},
+ camBien(t){const E=(x,y,h)=>P3(x,y,h);if(t<5){const k=ease(t/5);return{e:L3(E(-60,82,2.2),E(-64,83,2.4),k),c:L3(E(-110,58,2),E(-120,40,2),k)}}
+  if(t<13){const s=SOLD(t),k=ease((t-5)/8);return{e:L3(E(VX-5.5,VY+3.6,1.7),E(VX-4,VY+2.8,1.65),k),c:L3(E(s.x,s.y,1.45),E(MIDC[0],MIDC[1],1.45),k)}}
+  // de costado, las dos caras: ella le cuenta y él contesta
+  const k=ease((t-13)/19),a=TWO(3.4),b=TWO(2.6);return{e:L3(E(a[0],a[1],1.62),E(b[0],b[1],1.6),k),c:E(MIDC[0],MIDC[1],1.45)}},
+ VR:{pan:(()=>{const a=P3(VX-2.6,VY+2.2,0),b=P3(VX,VY,0);return[a[0],a[2],b[0],b[2]]})(),main:(()=>{const a=P3(VX-2.2,VY+2.4,0),b=P3(-10,64,0);return[a[0],a[2],b[0],b[2]]})(),bien:(()=>{const p=TWO(2.4),a=P3(p[0],p[1],0),b=P3(MIDC[0],MIDC[1],0);return[a[0],a[2],b[0],b[2]]})()},
  walkR:12,walkOK:(x,z)=>canStep(XW.x,-XW.z,x,-z),
  _t0:performance.now()/1000,
  onPhase(p){if(p==='intro')CH._t0=now();CH._c1=CH._c2=0},
  onTick(t){const tc=now()-CH._t0;if((phase==='intro'||phase==='pregunta'||phase==='bien')&&t-(CH._hv||0)>.42){CH._hv=t;const h=pathAtS(corHead(tc)-14),dd=Math.hypot(h[0]-VX,h[1]-VY);if(dd<70)snd.noise(1200+Math.random()*500,.05*Math.max(.15,1-dd/70),.06)}
-  if(phase==='bien'){if(PT>12&&!CH._c1){CH._c1=1;cap('La vendedora le cuenta a un vecino armado lo que vio: el virrey se va con el tesoro real, rumbo a Córdoba.')}
-   if(PT>18.5&&!CH._c2){CH._c2=1;cap('«La ciudad podrá caer, señora, pero los valientes que la reconquisten sabrán valorar lo que usted me ha contado.»')}}}};
+  if(phase==='bien'){if(PT>8&&!CH._c1){CH._c1=1;cap('La vendedora le cuenta a un vecino armado lo que vio: el virrey se va con el tesoro real, rumbo a Córdoba.')}
+   if(PT>16&&!CH._c2){CH._c2=1;cap('«La ciudad podrá caer, señora, pero los valientes que la reconquisten sabrán valorar lo que usted me ha contado.»')}}}};
 // cielo del Fuerte (degradé, sin luz) y bandera de España en el mástil
 const SKYW=(()=>{const g=new G();const R=[];for(let k=0;k<=12;k++){const t=k/12*Math.PI/2;R.push([Math.sin(t)*1700-60,Math.cos(t)*2400+1,Math.cos(t)*2400+1])}
  g.lathe(0,0,0,R,(y)=>{const k=Math.max(0,Math.min(1,(y+60)/1100));const a=hex('#e3e7e4'),b=hex('#6f9cc8');const kk=Math.pow(k,.55);return[a[0]+(b[0]-a[0])*kk,a[1]+(b[1]-a[1])*kk,a[2]+(b[2]-a[2])*kk]},24,[0,0],9/16);const _m=MATON;MATON=0;const m=g.mesh();MATON=_m;return m})();
@@ -1538,7 +1541,8 @@ function drawArrest(t){const T=phase==='fin-mal'?19:PT,A=curArrest(),R=CH.R0,d=A
  // caballo del paisano atado detrás; paisano de pie con las manos adelante; soldado que llega y pone los grilletes; otro soldado con fusil
  if(R.H&&A.horse)drawAnimal(R.H,A.horse[0],groundY(A.horse[0],A.horse[1]),A.horse[1],A.horse[2],{t,seed:1.3,graze:1});
  const hk=ease((T-11.4)/1.3);const rp={aL:lerp(0,-1.32,hk),aR:lerp(0,-1.32,hk),eL:lerp(-.25,-.15,hk),eR:lerp(-.25,-.15,hk),sL:lerp(0,-.28,hk),sR:lerp(0,-.28,hk),hx:lerp(0,.22,hk),hy:-.1};
- const ry=faceTo(d[0],d[1]),ry2=faceTo(-d[0],-d[1]),gy=groundY(A.rx,A.rz);drawRig(R.mesh,A.rx,gy,A.rz,ry,rp);
+ // los soldados caminan de frente hacia la persona detenida (antes avanzaban de espaldas)
+ const ry=faceTo(d[0],d[1]),ry2=faceTo(-d[0],-d[1])+Math.PI,gy=groundY(A.rx,A.rz);drawRig(R.mesh,A.rx,gy,A.rz,ry,rp);
  const wk=ease((T-7)/3.6),f=lerp(4+5,4-2.25,wk),sx=A.rx+d[0]*f,sz=A.rz+d[1]*f,walking=T>7&&T<10.6,ph=T*6.2;
  const reach=ease((T-12.6)/1.2)*(1-ease((T-15.4)/.8));const sp=walking?{lL:Math.sin(ph)*.42,lR:-Math.sin(ph)*.42,aL:-Math.sin(ph)*.25,aR:Math.sin(ph)*.25,eL:-.3,eR:-.3,bob:Math.abs(Math.cos(ph))*.04}:{aL:-1.25*reach,aR:-1.25*reach,eL:-.25-.2*reach,eR:-.25-.2*reach,sL:-.25*reach,sR:-.25*reach,lean:.15*reach,hx:.3*reach};
  drawRig(MESH.fijoH,sx,groundY(sx,sz),sz,ry2,sp);
