@@ -48,12 +48,12 @@ button.main:hover{background:#f1d283}
 </style>
 </head>
 <body>
-<canvas id="gl" aria-label="Escena 3D: la costa de Quilmes en 1806"></canvas>
+<canvas id="gl" aria-label="Escena 3D"></canvas>
 <div id="err" hidden></div>
 <div id="fade"></div>
 <header id="bar">
  <a class="btn" href="index.html" aria-label="Volver al inicio">⌂ Inicio</a>
- <h1>El desembarco en Quilmes · 1806</h1>
+ <h1 id="ttl">El desembarco en Quilmes · 1806</h1>
  <span class="tag">Escena experimental</span>
  <button id="vrb" hidden>Entrar en realidad virtual</button>
 </header>
@@ -61,24 +61,24 @@ button.main:hover{background:#f1d283}
 
 <div id="start">
  <div class="card">
-  <div class="kick">Costa de Quilmes · 25 de junio de 1806</div>
-  <h2>Un paisano vigila el río</h2>
-  <p>Al amanecer, un hombre a caballo recorre la costa. A lo lejos, en el Río de la Plata, aparece un barco de guerra británico. Vas a tener que decidir qué pasó después.</p>
+  <div class="kick" id="skick"></div>
+  <h2 id="stitle"></h2>
+  <p id="stext"></p>
   <div class="row"><button class="main" id="go">Empezar</button><button id="go2" hidden>Empezar en realidad virtual</button></div>
  </div>
 </div>
 
 <div class="card low" id="qcard" hidden role="dialog" aria-labelledby="qt">
  <div class="kick">Pregunta</div>
- <h2 id="qt">En junio de 1806 los británicos entraron por el Río de la Plata y al llegar a Quilmes:</h2>
+ <h2 id="qt"></h2>
  <div id="opts"></div>
 </div>
 
 <div class="card" id="okcard" hidden role="dialog" aria-labelledby="okt">
  <div class="kick" style="color:#8fd39a">¡Respuesta correcta!</div>
- <h2 id="okt">Desembarcaron en Quilmes y marcharon hasta Buenos Aires</h2>
- <p>El 25 de junio de 1806, unos 1.600 soldados británicos al mando del general William Carr Beresford bajaron a tierra en la costa de Quilmes. El río es tan poco profundo que los barcos grandes no podían acercarse: los soldados llegaron a la orilla en botes. El 27 de junio entraron en Buenos Aires.</p>
- <div class="row"><button class="main" id="again1">Volver a empezar</button><a class="btn" href="index.html">⌂ Inicio</a></div>
+ <h2 id="okt"></h2>
+ <p id="oktext"></p>
+ <div class="row"><button class="main" id="again1">Volver a empezar</button><a class="btn" id="next" hidden></a><a class="btn" href="index.html">⌂ Inicio</a></div>
 </div>
 
 <div id="arrest" hidden><div>
@@ -524,12 +524,6 @@ const SHIP=mk(g=>{
  {const z0=Mn.z+.012,y0=Mn.tgt+.01;for(let i=0;i<10;i++){const a=i/10,b=(i+1)/10,w=u=>.018*(1-u*.9),zz=u=>z0+u*.55,sag=u=>-u*.06;for(const sd of[-1,1]){const A=[sd*.0006,y0+sag(a),zz(a)],B=[sd*.0006,y0+sag(b),zz(b)],C=[sd*.0006,y0+sag(b)-w(b),zz(b)],D=[sd*.0006,y0+sag(a)-w(a),zz(a)];const c=i%2?'#f4f2ee':'#b3202a';g.tri(A,B,C,hex(c));g.tri(A,C,B,hex(c));g.tri(A,C,D,hex(c));g.tri(A,D,C,hex(c))}}}
 });;
 
-/* =====================================================================
-   El desembarco en Quilmes · 25 de junio de 1806 (escena experimental)
-   Lógica: mirar → decidir → ver la consecuencia de la decisión.
-   Coordenadas: metros, y hacia arriba; la orilla corre a lo largo de x en z=0,
-   el río hacia -z y la tierra hacia +z.
-   ===================================================================== */
 const gbF2=(fac)=>(y)=>y>1.388?fac:'#b3242a';
 const fijoF=y=>y>1.388?'#c8102e':'#25356a';
 const faceTo=(dx,dz)=>Math.atan2(dx,dz);// las figuras miran hacia +z de su malla
@@ -539,7 +533,6 @@ function lookAt(e,c){const f=norm3([c[0]-e[0],c[1]-e[1],c[2]-e[2]]);let s=norm3(
  m[0]=s[0];m[4]=s[1];m[8]=s[2];m[1]=u[0];m[5]=u[1];m[9]=u[2];m[2]=-f[0];m[6]=-f[1];m[10]=-f[2];m[12]=-(s[0]*e[0]+s[1]*e[1]+s[2]*e[2]);m[13]=-(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]);m[14]=f[0]*e[0]+f[1]*e[1]+f[2]*e[2];return m}
 function norm3(v){const l=Math.hypot(...v)||1;return v.map(x=>x/l)}
 function cross3(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
-const WY=-.15;// nivel del agua
 function setTint(c){if(c){gl.uniform3fv(LIT.u.uTint,c);gl.uniform1f(LIT.u.uTintK,1)}else gl.uniform1f(LIT.u.uTintK,0)}
 
 /* ---------- personajes ---------- */
@@ -562,11 +555,74 @@ function drawRigAb(R,x,y,z,face,p){const legs={l:R.legL,r:R.legR};const R2=Objec
 function wristM(x,y,z,face,p,side){const W=M.mul(M.tr(x,y,z),M.ry(face));const sx=side<0?-.215:.215,s=side<0?(-.08-(p.sL||0)):(.08+(p.sR||0)),a=side<0?(p.aL||0):(p.aR||0),e=side<0?(p.eL??.18):(p.eR??.18);
  const T=M.mul(W,M.mul(M.mul(M.tr(sx,1.39,0),M.rz(s)),M.rx(a)));return M.mul(T,M.mul(M.mul(M.tr(0,-.3,0),M.rx(e)),M.tr(0,-.25,0)))}
 
-// riendas: de las manos del jinete a la boca del caballo (caballo con la cabeza hacia -z de su malla)
+
 const REIN=mk(g=>{g.rod([0,0,0],[0,0,1],.008,'#2a1c12',4)});
-function drawReins(hx,hy,hz,hface,ry,rz,rface,p){const mo=M.mul(M.mul(M.tr(hx,hy,hz),M.ry(hface)),M.tr(0,1.74,-1.22));const m=[mo[12],mo[13],mo[14]];
- for(const sd of[-1,1]){const W=wristM(hx,ry,rz,rface,p,sd);const a=[W[12],W[13]-.04,W[14]],d=[m[0]-a[0],m[1]-a[1],m[2]-a[2]],l=Math.hypot(...d);const yaw=Math.atan2(d[0],d[2]),pit=-Math.asin(d[1]/l);drawM(REIN,M.mul(M.mul(M.mul(M.tr(...a),M.ry(yaw)),M.rx(pit)),M.sc(1,1,l)))}}
-/* ---------- mallas del paisaje ---------- */
+// más personajes para los capítulos: marinero británico, paisanos de las milicias
+MESH.mar=rig({queue:1,skin:'#f3d2b3',hair:'#6b4a2e',torso:'#efe9dc',torsoF:(y)=>y>1.2&&y<1.25?'#1f3f8f':'#efe9dc',thigh:'#efe9dc',sleeve:'#1f3f8f',hat:'round'});
+MESH.gau2=rig({must:1,skin:'#c98e62',hair:'#1a1412',torso:'#e9e4d8',thigh:'#e9e4d8',shin:'#b08a64',shoe:'#8a6a4a',sleeve:'#e9e4d8',poncho:'#4b5d7a',ponchoB:'#d9c9a8',chiripa:'#5a2a2a',hat:'sombrero',kerchief:'#e9e4d8'});
+MESH.mes=rig({skin:'#a86c45',hair:'#1a1412',torso:'#e9e4d8',thigh:'#e9e4d8',shin:'#b08a64',shoe:'#8a6a4a',sleeve:'#e9e4d8',poncho:'#8a6a3a',ponchoB:'#2b2b2b',chiripa:'#4a3a2a',hat:'sombrero',kerchief:'#3e5a74'});
+MESH.ind=rig({skin:'#8a5a3a',hair:'#0e0b0a',torso:'#d9c9a8',thigh:'#d9c9a8',shin:'#8a5a3a',shoe:'#6b4a30',sleeve:'#d9c9a8',poncho:'#5a2e22',ponchoB:'#e9d8b0',chiripa:'#3a2a1e',kerchief:'#c8102e'});
+const HORSES=[HORSE,HORSE2,animal({kind:'horse',col:'#8a6a48',saddle:'#3a2a1e',bridle:1,mane:'#3a2a1e'}),animal({kind:'horse',col:'#2a2420',saddle:'#5a3d26',bridle:1,mane:'#120d0a'}),animal({kind:'horse',col:'#c9b48a',saddle:'#2e2420',bridle:1,mane:'#8a7050'})];
+
+// jinete quieto con las manos en las riendas (pose fija: listo para salir al galope)
+const REINPOSE={lL:-.6,lR:-.6,kL:-.62,kR:-.62,ab:.42,aL:-.62,aR:-.62,eL:-.78,eR:-.78,sL:-.14,sR:-.14,lean:.12,hx:-.05};
+// caballo en (x,z) mirando hacia «hf» (ángulo de su malla: la cabeza va hacia -z); el jinete mira igual
+function drawRider(R,H,x,z,hf,pose,t,seed){const gy=groundY(x,z);drawAnimal(H,x,gy,z,hf,{t,seed:seed||1});
+ const off=M.mul(M.mul(M.tr(x,gy,z),M.ry(hf)),M.tr(0,.76,-.06));const rf=hf+Math.PI;drawRigAb(R,off[12],off[13],off[14],rf,pose);drawReins(x,gy,z,hf,off[13],off[14],rf,pose,off[12])}
+// riendas con x del jinete explícito (la versión de Quilmes asume el jinete en la misma x que el caballo)
+function drawReins(hx,hy,hz,hface,ry,rz,rface,p,rx){rx=rx===undefined?hx:rx;const mo=M.mul(M.mul(M.tr(hx,hy,hz),M.ry(hface)),M.tr(0,1.74,-1.22));const m=[mo[12],mo[13],mo[14]];
+ for(const sd of[-1,1]){const W=wristM(rx,ry,rz,rface,p,sd);const a=[W[12],W[13]-.04,W[14]],d=[m[0]-a[0],m[1]-a[1],m[2]-a[2]],l=Math.hypot(...d);const yaw=Math.atan2(d[0],d[2]),pit=-Math.asin(d[1]/l);drawM(REIN,M.mul(M.mul(M.mul(M.tr(...a),M.ry(yaw)),M.rx(pit)),M.sc(1,1,l)))}}
+
+/* ---------- mallas compartidas ---------- */
+// bote: proa hacia +z; origen en la línea de agua
+const BOAT=mk(g=>{const L=8.6,Bm=1.05,H=.55,K=-.32,N=12;const hw=f=>Bm*Math.pow(Math.max(0,1-Math.pow(Math.abs(f*2-1),2.4)),.55)+.06;
+ const sec=i=>{const f=i/N,z=-L/2+L*f,w=hw(f)*(f<.08?.9:1);return[[-w,H,z],[-w*.86,.05,z],[0,K,z],[w*.86,.05,z],[w,H,z]]};
+ for(let i=0;i<N;i++){const A=sec(i),B=sec(i+1);for(let j=0;j<4;j++){const n=norm3(cross3([B[j][0]-A[j][0],B[j][1]-A[j][1],B[j][2]-A[j][2]],[A[j+1][0]-A[j][0],A[j+1][1]-A[j][1],A[j+1][2]-A[j][2]]));
+  g.quad(A[j],B[j],B[j+1],A[j+1],n,hex(j===0||j===3?'#4a3420':'#3a2818'));g.quad(A[j+1],B[j+1],B[j],A[j],n.map(q=>-q),hex('#6b4a2e'))}
+  for(const j of[0,4]){const a=A[j],b=B[j];g.box(Math.min(a[0],b[0])-.05,H-.04,a[2],Math.max(a[0],b[0])+.05,H+.05,b[2],'#2a1c12')}}
+ for(const z of[-2.6,-1.4,-.2,1,2.2])g.box(-hw((z+L/2)/L)*.95,.12,z-.14,hw((z+L/2)/L)*.95,.18,z+.14,'#7a5a3a');
+ g.box(-.7,.05,-3.9,.7,.4,-3.6,'#7a5a3a');g.box(-.06,-.1,-4.5,.06,.7,-4.2,'#3a2818')});
+const OAR=mk(g=>{g.rod([-1.15,0,0],[2.4,0,0],.03,'#b08a5a',6);g.box(2.4,-.02,-.11,3.3,.02,.11,'#b08a5a')});
+const IRON=mk(g=>{g.cyl(0,-.03,0,.052,.06,'#2b2b2e',12,null,'y');g.cyl(0,-.025,0,.058,.05,'#3a3a3e',12,null,'y')});
+const LINK=mk(g=>{g.ell(0,0,0,.018,.03,.008,'#3a3a3e',6,4)});
+const SEATED={lL:-1.45,lR:-1.45,kL:-1.4,kR:-1.4,eL:-.3,eR:-.3};
+// bote en la matriz W (y = línea de agua); ph = fase de la paleada; benches: [{z,kind:'row'|'sit'}]
+function drawBoatW(W,t,ph,rowing,o){drawM(BOAT,W);const st=rowing?1:0,yaw=Math.atan2(W[8],W[10]);
+ for(const B of o.benches){for(const sd of[-1,1]){const lp=M.mul(W,M.tr(sd*.42,0,B.z));
+   if(B.kind==='row'){const u=st?(1-Math.cos(ph))/2:.4;drawRig(o.crew,lp[12],lp[13]+.16-.92,lp[14],yaw+Math.PI,{lL:-1.45,lR:-1.45,kL:-1.4,kR:-1.4,lean:.32-.48*u,aL:-1.3+.85*u,aR:-1.3+.85*u,eL:-.12-1.05*u,eR:-.12-1.05*u,sL:-.12,sR:-.12,hx:.05});
+    const O=M.mul(W,M.mul(M.mul(M.tr(sd*.98,.6,B.z+.35),M.ry(sd*(.12+(st?.42*(1-2*u):0)))),M.rz(sd*(-.22-(st?.13*Math.sin(ph):0)))));drawM(OAR,sd<0?M.mul(O,M.sc(-1,1,1)):O)}
+   else drawRig(o.pass||MESH.gb,lp[12],lp[13]+.16-.92,lp[14],yaw,SEATED)}}
+ if(o.officer){const p=M.mul(W,M.tr(0,0,-3.75));drawRig(MESH.off,p[12],p[13]+.4,p[14],yaw,{hy:Math.sin(t*.4+(o.seed||0))*.3,eL:-.25,eR:-.25})}
+ if(o.bow)for(const sd of[-1,1]){const p=M.mul(W,M.tr(sd*.38,0,3.35));drawRig(MESH.gb,p[12],p[13]+.16-.92,p[14],yaw,SEATED)}}
+
+/* ---------- agua, cielo y humo ---------- */
+const WAT=prog(`#version 300 es
+layout(location=0)in vec3 P;uniform mat4 uP,uV;out vec3 vW;void main(){vW=P;gl_Position=uP*uV*vec4(P,1.);}`,
+`#version 300 es
+precision highp float;in vec3 vW;uniform vec3 uSun,uCam,uFog,uBase;uniform float uT,uFn,uFf,uFoam;out vec4 o;
+void main(){vec2 p=vW.xz;float t=uT;
+ vec2 d=vec2(cos(p.x*.31+t*.9)*.5+cos(p.x*.07+p.y*.05+t*.5)*.6+cos(p.x*1.3-p.y*.4+t*1.7)*.18, sin(p.y*.27+t*.8)*.5+sin(p.y*.09-p.x*.03+t*.45)*.6+sin(p.y*1.1+p.x*.5+t*1.5)*.18);
+ vec3 n=normalize(vec3(d.x*.06,1.,d.y*.06));vec3 V=normalize(uCam-vW);float fr=pow(1.-max(dot(n,V),0.),4.);
+ vec3 sky=vec3(.70,.72,.72);vec3 c=mix(uBase*(.75+.25*max(dot(n,uSun),0.)),sky,fr*.75);
+ vec3 H=normalize(uSun+V);c+=vec3(1.,.92,.78)*pow(max(dot(n,H),0.),180.)*.9;
+ float sh=smoothstep(-.6,.0,vW.z)*(.5+.5*sin(vW.x*.9+t*1.3+vW.z*2.));c=mix(c,vec3(.85,.82,.74),uFoam*sh*.18*smoothstep(-1.2,-.1,vW.z));
+ float f=clamp((distance(vW,uCam)-uFn)/(uFf-uFn),0.,1.);o=vec4(mix(c,uFog,f*f*.95),1.);}`);
+function waterMesh(X,S,y){const d=[];for(let i=0;i<X.length-1;i++)for(let j=0;j<S.length-1;j++){const q=(a,b)=>[X[a],y,S[b]];const A=q(i,j),B=q(i+1,j),C=q(i+1,j+1),D=q(i,j+1);for(const v of[A,B,C,A,C,D])d.push(...v)}
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);return{vao,n:d.length/3}}
+function texMesh(d){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null);return{vao,n:d.length/5}}
+const QUAD=texMesh([-.5,-.5,0,0,1, .5,-.5,0,1,1, .5,.5,0,1,0, -.5,-.5,0,0,1, .5,.5,0,1,0, -.5,.5,0,0,0]);
+const SKY=(()=>{const d=[],nu=48,nv=16,R=8000;const P=(i,j)=>{const a=i/nu*Math.PI*2,e=-.08+j/nv*(Math.PI/2+.08);return[Math.cos(e)*Math.cos(a)*R,Math.sin(e)*R,Math.cos(e)*Math.sin(a)*R,i/nu,1-j/nv]};
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const A=P(i,j),B=P(i+1,j),C=P(i+1,j+1),D=P(i,j+1);for(const v of[A,B,C,A,C,D])d.push(...v)}return texMesh(d)})();
+function skyTex(top,mid,hor,low,sunA){return texFrom(cnv(2048,512,(g,W,H)=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,top);gr.addColorStop(.55,mid);gr.addColorStop(.86,hor);gr.addColorStop(1,low);g.fillStyle=gr;g.fillRect(0,0,W,H);
+ let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;for(let k=0;k<260;k++){const x=r()*W,y=H*(.2+r()*.62),w=60+r()*260,h=8+r()*26;const cg=g.createRadialGradient(x,y,1,x,y,w);cg.addColorStop(0,`rgba(244,240,232,${.18+r()*.3})`);cg.addColorStop(1,'rgba(244,240,232,0)');g.fillStyle=cg;g.save();g.translate(x,y);g.scale(1,h/w);g.beginPath();g.arc(0,0,w,0,7);g.fill();g.restore()}
+ if(sunA){const sx=W*.68,sy=H*.7;const sg=g.createRadialGradient(sx,sy,2,sx,sy,170);sg.addColorStop(0,`rgba(255,246,220,${.95*sunA})`);sg.addColorStop(.12,`rgba(255,236,200,${.6*sunA})`);sg.addColorStop(1,'rgba(255,236,200,0)');g.fillStyle=sg;g.fillRect(0,0,W,H)}}))}
+const SUNV=norm3([-.35,.32,-.88]);
+const T_BLACK=texFrom(cnv(4,4,g=>{g.fillStyle='#000';g.fillRect(0,0,4,4)}));
+const T_SMK=texFrom(cnv(128,128,g=>{const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'rgba(70,64,58,.85)');r.addColorStop(.5,'rgba(90,84,78,.45)');r.addColorStop(1,'rgba(110,104,98,0)');g.fillStyle=r;g.fillRect(0,0,128,128)}));
+
+/* ===== Capítulo 1: el desembarco en Quilmes · 25 de junio de 1806 =====
+   La orilla corre a lo largo de x en z=0; el río hacia -z y la tierra hacia +z. */
+const WY=-.15;// nivel del agua
 const N0=(x,z)=>Math.sin(x*.071+z*.033)*.5+Math.sin(x*.023-z*.051)*.5+Math.sin(x*.19+z*.13)*.2;
 function groundY(x,z){if(z<0)return WY-.25+z*.02;const b=ss(0,7,z)*.35,bar=ss(40,90,z)*2.2,und=N0(x,z)*.18*ss(6,20,z);return -.2+b+bar+und}
 const GROUND=mk(g=>{const xs=[-3000,-1500,-800,-400,-250,-160],zs=[];for(let x=-120;x<=120;x+=3)xs.push(x);xs.push(160,250,400,800,1500,3000);
@@ -576,105 +632,79 @@ const GROUND=mk(g=>{const xs=[-3000,-1500,-800,-400,-250,-160],zs=[];for(let x=-
  for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){const a=P(xs[i],zs[j]),b=P(xs[i+1],zs[j]),c=P(xs[i+1],zs[j+1]),d=P(xs[i],zs[j+1]);
   const u=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],v=[b[0]-d[0],b[1]-d[1],b[2]-d[2]];let n=norm3(cross3(u,v));if(n[1]<0)n=n.map(q=>-q);
   g.quad(a,d,c,b,n,col((xs[i]+xs[i+1])/2,(zs[j]+zs[j+1])/2))}});
-// juncos y totoras en la orilla, cortaderas y talas tierra adentro
 const VEG=mk(g=>{seed=4242;
  for(let k=0;k<420;k++){const cx=-140+rnd()*280,cz=-7+rnd()*8.5;if(cx>-46&&cx<36)continue;const n=4+Math.floor(rnd()*6);
   for(let i=0;i<n;i++){const x=cx+(rnd()-.5)*1.2,z=cz+(rnd()-.5)*1.2,h=1.1+rnd()*1.3,y=Math.max(WY-.1,groundY(x,z));g.cyl(x,y,z,.025,h,rnd()<.3?'#8a8a4a':'#4f6a34',4,0)}}
  for(let k=0;k<160;k++){const x=-160+rnd()*320,z=8+rnd()*70;if(Math.abs(x-3)<9&&z<20)continue;const y=groundY(x,z);g.ell(x,y+.25,z,.5+rnd()*.4,.45+rnd()*.3,.5+rnd()*.4,rnd()<.5?'#8f8a5a':'#6f7a44',8,5);for(let i=0;i<4;i++)g.cyl(x+(rnd()-.5)*.4,y+.4,z+(rnd()-.5)*.4,.012,.9+rnd()*.5,'#d9cfa8',3,0)}
  const tree=(x,z,s)=>{const y=groundY(x,z);g.cyl(x,y,z,.22*s,2.2*s,'#4a3a2a',7,.16*s);g.ell(x,y+2.6*s,z,2.2*s,1.4*s,2.0*s,'#3f5a2c',10,6);g.ell(x+.9*s,y+3.1*s,z-.4*s,1.5*s,1.0*s,1.4*s,'#4a6633',9,5);g.ell(x-.8*s,y+2.9*s,z+.5*s,1.4*s,.9*s,1.3*s,'#355026',9,5)};
  for(const[x,z,s]of[[-38,34,1.2],[-30,52,1],[26,46,1.3],[48,30,1],[60,66,1.4],[-70,60,1.1],[-95,40,.9],[95,55,1.2],[12,78,1],[-12,95,1.3]])tree(x,z,s);
- // un rancho lejos, tierra adentro
  {const x=-60,z=110,y=groundY(x,z);g.box(x-4,y,z-2.5,x+4,y+2.4,z+2.5,'#b8a888');for(const sd of[-1,1])g.quad([x-4.6,y+2.3,z+sd*3.1],[x+4.6,y+2.3,z+sd*3.1],[x+4.6,y+3.9,z],[x-4.6,y+3.9,z],norm3([0,1,sd]),hex('#9a8450'));g.box(x-.6,y,z+2.45,x+.6,y+1.9,z+2.6,'#3a2a1e')}
 });
-// bote: proa hacia +z; origen en la línea de agua
-const BOAT=mk(g=>{const L=8.6,Bm=1.05,H=.55,K=-.32,N=12;const hw=f=>Bm*Math.pow(Math.max(0,1-Math.pow(Math.abs(f*2-1),2.4)),.55)*(f>.5?1:1)+.06;
- const sec=i=>{const f=i/N,z=-L/2+L*f,w=hw(f)*(f<.08?.9:1);return[[-w,H,z],[-w*.86,.05,z],[0,K,z],[w*.86,.05,z],[w,H,z]]};
- for(let i=0;i<N;i++){const A=sec(i),B=sec(i+1);for(let j=0;j<4;j++){const n=norm3(cross3([B[j][0]-A[j][0],B[j][1]-A[j][1],B[j][2]-A[j][2]],[A[j+1][0]-A[j][0],A[j+1][1]-A[j][1],A[j+1][2]-A[j][2]]));
-  g.quad(A[j],B[j],B[j+1],A[j+1],n,hex(j===0||j===3?'#4a3420':'#3a2818'));g.quad(A[j+1],B[j+1],B[j],A[j],n.map(q=>-q),hex('#6b4a2e'))}
-  for(const j of[0,4]){const a=A[j],b=B[j];g.box(Math.min(a[0],b[0])-.05,H-.04,a[2],Math.max(a[0],b[0])+.05,H+.05,b[2],'#2a1c12')}}
- for(const z of[-2.6,-1.4,-.2,1,2.2])g.box(-hw((z+L/2)/L)*.95,.12,z-.14,hw((z+L/2)/L)*.95,.18,z+.14,'#7a5a3a');
- g.box(-.7,.05,-3.9,.7,.4,-3.6,'#7a5a3a');// banco de popa
- g.box(-.06,-.1,-4.5,.06,.7,-4.2,'#3a2818');// timón
-});
-const OAR=mk(g=>{g.rod([-1.15,0,0],[2.4,0,0],.03,'#b08a5a',6);g.box(2.4,-.02,-.11,3.3,.02,.11,'#b08a5a')});
-const IRON=mk(g=>{g.cyl(0,-.03,0,.052,.06,'#2b2b2e',12,null,'y');g.cyl(0,-.025,0,.058,.05,'#3a3a3e',12,null,'y')});
-const LINK=mk(g=>{g.ell(0,0,0,.018,.03,.008,'#3a3a3e',6,4)});
-const SHIPW=(x,z,yaw,s)=>M.mul(M.mul(M.mul(M.tr(x,WY-.15*s,z),M.ry(yaw)),M.sc(s,s,s)),M.id());
-// barco del Museo (navío de 64 cañones) y dos transportes más lejos
+const SHIPW=(x,z,yaw,s)=>M.mul(M.mul(M.tr(x,WY-.15*s,z),M.ry(yaw)),M.sc(s,s,s));
 const SHIPS=[{x:-34,z:-330,yaw:Math.PI/2+.12,s:20},{x:210,z:-560,yaw:Math.PI/2-.2,s:15},{x:-300,z:-720,yaw:Math.PI/2+.3,s:14}];
-
-/* ---------- agua y cielo ---------- */
-const WAT=prog(`#version 300 es
-layout(location=0)in vec3 P;uniform mat4 uP,uV;out vec3 vW;void main(){vW=P;gl_Position=uP*uV*vec4(P,1.);}`,
-`#version 300 es
-precision highp float;in vec3 vW;uniform vec3 uSun,uCam,uFog;uniform float uT,uFn,uFf;out vec4 o;
-void main(){vec2 p=vW.xz;float t=uT;
- vec2 d=vec2(cos(p.x*.31+t*.9)*.5+cos(p.x*.07+p.y*.05+t*.5)*.6+cos(p.x*1.3-p.y*.4+t*1.7)*.18, sin(p.y*.27+t*.8)*.5+sin(p.y*.09-p.x*.03+t*.45)*.6+sin(p.y*1.1+p.x*.5+t*1.5)*.18);
- vec3 n=normalize(vec3(d.x*.06,1.,d.y*.06));vec3 V=normalize(uCam-vW);float fr=pow(1.-max(dot(n,V),0.),4.);
- vec3 base=vec3(.46,.37,.25),sky=vec3(.70,.72,.72);vec3 c=mix(base*(.75+.25*max(dot(n,uSun),0.)),sky,fr*.75);
- vec3 H=normalize(uSun+V);c+=vec3(1.,.92,.78)*pow(max(dot(n,H),0.),180.)*.9;
- float sh=smoothstep(-.6,.0,vW.z)*(.5+.5*sin(vW.x*.9+t*1.3+vW.z*2.));c=mix(c,vec3(.85,.82,.74),sh*.18*smoothstep(-1.2,-.1,vW.z));
- float f=clamp((distance(vW,uCam)-uFn)/(uFf-uFn),0.,1.);o=vec4(mix(c,uFog,f*f*.95),1.);}`);
-const WATM=(()=>{const d=[],S=[-6000,-2000,-800,-400,-200,-100,-50,-25,-12,-6,-3,-1,0,.6];const X=[-6000,-2000,-800,-300,-120,-40,0,40,120,300,800,2000,6000];
- for(let i=0;i<X.length-1;i++)for(let j=0;j<S.length-1;j++){const q=(a,b)=>[X[a],WY,S[b]];const A=q(i,j),B=q(i+1,j),C=q(i+1,j+1),D=q(i,j+1);for(const v of[A,B,C,A,C,D])d.push(...v)}
- const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);return{vao,n:d.length/3}})();
-function texMesh(d){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null);return{vao,n:d.length/5}}
-const QUAD=texMesh([-.5,-.5,0,0,1, .5,-.5,0,1,1, .5,.5,0,1,0, -.5,-.5,0,0,1, .5,.5,0,1,0, -.5,.5,0,0,0]);
-const SKY=(()=>{const d=[],nu=48,nv=16,R=8000;const P=(i,j)=>{const a=i/nu*Math.PI*2,e=-.08+j/nv*(Math.PI/2+.08);return[Math.cos(e)*Math.cos(a)*R,Math.sin(e)*R,Math.cos(e)*Math.sin(a)*R,i/nu,1-j/nv]};
- for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const A=P(i,j),B=P(i+1,j),C=P(i+1,j+1),D=P(i,j+1);for(const v of[A,B,C,A,C,D])d.push(...v)}return texMesh(d)})();
-const T_SKY=texFrom(cnv(2048,512,(g,W,H)=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#6f86a3');gr.addColorStop(.55,'#a9b6c2');gr.addColorStop(.86,'#d8d6cc');gr.addColorStop(1,'#e4dccb');g.fillStyle=gr;g.fillRect(0,0,W,H);
- let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;for(let k=0;k<260;k++){const x=r()*W,y=H*(.2+r()*.62),w=60+r()*260,h=8+r()*26;const cg=g.createRadialGradient(x,y,1,x,y,w);cg.addColorStop(0,`rgba(244,240,232,${.18+r()*.3})`);cg.addColorStop(1,'rgba(244,240,232,0)');g.fillStyle=cg;g.save();g.translate(x,y);g.scale(1,h/w);g.beginPath();g.arc(0,0,w,0,7);g.fill();g.restore()}
- // sol de invierno, bajo, hacia el norte (sobre el río)
- const sx=W*.68,sy=H*.7;const sg=g.createRadialGradient(sx,sy,2,sx,sy,170);sg.addColorStop(0,'rgba(255,246,220,.95)');sg.addColorStop(.12,'rgba(255,236,200,.6)');sg.addColorStop(1,'rgba(255,236,200,0)');g.fillStyle=sg;g.fillRect(0,0,W,H)}));
-const SUNV=norm3([-.35,.32,-.88]);
-const T_BLACK=texFrom(cnv(4,4,g=>{g.fillStyle='#000';g.fillRect(0,0,4,4)}));
-
-/* ---------- estado de la escena ---------- */
-// fases: inicio → intro → pregunta → bien | mal → fin
-let phase='inicio',T0=performance.now()/1000,PT=0;const now=()=>performance.now()/1000;
-const RIDER={x:1.8,z:9.5};// caballo y paisano en la costa
-const ARR={rx:2.2,rz:8.4,sx:6.2,sz:8.6};// lugar del arresto: paisano de pie y soldado
-function setPhase(p){phase=p;T0=now();PT=0;onPhase(p)}
 // botes: salen del costado del navío y reman hasta la playa
 const BOATS=Array.from({length:6},(_,i)=>{const sx=-52+i*7.5,sz=-322+(i%2)*6,ex=-30+i*11,ez=-4.6;return{sx,sz,ex,ez,delay:i*1.6+(i%2)*.7,dur:40-i*.8,ph:i*.9,crew:i%2?MESH.row2:MESH.row}});
-function boatState(b,t){const k=clamp((t-b.delay)/b.dur,0,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const x=lerp(b.sx,b.ex,e)+Math.sin(k*3.1+b.ph)*3*(1-k)*k*4,z=lerp(b.sz,b.ez,e);const yaw=Math.atan2(b.ex-b.sx,b.ez-b.sz);// proa (+z del bote) hacia la playa
+function boatState(b,t){const k=clamp((t-b.delay)/b.dur,0,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const x=lerp(b.sx,b.ex,e)+Math.sin(k*3.1+b.ph)*3*(1-k)*k*4,z=lerp(b.sz,b.ez,e);const yaw=Math.atan2(b.ex-b.sx,b.ez-b.sz);
  return{x,z,yaw,rowing:k>0&&k<1,k,bob:Math.sin(t*1.3+b.ph)*.05}}
-function drawBoat(b,t){const s=boatState(b,t);const W=M.mul(M.mul(M.tr(s.x,WY+s.bob,s.z),M.ry(s.yaw)),M.rx(Math.sin(t*.9+b.ph)*.02));drawM(BOAT,W);
- const ph=t*2*Math.PI/2.3+b.ph,st=s.rowing?1:0;
- const benches=[-2.6,-1.4,-.2,1,2.2];
- for(let i=0;i<benches.length;i++){const zb=benches[i];for(const sd of[-1,1]){const u=st?(1-Math.cos(ph))/2:.4;const pose={lL:-1.45,lR:-1.45,kL:-1.4,kR:-1.4,lean:.32-.48*u,aL:-1.3+.85*u,aR:-1.3+.85*u,eL:-.12-1.05*u,eR:-.12-1.05*u,sL:-.12,sR:-.12,hx:.05};
-   const lp=M.mul(W,M.tr(sd*.42,0,zb));const wp=[lp[12],lp[13],lp[14]];drawRig(b.crew,wp[0],wp[1]+.16-.92,wp[2],s.yaw+Math.PI,pose);
-   const O=M.mul(W,M.mul(M.mul(M.tr(sd*.98,.6,zb+.35),M.ry(sd*(.12+(st?.42*(1-2*u):0)))),M.rz(sd*(-.22-(st?.13*Math.sin(ph):0)))));drawM(OAR,sd<0?M.mul(O,M.sc(-1,1,1)):O)}}
- // oficial de pie en la popa y dos soldados con fusil en la proa
- {const p=M.mul(W,M.tr(0,0,-3.75));drawRig(MESH.off,p[12],p[13]+.4-0,p[14],s.yaw,{hy:Math.sin(t*.4+b.ph)*.3,eL:-.25,eR:-.25})}
- for(const sd of[-1,1]){const p=M.mul(W,M.tr(sd*.38,0,3.35));drawRig(MESH.gb,p[12],p[13]+.16-.92,p[14],s.yaw,{lL:-1.45,lR:-1.45,kL:-1.4,kR:-1.4,eL:-.3,eR:-.3})}}
-
-/* ---------- guion de cámara (computadora) ---------- */
-// cada plano: [inicio, fin, ojo0, mira0, ojo1, mira1]
-const SH={
- intro:[[0,9,[-10,2.4,26],[-30,6,-330],[-3.2,2.05,16.5],[-16,2,-330]]],
- bien:[[0,11,[-3.2,2.05,16.5],[-28,2,-300],[-6,2.2,12],[-34,2,-250]],
-       [11,25,[-70,1.2,-150],[-30,.5,-200],[-48,1.1,-95],[-20,.4,-60]],
-       [25,46,[-3,2.6,10],[-12,.5,-60],[2,2.2,6],[-6,.5,-8]]],
- mal:[[0,6.5,[5.2,.6,9.8],[1.8,1.0,9.4],[4.6,2.7,9.9],[1.8,2.55,9.4]],
-      [6.5,11,[2.6,1.7,13.4],[4.0,1.4,8.5],[3.2,1.7,12.4],[4.0,1.4,8.5]],
-      [11,19,[3.3,1.5,10.1],[3.0,1.25,8.4],[3.15,1.42,9.6],[3.0,1.22,8.4]]]};
+const QB=[{z:-2.6,kind:'row'},{z:-1.4,kind:'row'},{z:-.2,kind:'row'},{z:1,kind:'row'},{z:2.2,kind:'row'}];
+function drawBoat(b,t){const s=boatState(b,t);const W=M.mul(M.mul(M.tr(s.x,WY+s.bob,s.z),M.ry(s.yaw)),M.rx(Math.sin(t*.9+b.ph)*.02));drawBoatW(W,t,t*2*Math.PI/2.3+b.ph,s.rowing,{benches:QB,crew:b.crew,officer:1,bow:1,seed:b.ph})}
 function boatsMid(t){let x=0,z=0;for(const b of BOATS){const q=boatState(b,t);x+=q.x;z+=q.z}return[x/BOATS.length,z/BOATS.length]}
-function camAt(list,t){if(list===SH.bien&&t>=11&&t<25){const k=ease((t-11)/14),m=boatsMid(t);return{e:[m[0]-26+k*6,1.3+k*.6,m[1]+10+k*4],c:[m[0]+2,.4,m[1]-2]}}let s=list[0];for(const q of list)if(t>=q[0])s=q;const k=ease((t-s[0])/(s[1]-s[0]));return{e:L3(s[2],s[4],k),c:L3(s[3],s[5],k)}}
+const WATQ=waterMesh([-6000,-2000,-800,-300,-120,-40,0,40,120,300,800,2000,6000],[-6000,-2000,-800,-400,-200,-100,-50,-25,-12,-6,-3,-1,0,.6],WY);
+
+const CH={id:'quilmes',title:'El desembarco en Quilmes · 1806',
+ kick:'Costa de Quilmes · 25 de junio de 1806',startTitle:'Un paisano vigila el río',
+ startText:'Al amanecer, un hombre a caballo recorre la costa. A lo lejos, en el Río de la Plata, aparece un barco de guerra británico. Vas a tener que decidir qué pasó después.',
+ capIntro:'Costa de Quilmes, amanecer del 25 de junio de 1806. Un paisano vigila el río desde su caballo… y ve un barco de guerra británico.',introDur:9,
+ q:'En junio de 1806 los británicos entraron por el Río de la Plata y al llegar a Quilmes:',
+ opts:[{t:'Desembarcaron y marcharon hasta Buenos Aires.',ok:true},{t:'Decidieron regresar hasta La Plata, porque las aguas eran más profundas, para desembarcar allí.'},{t:'Navegaron hasta Buenos Aires y anclaron frente al fuerte de la ciudad.'}],
+ capOk:'¡Correcto! Los barcos grandes no podían acercarse a la costa: los soldados bajan a los botes y reman hacia la playa.',okDur:46.5,
+ okTitle:'Desembarcaron en Quilmes y marcharon hasta Buenos Aires',
+ okHTML:'El 25 de junio de 1806, unos 1.600 soldados británicos al mando del general William Carr Beresford bajaron a tierra en la costa de Quilmes. El río es tan poco profundo que los barcos grandes no podían acercarse: los soldados llegaron a la orilla en botes. El 27 de junio entraron en Buenos Aires.',
+ okVR:'El 25 de junio de 1806, unos 1.600 soldados británicos al mando de Beresford bajaron a tierra en Quilmes, en botes: el río es muy poco profundo para los barcos grandes. El 27 de junio entraron en Buenos Aires.',
+ next:{href:'riachuelo3d.html',label:'Seguir: hacia el Riachuelo ▸'},
+ sky:skyTex('#6f86a3','#a9b6c2','#d8d6cc','#e4dccb',1),water:WATQ,waterBase:[.46,.37,.25],foam:1,
+ R0:{x:1.8,z:9.5,hf:0,mesh:MESH.gau,H:HORSE},
+ arrest:()=>({rx:2.2,rz:8.4,dx:1,dz:0,horse:[-1.2,6.2,-.9]}),
+ riderPose(t){const p=Object.assign({},REINPOSE,{lean:.1,hy:Math.sin(t*.3)*.15});const pt=phase==='intro'?PT:phase==='pregunta'?99:-1;
+  if(pt>=0){const k=ease((pt-5.2)/1.2)*(phase==='intro'?1:1-ease((PT-3)/1.2));p.aR=lerp(-.62,-1.5,k);p.eR=lerp(-.78,-.06,k);p.sR=lerp(-.14,-.05,k);p.hy=lerp(p.hy,-.25,k);p.tw=-.18*k}return p},
+ drawStatic(t){drawM(GROUND,M.id());drawM(VEG,M.id());for(const s of SHIPS)drawM(SHIP,M.mul(SHIPW(s.x,s.z,s.yaw,s.s),M.rz(Math.sin(t*.35+s.x)*.004)))},
+ drawObservers(t,malB){},
+ drawExtras(t){if(phase==='bien'||phase==='fin-bien'){const tb=phase==='fin-bien'?99:PT;for(const b of BOATS)drawBoat(b,tb)}},
+ SH:{intro:[[0,9,[-10,2.4,26],[-30,6,-330],[-3.2,2.05,16.5],[-16,2,-330]]]},
+ camBien(t){if(t<11){const k=ease(t/11);return{e:L3([-3.2,2.05,16.5],[-6,2.2,12],k),c:L3([-28,2,-300],[-34,2,-250],k)}}
+  if(t<25){const k=ease((t-11)/14),m=boatsMid(t);return{e:[m[0]-26+k*6,1.3+k*.6,m[1]+10+k*4],c:[m[0]+2,.4,m[1]-2]}}
+  const k=ease((t-25)/21);return{e:L3([-3,2.6,10],[2,2.2,6],k),c:L3([-12,.5,-60],[-6,.5,-8],k)}},
+ VR:{main:[-3.2,16.5,-16,-330]},
+ onTick(t){if(phase==='bien'&&PT>2&&PT<44&&t-(CH._sp||0)>.55){CH._sp=t;snd.splash()}}};
+
+/* ---------- estado de la escena (común a todos los capítulos) ---------- */
+// fases: inicio → intro → pregunta → bien | mal → fin-bien | fin-mal
+let phase='inicio',T0=performance.now()/1000,PT=0;const now=()=>performance.now()/1000;
+function setPhase(p){phase=p;T0=now();PT=0;onPhase(p)}
+let answered=null;
+// arresto: dónde (según la opción elegida) y planos de cámara calculados a partir del jinete y de ese lugar
+function curArrest(){const A=CH.arrest(answered);const l=Math.hypot(A.dx,A.dz)||1;A.d=[A.dx/l,A.dz/l];A.p=[-A.d[1],A.d[0]];A.sx=A.rx+A.d[0]*4;A.sz=A.rz+A.d[1]*4;return A}
+const at=(A,fd,fp,y)=>[A.rx+A.d[0]*fd+A.p[0]*fp,y,A.rz+A.d[1]*fd+A.p[1]*fp];
+function riderSide(){const R=CH.R0;return[Math.cos(R.hf),-Math.sin(R.hf)]}
+function malShots(){const R=CH.R0,sd=riderSide(),A=curArrest(),gy=groundY(R.x,R.z),ga=groundY(A.rx,A.rz);
+ return[[0,6.5,[R.x+sd[0]*3.4,gy+.6,R.z+sd[1]*3.4],[R.x,gy+1,R.z],[R.x+sd[0]*2.8,gy+2.7,R.z+sd[1]*2.8],[R.x,gy+2.55,R.z]],
+  [6.5,11,at(A,.4,5,ga+1.7),at(A,1.8,.1,ga+1.4),at(A,1,4,ga+1.7),at(A,1.8,.1,ga+1.4)],
+  [11,19,at(A,1.1,1.7,ga+1.5),at(A,.8,0,ga+1.25),at(A,.95,1.2,ga+1.42),at(A,.8,0,ga+1.22)]]}
+function camList(list,t){let s=list[0];for(const q of list)if(t>=q[0])s=q;const k=ease((t-s[0])/(s[1]-s[0]));return{e:L3(s[2],s[4],k),c:L3(s[3],s[5],k)}}
 
 /* ---------- interfaz del navegador ---------- */
-const OPTS=[{t:'Desembarcaron y marcharon hasta Buenos Aires.',ok:true},{t:'Decidieron regresar hasta La Plata, porque las aguas eran más profundas, para desembarcar allí.'},{t:'Navegaron hasta Buenos Aires y anclaron frente al fuerte de la ciudad.'}];
-const QTXT='En junio de 1806 los británicos entraron por el Río de la Plata y al llegar a Quilmes:';
-$('opts').innerHTML=OPTS.map((o,i)=>`<button data-i="${i}"><b>${'ABC'[i]}.</b> ${o.t}</button>`).join('');
+document.title=CH.title;$('ttl').textContent=CH.title;$('skick').textContent=CH.kick;$('stitle').textContent=CH.startTitle;$('stext').textContent=CH.startText;
+$('qt').textContent=CH.q;$('okt').textContent=CH.okTitle;$('oktext').textContent=CH.okHTML;
+if(CH.next){const a=$('next');a.href=CH.next.href;a.textContent=CH.next.label;a.hidden=false}
+$('opts').innerHTML=CH.opts.map((o,i)=>`<button data-i="${i}"><b>${'ABC'[i]}.</b> ${o.t}</button>`).join('');
 $('opts').onclick=e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.i)};
 const cap=(t)=>{const c=$('cap');if(!t){c.classList.add('off');return}c.textContent=t;c.classList.remove('off')};
-let answered=null;
-function answer(i){if(phase!=='pregunta')return;answered=i;$('qcard').hidden=true;VRUI.q=false;setPhase(OPTS[i].ok?'bien':'mal')}
-function onPhase(p){$('okcard').hidden=true;$('arrest').hidden=true;$('qcard').hidden=true;VRUI.end=null;
- if(p==='intro'){cap('Costa de Quilmes, amanecer del 25 de junio de 1806. Un paisano vigila el río desde su caballo… y ve un barco de guerra británico.');snd.amb(true)}
+function answer(i){if(phase!=='pregunta')return;answered=i;$('qcard').hidden=true;VRUI.q=false;setPhase(CH.opts[i].ok?'bien':'mal')}
+function onPhase(p){if(CH.onPhase)CH.onPhase(p);$('okcard').hidden=true;$('arrest').hidden=true;$('qcard').hidden=true;VRUI.end=null;
+ if(p==='intro'){cap(CH.capIntro);snd.amb(true)}
  if(p==='pregunta'){cap('');$('qcard').hidden=false;VRUI.q=true;VRUI.dirty=1}
- if(p==='bien'){cap('¡Correcto! Los barcos grandes no podían acercarse a la costa: los soldados bajan a los botes y reman hacia la playa.')}
- if(p==='mal'){cap('')}
+ if(p==='bien')cap(CH.capOk);
+ if(p==='mal')cap(CH.opts[answered]&&CH.opts[answered].cap||'');
  if(p==='fin-bien'){cap('');$('okcard').hidden=false;VRUI.end='bien';VRUI.dirty=1}
  if(p==='fin-mal'){cap('');$('arrest').hidden=false;VRUI.end='mal';VRUI.dirty=1}}
 function restart(){answered=null;seedFade(0);setPhase('intro')}
@@ -690,41 +720,36 @@ const snd={ctx:null,ambG:null,init(){if(this.ctx)return;try{this.ctx=new (window
  amb(on){if(!this.ctx)return;this.ambG.gain.setTargetAtTime(on?.35:0,this.ctx.currentTime,.8)},
  hit(f=180,dur=.35,vol=.5){if(!this.ctx)return;const c=this.ctx,o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(vol,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);
   const o2=c.createOscillator();o2.type='triangle';o2.frequency.value=f*2.76;o2.connect(g);o.connect(g);g.connect(c.destination);o.start();o2.start();o.stop(c.currentTime+dur);o2.stop(c.currentTime+dur)},
- splash(){if(!this.ctx)return;const c=this.ctx,len=c.sampleRate*.4,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=900;const g=c.createGain();g.gain.value=.12;s.connect(f);f.connect(g);g.connect(c.destination);s.start()}};
+ noise(freq,vol,dur){if(!this.ctx)return;const c=this.ctx,len=c.sampleRate*dur,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;const g=c.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(c.destination);s.start()},
+ splash(){this.noise(900,.12,.4)},drum(){this.noise(140,.35,.18)}};
 
 /* ---------- dibujo ---------- */
-function setLit(P,V,camP){gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,P);gl.uniformMatrix4fv(LIT.u.uV,false,V);gl.uniform3fv(LIT.u.uSun,SUNV);gl.uniform3fv(LIT.u.uCam,camP);gl.uniform3fv(LIT.u.uFog,[.82,.82,.79]);gl.uniform1f(LIT.u.uFn,120);gl.uniform1f(LIT.u.uFf,3200);gl.uniform1f(LIT.u.uFlash,0);setTint(null)}
-function texDraw(P,V,camP,tex,model,k,fog){gl.useProgram(TEX.p);gl.uniformMatrix4fv(TEX.u.uP,false,P);gl.uniformMatrix4fv(TEX.u.uV,false,V);gl.uniformMatrix4fv(TEX.u.uM,false,model);gl.uniform4fv(TEX.u.uK,k||[1,1,1,1]);gl.uniform3fv(TEX.u.uCam,camP);gl.uniform3fv(TEX.u.uFog,[.82,.82,.79]);gl.uniform1f(TEX.u.uFn,120);gl.uniform1f(TEX.u.uFf,3200);gl.uniform1f(TEX.u.uFogOn,fog?1:0);gl.uniform1i(TEX.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)}
-function riderPose(t){// pose del paisano montado según la fase
- const p={lL:-.6,lR:-.6,kL:-.62,kR:-.62,ab:.42,aL:-.62,aR:-.62,eL:-.78,eR:-.78,sL:-.14,sR:-.14,lean:.1,hx:-.05,hy:Math.sin(t*.3)*.15};
- const pt=phase==='intro'?PT:phase==='pregunta'?99:-1;
- if(pt>=0){const k=ease((pt-5.2)/1.2)*(phase==='intro'?1:1-ease((PT-3)/1.2));p.aR=lerp(-.62,-1.5,k);p.eR=lerp(-.78,-.06,k);p.sR=lerp(-.14,-.05,k);p.hy=lerp(p.hy,-.25,k);p.tw=-.18*k}
- return p}
+const FOG=[.82,.82,.79];
+function setLit(P,V,camP){gl.useProgram(LIT.p);gl.uniformMatrix4fv(LIT.u.uP,false,P);gl.uniformMatrix4fv(LIT.u.uV,false,V);gl.uniform3fv(LIT.u.uSun,SUNV);gl.uniform3fv(LIT.u.uCam,camP);gl.uniform3fv(LIT.u.uFog,FOG);gl.uniform1f(LIT.u.uFn,120);gl.uniform1f(LIT.u.uFf,3200);gl.uniform1f(LIT.u.uFlash,0);setTint(null)}
+function texDraw(P,V,camP,tex,model,k,fog){gl.useProgram(TEX.p);gl.uniformMatrix4fv(TEX.u.uP,false,P);gl.uniformMatrix4fv(TEX.u.uV,false,V);gl.uniformMatrix4fv(TEX.u.uM,false,model);gl.uniform4fv(TEX.u.uK,k||[1,1,1,1]);gl.uniform3fv(TEX.u.uCam,camP);gl.uniform3fv(TEX.u.uFog,FOG);gl.uniform1f(TEX.u.uFn,120);gl.uniform1f(TEX.u.uFf,3200);gl.uniform1f(TEX.u.uFogOn,fog?1:0);gl.uniform1i(TEX.u.uT,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)}
+// cartel que mira a la cámara (humo, etc.)
+function billboard(P,V,camP,tex,x,y,z,w,h,alpha){const yaw=Math.atan2(camP[0]-x,camP[2]-z);texDraw(P,V,camP,tex,M.mul(M.mul(M.tr(x,y,z),M.ry(yaw)),M.sc(w,h,1)),[1,1,1,alpha],true);gl.bindVertexArray(QUAD.vao);gl.drawArrays(gl.TRIANGLES,0,QUAD.n)}
+function drawArrest(t){const T=phase==='fin-mal'?19:PT,A=curArrest(),R=CH.R0,d=A.d,p=A.p;
+ // caballo del paisano atado detrás; paisano de pie con las manos adelante; soldado que llega y pone los grilletes; otro soldado con fusil
+ drawAnimal(R.H,A.horse[0],groundY(A.horse[0],A.horse[1]),A.horse[1],A.horse[2],{t,seed:1.3,graze:1});
+ const hk=ease((T-11.4)/1.3);const rp={aL:lerp(0,-1.32,hk),aR:lerp(0,-1.32,hk),eL:lerp(-.25,-.15,hk),eR:lerp(-.25,-.15,hk),sL:lerp(0,-.28,hk),sR:lerp(0,-.28,hk),hx:lerp(0,.22,hk),hy:-.1};
+ const ry=faceTo(d[0],d[1]),ry2=faceTo(-d[0],-d[1]),gy=groundY(A.rx,A.rz);drawRig(R.mesh,A.rx,gy,A.rz,ry,rp);
+ const wk=ease((T-7)/3.6),f=lerp(4+5,4-2.25,wk),sx=A.rx+d[0]*f,sz=A.rz+d[1]*f,walking=T>7&&T<10.6,ph=T*6.2;
+ const reach=ease((T-12.6)/1.2)*(1-ease((T-15.4)/.8));const sp=walking?{lL:Math.sin(ph)*.42,lR:-Math.sin(ph)*.42,aL:-Math.sin(ph)*.25,aR:Math.sin(ph)*.25,eL:-.3,eR:-.3,bob:Math.abs(Math.cos(ph))*.04}:{aL:-1.25*reach,aR:-1.25*reach,eL:-.25-.2*reach,eR:-.25-.2*reach,sL:-.25*reach,sR:-.25*reach,lean:.15*reach,hx:.3*reach};
+ drawRig(MESH.fijoH,sx,groundY(sx,sz),sz,ry2,sp);
+ const gf=lerp(4+7,4-.2,ease((T-8)/3.6)),gx=A.rx+d[0]*gf+p[0]*1.3,gz=A.rz+d[1]*gf+p[1]*1.3;drawRig(MESH.fijo,gx,groundY(gx,gz),gz,ry2,T>8&&T<11.6?{lL:Math.sin(ph+1)*.4,lR:-Math.sin(ph+1)*.4,eL:-.3,eR:-.3,bob:Math.abs(Math.cos(ph+1))*.04}:{eL:-.3,eR:-.3});
+ const h2x=A.rx+d[0]*10+p[0]*4,h2z=A.rz+d[1]*10+p[1]*4;drawAnimal(HORSE2,h2x,groundY(h2x,h2z),h2z,faceTo(d[0],d[1]),{t,seed:4});
+ if(T>=13.6){const WL=wristM(A.rx,gy,A.rz,ry,rp,-1),WR=wristM(A.rx,gy,A.rz,ry,rp,1);drawM(IRON,WL);drawM(IRON,WR);const a=[WL[12],WL[13]-.03,WL[14]],b=[WR[12],WR[13]-.03,WR[14]];
+  for(let i=1;i<8;i++){const f2=i/8,q=L3(a,b,f2);q[1]-=Math.sin(f2*Math.PI)*.07;drawM(LINK,M.mul(M.tr(...q),M.ry(i%2?0:Math.PI/2)))}}}
 function drawWorld(P,V,camP,t,vr){gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
- // cielo
- gl.depthMask(false);texDraw(P,V,camP,T_SKY,M.tr(camP[0],camP[1]-60,camP[2]),[1,1,1,1],false);gl.bindVertexArray(SKY.vao);gl.drawArrays(gl.TRIANGLES,0,SKY.n);gl.depthMask(true);
- // agua
- gl.useProgram(WAT.p);gl.uniformMatrix4fv(WAT.u.uP,false,P);gl.uniformMatrix4fv(WAT.u.uV,false,V);gl.uniform3fv(WAT.u.uSun,SUNV);gl.uniform3fv(WAT.u.uCam,camP);gl.uniform3fv(WAT.u.uFog,[.82,.82,.79]);gl.uniform1f(WAT.u.uT,t);gl.uniform1f(WAT.u.uFn,120);gl.uniform1f(WAT.u.uFf,3200);gl.bindVertexArray(WATM.vao);gl.drawArrays(gl.TRIANGLES,0,WATM.n);
+ gl.depthMask(false);texDraw(P,V,camP,CH.sky,M.tr(camP[0],camP[1]-60,camP[2]),[1,1,1,1],false);gl.bindVertexArray(SKY.vao);gl.drawArrays(gl.TRIANGLES,0,SKY.n);gl.depthMask(true);
+ gl.useProgram(WAT.p);gl.uniformMatrix4fv(WAT.u.uP,false,P);gl.uniformMatrix4fv(WAT.u.uV,false,V);gl.uniform3fv(WAT.u.uSun,SUNV);gl.uniform3fv(WAT.u.uCam,camP);gl.uniform3fv(WAT.u.uFog,FOG);gl.uniform3fv(WAT.u.uBase,CH.waterBase);gl.uniform1f(WAT.u.uFoam,CH.foam);gl.uniform1f(WAT.u.uT,t);gl.uniform1f(WAT.u.uFn,120);gl.uniform1f(WAT.u.uFf,3200);gl.bindVertexArray(CH.water.vao);gl.drawArrays(gl.TRIANGLES,0,CH.water.n);
  setLit(P,V,camP);RIGCAM=camP;BASE=M.id();
- drawM(GROUND,M.id());drawM(VEG,M.id());
- for(const s of SHIPS)drawM(SHIP,M.mul(SHIPW(s.x+Math.sin(t*.2)*.0,s.z,s.yaw,s.s),M.rz(Math.sin(t*.35+s.x)*.004)));
- // paisano: montado (intro, pregunta, bien y el paneo); de pie y arrestado (resto de «mal»)
+ CH.drawStatic(t);
  const malB=phase==='mal'&&PT>=6.5||phase==='fin-mal';
- if(!malB){const hp={t,seed:1.3},gy0=groundY(RIDER.x,RIDER.z),rpz=riderPose(t);drawAnimal(HORSE,RIDER.x,gy0,RIDER.z,0,hp);drawRigAb(MESH.gau,RIDER.x,gy0+.76,RIDER.z-.06,Math.PI,rpz);drawReins(RIDER.x,gy0,RIDER.z,0,gy0+.76,RIDER.z-.06,Math.PI,rpz)}
- else{const T=phase==='fin-mal'?19:PT;
-  // caballo atado más atrás; paisano de pie con las manos adelante; soldado que llega y pone los grilletes; otro soldado con fusil
-  drawAnimal(HORSE,-1.2,groundY(-1.2,6.2),6.2,-.9,{t,seed:1.3,graze:1});
-  const hk=ease((T-11.4)/1.3);const rp={aL:lerp(0,-1.32,hk),aR:lerp(0,-1.32,hk),eL:lerp(-.25,-.15,hk),eR:lerp(-.25,-.15,hk),sL:lerp(0,-.28,hk),sR:lerp(0,-.28,hk),hx:lerp(0,.22,hk),hy:-.1};
-  const ry=faceTo(1,0),ry2=faceTo(-1,0),gy=groundY(ARR.rx,ARR.rz);drawRig(MESH.gau,ARR.rx,gy,ARR.rz,ry,rp);
-  const wk=ease((T-7)/3.6),sx=lerp(ARR.sx+5,ARR.sx-2.25,wk),walking=T>7&&T<10.6,ph=T*6.2;
-  const reach=ease((T-12.6)/1.2)*(1-ease((T-15.4)/.8));const sp=walking?{lL:Math.sin(ph)*.42,lR:-Math.sin(ph)*.42,aL:-Math.sin(ph)*.25,aR:Math.sin(ph)*.25,eL:-.3,eR:-.3,bob:Math.abs(Math.cos(ph))*.04}:{aL:-1.25*reach,aR:-1.25*reach,eL:-.25-.2*reach,eR:-.25-.2*reach,sL:-.25*reach,sR:-.25*reach,lean:.15*reach,hx:.3*reach};
-  drawRig(MESH.fijoH,sx,groundY(sx,ARR.sz),ARR.sz,ry2,sp);
-  const gx=lerp(ARR.sx+7,ARR.sx-.2,ease((T-8)/3.6));drawRig(MESH.fijo,gx,groundY(gx,ARR.sz+1.3),ARR.sz+1.3,ry2,T>8&&T<11.6?{lL:Math.sin(ph+1)*.4,lR:-Math.sin(ph+1)*.4,eL:-.3,eR:-.3,bob:Math.abs(Math.cos(ph+1))*.04}:{eL:-.3,eR:-.3});
-  drawAnimal(HORSE2,ARR.sx+6,groundY(ARR.sx+6,ARR.sz+4),ARR.sz+4,faceTo(-1,0),{t,seed:4});
-  // grilletes en las muñecas y la cadena
-  if(T>=13.6){const WL=wristM(ARR.rx,gy,ARR.rz,ry,rp,-1),WR=wristM(ARR.rx,gy,ARR.rz,ry,rp,1);drawM(IRON,WL);drawM(IRON,WR);const a=[WL[12],WL[13]-.03,WL[14]],b=[WR[12],WR[13]-.03,WR[14]];
-   for(let i=1;i<8;i++){const f=i/8,p=L3(a,b,f);p[1]-=Math.sin(f*Math.PI)*.07;drawM(LINK,M.mul(M.tr(...p),M.ry(i%2?0:Math.PI/2)))}}}
- if(phase==='bien'||phase==='fin-bien'){const tb=phase==='fin-bien'?99:PT;for(const b of BOATS)drawBoat(b,tb)}}
+ const R=CH.R0;if(!malB)drawRider(R.mesh,R.H,R.x,R.z,R.hf,CH.riderPose(t),t,1.3);else drawArrest(t);
+ CH.drawObservers(t,malB);CH.drawExtras(t);
+ if(CH.drawFx){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);CH.drawFx(P,V,camP,t);gl.depthMask(true);gl.disable(gl.BLEND);setLit(P,V,camP)}}
 
 /* ---------- bucle (computadora y navegador del visor) ---------- */
 let yawO=0,pitchO=0,drag=null;
@@ -732,48 +757,52 @@ cvv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cvv.classL
 addEventListener('pointerup',()=>{drag=null;cvv.classList.remove('drag')});
 addEventListener('pointermove',e=>{if(!drag)return;if(phase==='bien'||phase==='mal')return;yawO+=(e.clientX-drag.x)*.004;pitchO=clamp(pitchO+(e.clientY-drag.y)*.003,-.6,.6);drag={x:e.clientX,y:e.clientY}});
 function resize(){const r=Math.min(devicePixelRatio||1,2);const w=Math.round(innerWidth*r),h=Math.round(innerHeight*r);if(cvv.width!==w||cvv.height!==h){cvv.width=w;cvv.height=h}}
-let lastSplash=0;
 function tick(){const t=now();PT=t-T0;
- if(phase==='intro'&&PT>9)setPhase('pregunta');
- if(phase==='bien'){if(PT>46.5)setPhase('fin-bien');if(PT>2&&PT<44&&t-lastSplash>.55){lastSplash=t;snd.splash()}}
+ if(phase==='intro'&&PT>CH.introDur)setPhase('pregunta');
+ if(phase==='bien'&&PT>CH.okDur)setPhase('fin-bien');
+ if(phase==='mal'&&PT>10.5&&!$('cap').classList.contains('off'))cap('');// el primer plano de los grilletes queda despejado
  if(phase==='mal'){if(Math.abs(PT-13.6)<.03&&!tick.clank){tick.clank=1;snd.hit(160,.5,.45);setTimeout(()=>snd.hit(230,.35,.3),180)}if(PT<13)tick.clank=0;
   const f=PT>6.1&&PT<6.9?1-Math.abs(PT-6.5)/.4:PT>18.2?ease((PT-18.2)/.8):0;seedFade(f*.95);if(PT>19.2){setPhase('fin-mal')}}
  if(phase==='fin-mal')seedFade(.55);if(phase!=='mal'&&phase!=='fin-mal'&&FADE)seedFade(0);
- return t}
+ if(CH.onTick)CH.onTick(t);return t}
 function frame(){if(xrSession)return;requestAnimationFrame(frame);const t=tick();resize();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cvv.width,cvv.height);gl.clearColor(.8,.8,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- let C;const list=phase==='bien'?SH.bien:phase==='mal'?SH.mal:phase==='fin-bien'?[[0,1,SH.bien[2][4],SH.bien[2][5],SH.bien[2][4],SH.bien[2][5]]]:phase==='fin-mal'?[[0,1,SH.mal[2][4],SH.mal[2][5],SH.mal[2][4],SH.mal[2][5]]]:SH.intro;
- C=camAt(list,phase==='pregunta'?99:phase==='inicio'?0:PT);if(window.__CAM)C={e:__CAM.e.slice(),c:__CAM.c.slice()};
+ let C;
+ if(phase==='bien')C=CH.camBien(PT);else if(phase==='fin-bien')C=CH.camBien(CH.okDur);
+ else if(phase==='mal')C=camList(malShots(),PT);else if(phase==='fin-mal')C=camList(malShots(),19);
+ else C=camList(CH.SH.intro,phase==='pregunta'?99:phase==='inicio'?0:PT);
+ if(window.__CAM)C={e:__CAM.e.slice(),c:__CAM.c.slice()};
  if(phase==='inicio'||phase==='intro'||phase==='pregunta'){const d=[C.c[0]-C.e[0],C.c[1]-C.e[1],C.c[2]-C.e[2]],a=Math.atan2(d[0],-d[2])+yawO,h=Math.hypot(d[0],d[2]),pp=Math.atan2(d[1],h)+pitchO;C.c=[C.e[0]+Math.sin(a)*Math.cos(pp)*100,C.e[1]+Math.sin(pp)*100,C.e[2]-Math.cos(a)*Math.cos(pp)*100]}
  const P=M.persp(window.__CAM?(__CAM.f||.95):phase==='mal'&&PT>11?.62:.95,cvv.width/cvv.height,.05,9000),V=lookAt(C.e,C.c);drawWorld(P,V,C.e,t,false)}
 
 /* ---------- realidad virtual ---------- */
 let xrSession=null,baseRef=null,xrRef=null;
-// lugar del visor en cada momento: [x, z, mirar hacia x, z]
-const VRPOS={main:[-3.2,16.5,-16,-330],pan:[5.0,9.8,1.8,9.4],arrest:[3.4,10.8,3.2,8.4],boats:[-1.2,16.5,-20,-150]};
-let vrSpot='main',vrSpotSet=null;
-function xrSetRef(){const s=VRPOS[vrSpot];const yaw=Math.atan2(-(s[2]-s[0]),-(s[3]-s[1]));const q=[0,Math.sin(yaw/2),0,Math.cos(yaw/2)];
+// lugar del visor: [x, z, mirar hacia x, z]; en el arresto se calcula a partir del jinete y del lugar elegido
+function vrPos(spot){if(spot==='pan'){const R=CH.R0,sd=riderSide();return[R.x+sd[0]*3.2,R.z+sd[1]*3.2,R.x,R.z]}
+ if(spot==='arrest'){const A=curArrest(),e=at(A,1.2,2.4,0),c=at(A,1,0,0);return[e[0],e[2],c[0],c[2]]}return CH.VR[spot]||CH.VR.main}
+let vrSpot='main',vrSpotSet=null,vrCutT=0;
+function xrSetRef(){const s=vrPos(vrSpot);const yaw=Math.atan2(-(s[2]-s[0]),-(s[3]-s[1]));const q=[0,Math.sin(yaw/2),0,Math.cos(yaw/2)];
  xrRef=baseRef.getOffsetReferenceSpace(new XRRigidTransform({x:s[0],y:groundY(s[0],s[1]),z:s[1]},{x:q[0],y:q[1],z:q[2],w:q[3]}).inverse);vrSpotSet=vrSpot}
-// paneles en el visor: pregunta, mensajes y final (lienzo → textura)
 const VRUI={q:false,end:null,dirty:1,tex:null,c:null,btn:[],M:null,W:1024,H:620,hov:-1};
 function drawVRPanel(){const c=VRUI.c||(VRUI.c=document.createElement('canvas'));c.width=VRUI.W;c.height=VRUI.H;const g=c.getContext('2d'),W=c.width,H=c.height;VRUI.btn=[];
  const box=(bg,bd)=>{g.fillStyle=bg;g.beginPath();g.roundRect(8,8,W-16,H-16,34);g.fill();g.strokeStyle=bd;g.lineWidth=5;g.stroke()};
  const wrap=(t,x,y,w,lh,font,col)=>{g.font=font;g.fillStyle=col;let line='';const out=[];for(const wd of t.split(' ')){const tt=line?line+' '+wd:wd;if(g.measureText(tt).width>w&&line){out.push(line);line=wd}else line=tt}if(line)out.push(line);out.forEach((l,i)=>g.fillText(l,x,y+i*lh));return y+out.length*lh};
+ const btn=(x,y,w,h,label,id,fill,col)=>{g.fillStyle=fill;g.beginPath();g.roundRect(x,y,w,h,18);g.fill();g.fillStyle=col;g.font='bold 32px sans-serif';g.fillText(label,x+24,y+h/2+11);VRUI.btn.push({x,y,w,h,i:id})};
  g.textBaseline='alphabetic';
- if(VRUI.q){box('rgba(24,20,17,.95)','rgba(232,196,106,.85)');let y=wrap(QTXT,44,82,W-88,46,'bold 38px Georgia,serif','#e8c46a')+14;
-  OPTS.forEach((o,i)=>{g.font='30px sans-serif';const lines=[];let line='';for(const wd of(('ABC'[i])+'. '+o.t).split(' ')){const tt=line?line+' '+wd:wd;if(g.measureText(tt).width>W-140&&line){lines.push(line);line=wd}else line=tt}lines.push(line);
+ if(VRUI.q){box('rgba(24,20,17,.95)','rgba(232,196,106,.85)');let y=wrap(CH.q,44,82,W-88,46,'bold 38px Georgia,serif','#e8c46a')+14;
+  CH.opts.forEach((o,i)=>{g.font='30px sans-serif';const lines=[];let line='';for(const wd of(('ABC'[i])+'. '+o.t).split(' ')){const tt=line?line+' '+wd:wd;if(g.measureText(tt).width>W-140&&line){lines.push(line);line=wd}else line=tt}lines.push(line);
    const h=lines.length*38+30;g.fillStyle=VRUI.hov===i?'rgba(232,196,106,.35)':'rgba(255,255,255,.1)';g.beginPath();g.roundRect(40,y,W-80,h,18);g.fill();g.fillStyle='#f4efe6';lines.forEach((l,k)=>g.fillText(l,64,y+44+k*38));VRUI.btn.push({x:40,y,w:W-80,h,i});y+=h+14})}
  else if(VRUI.end==='bien'){box('rgba(24,20,17,.95)','#8fd39a');let y=wrap('¡Respuesta correcta!',44,80,W-88,44,'bold 40px Georgia,serif','#8fd39a');
-  y=wrap('El 25 de junio de 1806, unos 1.600 soldados británicos al mando de Beresford bajaron a tierra en Quilmes, en botes: el río es muy poco profundo para los barcos grandes. El 27 de junio entraron en Buenos Aires.',44,y+16,W-88,40,'30px sans-serif','#f4efe6');
-  g.fillStyle='rgba(232,196,106,.35)';g.beginPath();g.roundRect(40,y+20,W-80,80,18);g.fill();g.fillStyle='#f4efe6';g.font='bold 32px sans-serif';g.fillText('↻ Volver a empezar',64,y+72);VRUI.btn.push({x:40,y:y+20,w:W-80,h:80,i:'again'})}
+  y=wrap(CH.okVR,44,y+16,W-88,40,'30px sans-serif','#f4efe6');
+  if(CH.next){btn(40,y+20,(W-100)/2,80,'↻ Volver a empezar','again',VRUI.hov==='again'?'rgba(232,196,106,.5)':'rgba(232,196,106,.3)','#f4efe6');btn(60+(W-100)/2,y+20,(W-100)/2,80,CH.next.label,'next',VRUI.hov==='next'?'rgba(143,211,154,.5)':'rgba(143,211,154,.3)','#f4efe6')}
+  else btn(40,y+20,W-80,80,'↻ Volver a empezar','again',VRUI.hov==='again'?'rgba(232,196,106,.5)':'rgba(232,196,106,.35)','#f4efe6')}
  else if(VRUI.end==='mal'){g.fillStyle='#f4ead2';g.beginPath();g.roundRect(8,8,W-16,H-16,10);g.fill();g.strokeStyle='#7a1f1f';g.lineWidth=10;g.stroke();g.textAlign='center';
-  let y=wrap('Arresto por brindar información falsa sobre el invasor',W/2,150,W-120,62,'bold 52px Georgia,serif','#7a1f1f');g.fillStyle='rgba(122,31,31,.12)';g.beginPath();g.roundRect(W/2-230,y+40,460,84,18);g.fill();g.fillStyle='#2a1a10';g.font='bold 32px sans-serif';g.fillText('↻ Volver a intentar',W/2,y+94);VRUI.btn.push({x:W/2-230,y:y+40,w:460,h:84,i:'again'});g.textAlign='left'}
+  let y=wrap('Arresto por brindar información falsa sobre el invasor',W/2,150,W-120,62,'bold 52px Georgia,serif','#7a1f1f');g.fillStyle=VRUI.hov==='again'?'rgba(122,31,31,.25)':'rgba(122,31,31,.12)';g.beginPath();g.roundRect(W/2-230,y+40,460,84,18);g.fill();g.fillStyle='#2a1a10';g.font='bold 32px sans-serif';g.fillText('↻ Volver a intentar',W/2,y+94);VRUI.btn.push({x:W/2-230,y:y+40,w:460,h:84,i:'again'});g.textAlign='left'}
  if(!VRUI.tex)VRUI.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,VRUI.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);VRUI.dirty=0}
-function placeVRPanel(head,fwd){// 1,4 m adelante de donde mira, un poco por debajo de los ojos
- const l=Math.hypot(fwd[0],fwd[2])||1,f=[fwd[0]/l,0,fwd[2]/l],yaw=Math.atan2(-f[0],-f[2]);const w=1.15;VRUI.M=M.mul(M.mul(M.tr(head[0]+f[0]*1.4,head[1]-.12,head[2]+f[2]*1.4),M.ry(yaw)),M.sc(w,w*VRUI.H/VRUI.W,1))}
+function placeVRPanel(head,fwd){const l=Math.hypot(fwd[0],fwd[2])||1,f=[fwd[0]/l,0,fwd[2]/l],yaw=Math.atan2(-f[0],-f[2]);const w=1.15;VRUI.M=M.mul(M.mul(M.tr(head[0]+f[0]*1.4,head[1]-.12,head[2]+f[2]*1.4),M.ry(yaw)),M.sc(w,w*VRUI.H/VRUI.W,1))}
 function panelHit(o,d){if(!VRUI.M)return null;const Mi=M.inv(VRUI.M);const tp=v=>[Mi[0]*v[0]+Mi[4]*v[1]+Mi[8]*v[2],Mi[1]*v[0]+Mi[5]*v[1]+Mi[9]*v[2],Mi[2]*v[0]+Mi[6]*v[1]+Mi[10]*v[2]];
  const lo=tp(o).map((v,i)=>v+Mi[12+i]),ld=tp(d);if(Math.abs(ld[2])<1e-6)return null;const t=-lo[2]/ld[2];if(t<=0)return null;const x=lo[0]+ld[0]*t,y=lo[1]+ld[1]*t;if(Math.abs(x)>.5||Math.abs(y)>.5)return null;
  const px=(x+.5)*VRUI.W,py=(.5-y)*VRUI.H;const b=VRUI.btn.find(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);return{t,b:b?b.i:null,p:[o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t]}}
-function vrPress(b){if(b===null||b===undefined)return;if(b==='again'){restart();return}if(typeof b==='number')answer(b)}
+function vrPress(b){if(b===null||b===undefined)return;if(b==='again'){restart();return}if(b==='next'&&CH.next){if(xrSession)xrSession.end();location.href=CH.next.href;return}if(typeof b==='number')answer(b)}
 const RAYM=mk(g=>{g.box(-.003,-.003,-3,.003,.003,0,'#f4efe6',1)});const DOT=mk(g=>{g.sph(0,0,0,.012,'#e8c46a',8,1,1)});
 const TRG={};let lastPress=0;
 async function enterVR(){if(!navigator.xr)return;try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xrSession=s;
@@ -788,16 +817,16 @@ function xrFrame(tt,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);
  if((xrFrame.fl||0)<12){const vb=fr.getViewerPose(baseRef);if(vb&&++xrFrame.fl===12){const y=vb.transform.position.y;if(Math.abs(y-1.6)>.05){baseRef=baseRef.getOffsetReferenceSpace(new XRRigidTransform({x:0,y:y-1.6,z:0}));xrSetRef()}}}
  const t=tick();
  // lugar del visor según la fase (cortes con fundido, sin movimientos de cámara que mareen)
- const want=phase==='mal'?(PT<6.5?'pan':'arrest'):phase==='fin-mal'?'arrest':'main';if(want!==vrSpotSet){vrSpot=want;xrSetRef();VRUI.M=null}
+ const want=phase==='mal'?(PT<6.5?'pan':'arrest'):phase==='fin-mal'?'arrest':(phase==='bien'||phase==='fin-bien')&&CH.VR.bien?'bien':'main';if(want!==vrSpotSet){vrSpot=want;xrSetRef();VRUI.M=null;vrCutT=t}
  const pose=fr.getViewerPose(xrRef);if(!pose)return;const hm=pose.transform.matrix,head=[hm[12],hm[13],hm[14]],fwd=[-hm[8],-hm[9],-hm[10]];
  const showPanel=VRUI.q||VRUI.end;if(showPanel){if(!VRUI.M)placeVRPanel(head,fwd);if(VRUI.dirty)drawVRPanel()}else VRUI.M=null;
- // controles: rayo, botón apuntado y gatillo leído en cada cuadro
  const rays=[];let hov=-1;for(const src of s.inputSources){if(!src.targetRaySpace)continue;const p=fr.getPose(src.targetRaySpace,xrRef);if(!p)continue;const m=p.transform.matrix,o=[m[12],m[13],m[14]],d=[-m[8],-m[9],-m[10]];
-  const h=showPanel?panelHit(o,d):null;rays.push({m,h});if(h&&h.b!==null&&typeof h.b==='number')hov=h.b;
+  const h=showPanel?panelHit(o,d):null;rays.push({m,h});if(h&&h.b!==null)hov=h.b;
   const gp=src.gamepad,tr=!!(gp&&gp.buttons[0]&&(gp.buttons[0].pressed||gp.buttons[0].value>.6)),k='t'+src.handedness;if(tr&&!TRG[k]&&h&&h.b!==null&&performance.now()-lastPress>600){lastPress=performance.now();vrPress(h.b)}TRG[k]=tr}
  if(hov!==VRUI.hov){VRUI.hov=hov;VRUI.dirty=1}
  const L=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(.8,.8,.78,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const fadeV=phase==='mal'?(PT>6.1&&PT<6.9?1-Math.abs(PT-6.5)/.4:PT>18.2?ease((PT-18.2)/.8)*.9:0):phase==='fin-mal'?.55:0;
+ const cutF=Math.max(0,1-(t-vrCutT)/.7);
+ const fadeV=Math.max(cutF,phase==='mal'?(PT>18.2?ease((PT-18.2)/.8)*.9:0):phase==='fin-mal'?.55:0);
  for(const v of pose.views){const vp=L.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const P=v.projectionMatrix,V=v.transform.inverse.matrix,cp=[v.transform.position.x,v.transform.position.y,v.transform.position.z];
   drawWorld(P,V,cp,t,true);
   setLit(P,V,cp);for(const r of rays){drawM(RAYM,r.h?M.mul(r.m,M.sc(1,1,r.h.t/3)):r.m);if(r.h)drawM(DOT,M.tr(...r.h.p))}
@@ -808,7 +837,7 @@ function xrFrame(tt,fr){const s=fr.session;s.requestAnimationFrame(xrFrame);
   gl.disable(gl.BLEND)}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&xrSession)xrSession.end()});
 requestAnimationFrame(frame);
-window.__D={setPhase,get phase(){return phase},get PT(){return PT},T0:()=>T0,shift:d=>{T0-=d},answer,VRUI,BOATS,boatState};
+window.__D={setPhase,get phase(){return phase},get PT(){return PT},T0:()=>T0,shift:d=>{T0-=d},answer,VRUI,CH,setAnswered:i=>{answered=i}};
 
 }
 </script>
